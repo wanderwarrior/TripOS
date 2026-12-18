@@ -17,7 +17,9 @@ import { cn, formatDate } from "@/lib/utils";
 export function TaskList({
   contactId,
   tasks,
+  canEdit = true,
 }: {
+  canEdit?: boolean;
   contactId: string;
   tasks: Task[];
 }) {
@@ -44,7 +46,7 @@ export function TaskList({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-line bg-paper p-4 grid grid-cols-[1fr_160px_auto] gap-2">
+      {canEdit && <div className="rounded-lg border border-line bg-paper p-4 grid grid-cols-1 xl:grid-cols-[1fr_160px_auto] gap-2">
         <Input
           placeholder="Follow up about pricing"
           value={title}
@@ -67,7 +69,7 @@ export function TaskList({
           )}
           Add
         </Button>
-      </div>
+      </div>}
 
       {tasks.length === 0 ? (
         <div className="rounded-lg border border-dashed border-line bg-paper-2 p-10 text-center text-sm text-muted">
@@ -76,7 +78,7 @@ export function TaskList({
       ) : (
         <ul className="space-y-2">
           {tasks.map((t) => (
-            <TaskRow key={t.id} task={t} />
+            <TaskRow canEdit={canEdit} key={t.id} task={t} />
           ))}
         </ul>
       )}
@@ -84,7 +86,7 @@ export function TaskList({
   );
 }
 
-function TaskRow({ task }: { task: Task }) {
+function TaskRow({ task, canEdit }: { task: Task; canEdit: boolean }) {
   const [isPending, startTransition] = useTransition();
   const overdue = !task.completedAt && new Date(task.dueAt) < new Date();
   const done = !!task.completedAt;
@@ -117,7 +119,7 @@ function TaskRow({ task }: { task: Task }) {
             : "border-line"
       )}
     >
-      <button
+      {canEdit ? <button
         onClick={toggleComplete}
         disabled={isPending}
         className={cn(
@@ -130,7 +132,7 @@ function TaskRow({ task }: { task: Task }) {
         title={done ? "Click to reopen" : "Click to complete"}
       >
         {done && <Check className="h-3 w-3" />}
-      </button>
+      </button> : <span className="text-xs">{done ? "Done" : "Open"}</span>}
       <div className="flex-1">
         <p
           className={cn(
@@ -150,14 +152,14 @@ function TaskRow({ task }: { task: Task }) {
           {overdue && " · Overdue"}
         </p>
       </div>
-      <button
+      {canEdit && <button
         onClick={remove}
         disabled={isPending}
         className="text-muted hover:text-bad transition-colors"
         aria-label="Delete task"
       >
         <Trash2 className="h-3.5 w-3.5" />
-      </button>
+      </button>}
     </li>
   );
 }

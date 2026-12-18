@@ -14,7 +14,9 @@ import { addNoteAction } from "@/server/actions/activities";
 export function LeadTimeline({
   contactId,
   activities,
+  canEdit = true,
 }: {
+  canEdit?: boolean;
   contactId: string;
   activities: ActivityWithActor[];
 }) {
@@ -38,7 +40,7 @@ export function LeadTimeline({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-lg border border-line bg-paper p-4">
+      {canEdit && <div className="rounded-lg border border-line bg-paper p-4">
         <Textarea
           rows={2}
           placeholder="Add a note about this contact…"
@@ -60,13 +62,12 @@ export function LeadTimeline({
             Add note
           </Button>
         </div>
-      </div>
+      </div>}
 
       {activities.length === 0 ? (
         <div className="rounded-lg border border-dashed border-line bg-paper-2 p-12 text-center">
           <p className="text-sm text-muted">
-            No activity yet. Add a note, log a call, or move the contact through
-            the pipeline.
+            No activity yet.
           </p>
         </div>
       ) : (

@@ -10,7 +10,9 @@ export function ContactStrip({
   leadName,
   phone,
   email,
+  canEdit = true,
 }: {
+  canEdit?: boolean;
   contactId: string;
   leadName?: string | null;
   phone?: string | null;
@@ -22,13 +24,13 @@ export function ContactStrip({
   return (
     <div className="flex items-center gap-2">
       {tel && (
-        <a href={tel} onClick={() => logCallAction({ contactId, body: null })}>
+        <a href={tel} onClick={canEdit ? () => logCallAction({ contactId, body: null }) : undefined}>
           <IconButton title={phone ?? "Call"}>
             <Phone className="h-3.5 w-3.5" />
           </IconButton>
         </a>
       )}
-      {phone ? (
+      {canEdit && phone ? (
         <WhatsappComposer
           defaultPhone={phone}
           recipientName={leadName}

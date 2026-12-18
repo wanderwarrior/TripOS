@@ -25,9 +25,9 @@ export type LeadCardData = {
   } | null;
 };
 
-export function LeadCard({ contact }: { contact: LeadCardData }) {
+export function LeadCard({ contact, canEdit = true }: { contact: LeadCardData; canEdit?: boolean }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: contact.id });
+    useSortable({ id: contact.id, disabled: !canEdit });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -41,12 +41,13 @@ export function LeadCard({ contact }: { contact: LeadCardData }) {
     <div
       ref={setNodeRef}
       style={style}
-      {...attributes}
+      {...(canEdit ? attributes : {})}
       {...listeners}
       className={cn(
         // select-none stops a press-drag from selecting the card text
         // instead of starting the drag.
-        "rounded-[10px] border border-line bg-paper p-4 shadow-soft cursor-grab active:cursor-grabbing transition-all select-none hover:-translate-y-0.5 hover:border-[var(--gold-line)] hover:shadow-lift",
+        "rounded-[10px] border border-line bg-paper p-4 shadow-soft transition-all hover:-translate-y-0.5 hover:border-[var(--gold-line)] hover:shadow-lift",
+        canEdit && "cursor-grab active:cursor-grabbing select-none",
         isDragging && "opacity-50 ring-2 ring-gold"
       )}
     >
