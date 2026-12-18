@@ -3,7 +3,7 @@ import { Instagram, Linkedin } from "lucide-react";
 import { getSessionUser } from "@/lib/session";
 import { MarketingNav } from "@/components/marketing/marketing-nav";
 import { WhatsappFab } from "@/components/marketing/whatsapp-fab";
-import { Logo, BrandIntro } from "@/components/brand";
+import { Logo } from "@/components/brand";
 import { SOCIAL_LINKS } from "@/lib/structured-data";
 
 // Public, logged-out chrome for the marketing surface (landing, pricing,
@@ -18,10 +18,10 @@ export async function MarketingShell({
   const user = await getSessionUser();
 
   return (
-    // First-load brand splash — plays once per session (shared with the app
-    // dashboard via the same sessionStorage gate). It gates the page: the
-    // content stays hidden until the animation finishes, then fades in.
-    <BrandIntro>
+    // No splash gate here: visitors (and search engines) see the page at once.
+    // The hero carries its own brand animation. The splash now plays only once
+    // per device, on a first visit to the app dashboard.
+    <>
       <div className="min-h-screen bg-canvas text-ink flex flex-col">
         <MarketingNav isAuthed={!!user} />
 
@@ -109,7 +109,7 @@ export async function MarketingShell({
         </div>
       </footer>
       </div>
-    </BrandIntro>
+    </>
   );
 }
 

@@ -80,15 +80,33 @@ export default async function BillingPage() {
                     plan.trialDaysLeft === 1 ? "" : "s"
                   } left (ends ${formatDate(plan.trialEndsAt)}).`
                 : plan.needsUpgrade
-                  ? "Your trial has ended. Choose a plan to keep Pro features and your full team."
+                  ? "Your trial has ended. You're on Starter features for now. Nothing was deleted and nothing was charged."
                   : "Your subscription is active."}
             </p>
+            {plan.status === "TRIALING" && (
+              // Answer the self-serve buyer's question before they have to ask.
+              <ul className="mt-3 space-y-1 text-xs text-muted">
+                <li>• No card on file. The trial never charges you automatically.</li>
+                <li>
+                  • {plan.trialActive ? "When the trial ends, you" : "You"} keep
+                  all trips, quotes and clients, with Starter features and up
+                  to 3 team members. Reports and WhatsApp automations need Pro.
+                </li>
+                <li>
+                  • Online checkout opens soon; you&apos;ll subscribe here
+                  yourself. Questions?{" "}
+                  <Link href="/help/plans-and-billing" className="underline">
+                    Plans &amp; billing guide
+                  </Link>
+                </li>
+              </ul>
+            )}
           </div>
           <div className="text-right">
             <p className="text-[10px] uppercase tracking-[0.2em] text-muted">
               Team seats
             </p>
-            <p className="mt-1 font-display text-2xl text-ink font-mono tabular-nums">
+            <p className="mt-1 font-display text-2xl text-ink tabular-nums">
               {seats.used} / {seats.max}
             </p>
           </div>
@@ -108,7 +126,7 @@ export default async function BillingPage() {
               className={
                 "rounded-lg border bg-paper p-6 shadow-soft flex flex-col " +
                 (featured
-                  ? "border-[var(--gold-line)] ring-1 ring-[var(--gold-line)]/30"
+                  ? "border-[var(--gold-line)] ring-1 ring-[rgba(200,169,106,0.22)]"
                   : "border-line")
               }
             >
@@ -123,7 +141,7 @@ export default async function BillingPage() {
               </div>
               <p className="mt-1 text-sm text-muted">{def.tagline}</p>
               <p className="mt-4">
-                <span className="font-display text-4xl text-ink font-mono tabular-nums">
+                <span className="font-display text-4xl text-ink tabular-nums">
                   {formatPlanPrice(def.priceMonthly)}
                 </span>
                 <span className="text-sm text-muted"> / month</span>

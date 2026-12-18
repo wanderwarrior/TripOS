@@ -343,9 +343,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
     title: "Plans, trial & upgrading",
     summary: "Understand your trial, plan limits and how to upgrade.",
     steps: [
-      { body: "Every agency starts on a 14-day free trial with full access." },
-      { body: "Avatar → Billing & plan shows your current plan, trial countdown and seat usage." },
+      { body: "Every agency starts on a 14-day free trial with full access, including Pro features and up to 15 team members. No card is needed." },
+      { body: "Settings → Billing (or Upgrade in the sidebar) shows your current plan, trial countdown and seat usage." },
       { body: "Starter includes 3 seats; Pro includes 15 plus Reports and WhatsApp automations." },
+      { heading: "When the trial ends", body: "Nothing is deleted and nothing is charged. You keep working with Starter features and up to 3 team members; Reports and WhatsApp automations pause until you choose Pro." },
+      { heading: "Paying for a plan", body: "Online checkout is coming soon. The trial never charges you automatically, and when checkout opens you can subscribe yourself from Billing." },
     ],
   },
   {

@@ -11,6 +11,8 @@ import {
   FileText,
   Heart,
   LayoutDashboard,
+  LifeBuoy,
+  Settings,
   ClipboardList,
   MessageCircle,
   Users,
@@ -117,6 +119,23 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Follow-ups",
         icon: CalendarClock,
         desc: "Scheduled nudges so no lead or customer goes cold.",
+      },
+    ],
+  },
+  {
+    label: "Workspace",
+    items: [
+      {
+        href: "/settings",
+        label: "Settings",
+        icon: Settings,
+        desc: "Agency details, proposal design, team, integrations and billing.",
+      },
+      {
+        href: "/help",
+        label: "Help & guides",
+        icon: LifeBuoy,
+        desc: "Step-by-step guides, a practice proposal and common fixes.",
       },
     ],
   },

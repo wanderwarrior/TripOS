@@ -12,7 +12,15 @@ export const MARKETING_FAQS: FaqItem[] = [
   },
   {
     q: "Do I need a credit card to start the trial?",
-    a: "No. The free trial needs no card. You only add payment details if you decide to continue after the trial — and you can cancel anytime before then.",
+    a: "No. The 14-day trial needs no card and never charges you automatically.",
+  },
+  {
+    q: "What happens when my free trial ends?",
+    a: "Nothing is deleted and nothing is charged. You keep working with Starter features and up to 3 team members; Reports and WhatsApp automations pause until you choose Pro.",
+  },
+  {
+    q: "Do I need a demo or an onboarding call?",
+    a: "No. Try the interactive guide on this page, then follow the step-by-step guides in the Help centre — they cover everything from your first proposal to GST invoices. If you get stuck, send us a message from the Contact page.",
   },
   {
     q: "Is it built for Indian travel agencies?",

@@ -10,12 +10,12 @@ function guestAllowed(path: string): boolean {
 }
 
 describe("auth-edge public routes", () => {
-  it.each(["/", "/pricing", "/about", "/contact", "/security", "/changelog", "/signup"])(
+  it.each(["/", "/pricing", "/about", "/contact", "/security", "/changelog", "/signup", "/help", "/help/plans-and-billing"])(
     "lets guests open %s",
     (path) => expect(guestAllowed(path)).toBe(true),
   );
 
-  it.each(["/dashboard", "/help", "/settings/billing", "/trips/abc", "/contacts", "/aboutx"])(
+  it.each(["/dashboard", "/settings/billing", "/trips/abc", "/contacts", "/aboutx", "/helpdesk"])(
     "requires a session for %s",
     (path) => expect(guestAllowed(path)).toBe(false),
   );

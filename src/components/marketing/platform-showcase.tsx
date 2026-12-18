@@ -105,7 +105,8 @@ export function PlatformShowcase() {
 
   return (
     <section
-      className="relative overflow-hidden border-y border-line bg-paper-2"
+      id="features"
+      className="relative scroll-mt-16 overflow-hidden border-y border-line bg-paper-2"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >

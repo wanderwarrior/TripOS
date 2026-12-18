@@ -49,12 +49,16 @@ const FAQ = [
     a: "Your free trial carries no automatic charge. Online checkout is coming soon.",
   },
   {
+    q: "Do I need to talk to sales or book a demo?",
+    a: "No. Sign up, follow the guided first proposal and the Help centre. Everything is self-serve.",
+  },
+  {
     q: "Which plan should I choose?",
     a: "Starter fits up to three people. Pro supports up to 15 and adds reporting and automation.",
   },
   {
     q: "What happens after my trial?",
-    a: "Your saved work stays available. Access to Pro features ends.",
+    a: "Nothing is deleted and nothing is charged. You keep working with Starter features and up to 3 team members; Reports and WhatsApp automations pause until you choose Pro.",
   },
 ];
 
@@ -101,7 +105,7 @@ export default async function PricingPage() {
               className={
                 "rounded-lg border bg-paper p-8 shadow-soft flex flex-col " +
                 (featured
-                  ? "border-[var(--gold-line)] ring-1 ring-[var(--gold-line)]/40"
+                  ? "border-[var(--gold-line)] ring-1 ring-[rgba(200,169,106,0.22)]"
                   : "border-line")
               }
             >
@@ -118,7 +122,7 @@ export default async function PricingPage() {
                 {def.tagline}
               </p>
               <p className="mt-6">
-                <span className="font-display text-5xl text-ink font-mono tabular-nums">
+                <span className="font-display text-5xl text-ink tabular-nums">
                   {formatPlanPrice(
                     isFounding
                       ? FOUNDING_PRICES[tier as "STARTER" | "PRO"]

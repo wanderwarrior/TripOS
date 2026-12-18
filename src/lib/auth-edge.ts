@@ -38,6 +38,9 @@ export const authEdgeConfig: NextAuthConfig = {
         // Marketing pages linked from the public footer and listed in the
         // sitemap. Gating them sent prospects and crawlers to /login.
         MARKETING_PATHS.has(path) ||
+        // Help centre: public so prospects can self-educate before signup.
+        path === "/help" ||
+        path.startsWith("/help/") ||
         // Public SEO landing pages — auto-derived from lib/seo-landings.ts
         // (served by app/[slug]/page.tsx and the explicit folders).
         SEO_LANDING_PATHS.has(path) ||

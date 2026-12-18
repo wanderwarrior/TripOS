@@ -12,8 +12,8 @@ const useIsoLayoutEffect =
 /**
  * Brand intro / splash — the first-impression moment. Records fly in and
  * settle, the gold record lands and breathes, wordmark + tagline resolve, a
- * soft gold glow pops behind the lockup. Plays once per browser session
- * (sessionStorage gate) then fades out and unmounts.
+ * soft gold glow pops behind the lockup. Plays once per device (localStorage
+ * gate), then fades out and unmounts. Kept short: it blocks the screen.
  *
  * Pass `children` (the page) to gate them: they stay hidden while the splash
  * plays and fade in only once the whole animation has finished, so the intro
@@ -23,7 +23,7 @@ const useIsoLayoutEffect =
 export function BrandIntro({
   tagline = "The operating system for travel",
   once = true,
-  hold = 2200,
+  hold = 1200,
   children,
 }: {
   tagline?: string;
@@ -37,7 +37,7 @@ export function BrandIntro({
   const [fading, setFading] = useState(false);
   const decided = useRef(false);
 
-  // Before paint: if the intro already played this session, skip it
+  // Before paint: if the intro already played on this device, skip it
   // synchronously so repeat views go straight to content with no splash flash.
   // Ref-guarded so StrictMode's double-invoke (dev) can't see its own write and
   // wrongly skip the splash on a genuine first view.
@@ -46,13 +46,14 @@ export function BrandIntro({
     decided.current = true;
     if (once) {
       try {
-        if (sessionStorage.getItem("tripos:intro") === "1") {
+        if (localStorage.getItem("tripos:intro") === "1") {
           setPlaying(false);
           return;
         }
-        sessionStorage.setItem("tripos:intro", "1");
+        localStorage.setItem("tripos:intro", "1");
       } catch {
-        // sessionStorage unavailable — still play it.
+        // Storage unavailable (private mode) — skip rather than replay forever.
+        setPlaying(false);
       }
     }
   }, [once]);
