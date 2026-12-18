@@ -182,7 +182,7 @@ export default async function InvoicesPage({
             <li key={inv.id}>
               <Link
                 href={`/invoices/${inv.id}`}
-                className="group grid grid-cols-[1.4fr_1fr_1fr_auto] items-center gap-6 rounded-lg border border-line bg-paper px-5 py-4 shadow-soft transition-all hover:-translate-y-0.5 hover:border-[var(--gold-line)] hover:shadow-lift"
+                className="group grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr_auto] [&>div]:min-w-0 [overflow-wrap:anywhere] items-center gap-3 xl:gap-6 rounded-lg border border-line bg-paper px-5 py-4 shadow-soft transition-all hover:-translate-y-0.5 hover:border-[var(--gold-line)] hover:shadow-lift"
               >
                 <div className="min-w-0">
                   <p className="font-mono text-sm font-semibold text-ink leading-tight">
@@ -213,7 +213,7 @@ export default async function InvoicesPage({
                         : formatDate(inv.createdAt)}
                   </p>
                 </div>
-                <div className="text-right">
+                <div className="xl:text-right">
                   <p className="font-mono font-semibold text-ink tabular-nums">
                     {formatINR(inv.grandTotal)}
                   </p>

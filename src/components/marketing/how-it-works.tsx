@@ -152,7 +152,7 @@ function TimelineStep({ step, index }: { step: Step; index: number }) {
   return (
     <li
       ref={ref}
-      className="relative grid grid-cols-[44px_1fr] items-center gap-x-5 md:grid-cols-[1fr_44px_1fr] md:gap-x-8"
+      className="relative grid grid-cols-[44px_minmax(0,1fr)] items-center gap-x-5 md:grid-cols-[1fr_44px_1fr] md:gap-x-8"
     >
       {/* Number badge — sits on the rail (col 1 on mobile, centre col on desktop) */}
       <div className="relative z-10 col-start-1 flex justify-center md:col-start-2">
@@ -196,7 +196,7 @@ function TimelineStep({ step, index }: { step: Step; index: number }) {
       <MockReveal
         from={flip ? "right" : "left"}
         className={
-          "col-start-2 mt-4 md:row-start-1 md:mt-0 " +
+          "min-w-0 col-start-2 mt-4 md:row-start-1 md:mt-0 " +
           (flip ? "md:col-start-3" : "md:col-start-1")
         }
       >
