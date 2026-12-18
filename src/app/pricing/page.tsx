@@ -1,3 +1,4 @@
+import { standardStarterPrice } from "@/lib/plans";
 import Link from "next/link";
 import { ArrowRight, Check, Sparkles, X } from "lucide-react";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
@@ -16,9 +17,9 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   alternates: { canonical: "/pricing" },
-  title: "Pricing · tripOS",
+  title: "Pricing",
   description:
-    "Simple per-agency pricing for tripOS — the operating system for Indian travel agencies. From ₹2,499/month, billed per agency (not per seat). Start with a 14-day free trial, no card required.",
+    `Simple per-agency pricing for tripOS — the operating system for Indian travel agencies. From ${standardStarterPrice}/month, billed per agency (not per seat). Start with a 14-day free trial, no card required.`,
 };
 
 const COMPARISON: { label: string; key: "starter" | "pro-only" }[] = [
