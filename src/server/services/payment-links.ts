@@ -27,7 +27,21 @@ export async function recordPaymentLinkPaid(args: {
 
   const booking = link.booking;
 
-  await prisma.$transaction(async (tx) => {
+  const recorded = await prisma.$transaction(async (tx) => {
+    // Serialize with manual receipts and read the current booking status under lock.
+    await tx.$queryRaw`SELECT "id" FROM "Booking" WHERE "id" = ${booking.id} FOR UPDATE`;
+    // A second callback may already have read CREATED. Only one can claim
+    // the link. The claim rolls back with the receipt if any write fails.
+    const claim = await tx.paymentLink.updateMany({
+      where: { id: link.id, status: { not: "PAID" }, paymentId: null },
+      data: { status: "PAID" },
+    });
+    if (!claim.count) return false;
+    const current = await tx.booking.findUniqueOrThrow({
+      where: { id: booking.id },
+      select: { status: true, totalAmount: true },
+    });
+
     // Sum existing payments to classify this one and recompute the balance.
     const agg = await tx.payment.aggregate({
       where: { bookingId: booking.id },
@@ -37,7 +51,7 @@ export async function recordPaymentLinkPaid(args: {
     const newPaid = priorPaid + link.amount;
 
     const type =
-      newPaid >= booking.totalAmount
+      newPaid >= current.totalAmount
         ? "FINAL"
         : priorPaid <= 0
           ? "ADVANCE"
@@ -58,7 +72,7 @@ export async function recordPaymentLinkPaid(args: {
       where: { id: booking.id },
       data: {
         paidAmount: newPaid,
-        status: booking.status === "PENDING" ? "CONFIRMED" : booking.status,
+        status: current.status === "PENDING" ? "CONFIRMED" : current.status,
       },
     });
 
@@ -71,7 +85,9 @@ export async function recordPaymentLinkPaid(args: {
         paymentId: payment.id,
       },
     });
+    return true;
   });
+  if (!recorded) return "duplicate";
 
   if (booking.trip.contactId) {
     await logActivity({
@@ -97,13 +113,8 @@ export async function markPaymentLinkStatus(
   providerLinkId: string,
   status: "CANCELLED" | "EXPIRED"
 ): Promise<void> {
-  const link = await prisma.paymentLink.findUnique({
-    where: { providerLinkId },
-    select: { id: true, status: true },
-  });
-  if (!link || link.status === "PAID") return;
-  await prisma.paymentLink.update({
-    where: { id: link.id },
+  await prisma.paymentLink.updateMany({
+    where: { providerLinkId, status: { not: "PAID" }, paymentId: null },
     data: { status },
   });
 }
