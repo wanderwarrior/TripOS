@@ -19,7 +19,9 @@ export type CustomerPreferences = {
 export function CustomerPreferencesPanel({
   contactId,
   initial,
+  canEdit = true,
 }: {
+  canEdit?: boolean;
   contactId: string;
   initial: CustomerPreferences;
 }) {
@@ -51,7 +53,7 @@ export function CustomerPreferencesPanel({
         <p className="tc-eyebrow gold">
           Preferences
         </p>
-        {!editing ? (
+        {!canEdit ? null : !editing ? (
           <button
             onClick={() => setEditing(true)}
             className="text-xs text-muted hover:text-ink transition-colors flex items-center gap-1"
@@ -87,7 +89,7 @@ export function CustomerPreferencesPanel({
         )}
       </div>
 
-      {editing ? (
+      {canEdit && editing ? (
         <div className="space-y-3">
           <Field
             label="Dietary"

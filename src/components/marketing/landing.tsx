@@ -366,7 +366,7 @@ function FeatureShowcase() {
   ];
 
   return (
-    <section className="mx-auto max-w-6xl px-5 md:px-10 py-24 md:py-28 space-y-24">
+    <section className="mx-auto max-w-6xl overflow-x-clip px-5 md:px-10 py-24 md:py-28 space-y-24">
       {blocks.map((b) => (
         <div
           key={b.eyebrow}

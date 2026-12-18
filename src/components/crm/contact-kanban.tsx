@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils";
 
 export type KanbanLead = LeadCardData & { status: LeadStatus };
 
-export function LeadKanban({ leads }: { leads: KanbanLead[] }) {
+export function LeadKanban({ leads, canEdit = true }: { leads: KanbanLead[]; canEdit?: boolean }) {
   const [optimisticLeads, applyOptimistic] = useOptimistic<
     KanbanLead[],
     { id: string; status: LeadStatus }
@@ -51,6 +51,7 @@ export function LeadKanban({ leads }: { leads: KanbanLead[] }) {
 
   function onDragEnd(e: DragEndEvent) {
     setActiveId(null);
+    if (!canEdit) return;
     const id = String(e.active.id);
     const overId = e.over?.id ? String(e.over.id) : null;
     if (!overId) return;
@@ -86,7 +87,7 @@ export function LeadKanban({ leads }: { leads: KanbanLead[] }) {
 
   return (
     <DndContext
-      sensors={sensors}
+      sensors={canEdit ? sensors : []}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
     >
@@ -98,6 +99,7 @@ export function LeadKanban({ leads }: { leads: KanbanLead[] }) {
               key={status}
               status={status}
               items={items}
+              canEdit={canEdit}
               isOverlayTarget={activeLead?.status !== status}
             />
           );
@@ -114,7 +116,9 @@ function Column({
   status,
   items,
   isOverlayTarget,
+  canEdit,
 }: {
+  canEdit: boolean;
   status: LeadStatus;
   items: KanbanLead[];
   isOverlayTarget: boolean;
@@ -151,7 +155,7 @@ function Column({
             </div>
           )}
           {items.map((contact) => (
-            <LeadCard key={contact.id} contact={contact} />
+            <LeadCard key={contact.id} contact={contact} canEdit={canEdit} />
           ))}
         </div>
       </SortableContext>

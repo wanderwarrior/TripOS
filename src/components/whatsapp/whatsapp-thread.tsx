@@ -11,7 +11,9 @@ import { retryWhatsappMessageAction } from "@/server/actions/whatsapp";
 
 export function WhatsappThread({
   messages,
+  canRetry = true,
 }: {
+  canRetry?: boolean;
   messages: Array<
     Pick<
       WhatsappMessage,
@@ -44,7 +46,7 @@ export function WhatsappThread({
     <div className="rounded-[10px] border border-line bg-[#E5DDD5] p-4">
       <ul className="space-y-2.5">
         {messages.map((m) => (
-          <MessageBubble key={m.id} m={m} />
+          <MessageBubble canRetry={canRetry} key={m.id} m={m} />
         ))}
       </ul>
     </div>
@@ -53,7 +55,9 @@ export function WhatsappThread({
 
 function MessageBubble({
   m,
+  canRetry,
 }: {
+  canRetry: boolean;
   m: Parameters<typeof WhatsappThread>[0]["messages"][number];
 }) {
   const [isPending, startTransition] = useTransition();
@@ -98,7 +102,7 @@ function MessageBubble({
               · {m.templateName}
             </span>
           ) : null}
-          {outbound && m.status === "FAILED" ? (
+          {canRetry && outbound && m.status === "FAILED" ? (
             <Button
               variant="ghost"
               size="sm"
