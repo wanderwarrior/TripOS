@@ -10,6 +10,7 @@ import {
   getAgencyActivityMap,
   getHeroMedia,
   getPlatformStats,
+  getConversionStats,
   listAgenciesForAdmin,
   listContactMessages,
   listDemoRequests,
@@ -29,13 +30,14 @@ export default async function AdminPage(
   const admin = await getPlatformAdmin();
   if (!admin) notFound();
 
-  const [stats, agencies, hero, demoRequests, contactMessages] =
+  const [stats, agencies, hero, demoRequests, contactMessages, conversion] =
     await Promise.all([
       getPlatformStats(),
       listAgenciesForAdmin(searchParams.q),
       getHeroMedia(),
       listDemoRequests(),
       listContactMessages(),
+      getConversionStats(),
     ]);
 
   const activity = await getAgencyActivityMap(agencies.map((a) => a.id));
@@ -56,16 +58,35 @@ export default async function AdminPage(
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 mb-8">
         <Stat label="Agencies" value={String(stats.agencies)} />
-        <Stat label="Paying" value={String(stats.paying)} tone="sage" />
-        <Stat label="On trial" value={String(stats.trialing)} />
+        <Stat label="Renewing online" value={String(stats.paying)} tone="sage" />
+        <Stat label="Trial / preview status" value={String(stats.trialing)} />
         <Stat label="Users" value={String(stats.users)} />
         <Stat
-          label="MRR"
+          label="Online MRR estimate"
           value={formatINR(stats.mrr)}
           tone="navy"
         />
       </section>
 
+      <section className="mb-8 rounded-2xl border bg-white p-5 md:p-7">
+        <p className="tc-eyebrow gold">New agencies · Last 30 days</p>
+        <h2 className="font-display text-3xl mt-2">From signup to first payment</h2>
+        <p className="text-sm text-muted mt-2">{conversion.previewSignupAt ? "Each percentage uses the same signup group. Agencies can skip steps." : "No new preview signups in this period. Tracking begins when this release goes live."}</p>
+        <ol className="my-6 space-y-4">{([
+          ["Signed up",conversion.previewSignupAt],["Saved a preview",conversion.previewReadyAt],
+          ["Opened plans from preview",conversion.upgradeOpenedAt],["Started checkout",conversion.checkoutStartedAt],
+          ["First payment verified",conversion.firstPaidAt],
+        ] as const).map(([label,count])=>{
+          const pct=conversion.previewSignupAt ? Math.round(100*count/conversion.previewSignupAt) : 0;
+          return <li key={label}>
+            <div className="flex justify-between text-sm mb-1 gap-2"><span>{label}</span><strong>{count} {conversion.previewSignupAt ? " · "+pct+"%" : ""}</strong></div>
+            <div className="rounded-full h-2 bg-stone-100"><div className="rounded-full h-2 bg-emerald-700" style={{width:pct+"%"}}/></div>
+          </li>;
+        })}</ol>
+        <p className="text-sm">{conversion.stalled} agencies started checkout over 24 hours ago without a verified first payment.</p>
+        <p className="text-sm mt-2">{conversion.stopped} agencies stopped renewal in the last 30 days across all signup dates.</p>
+        <p className="mt-3 text-xs text-muted">Online MRR uses current list prices for verified renewing subscriptions. It excludes manual plans and scheduled cancellations.</p>
+      </section>
       <DemoRequests
         requests={demoRequests.map((r) => ({
           ...r,

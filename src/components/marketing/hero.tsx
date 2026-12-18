@@ -136,7 +136,7 @@ export function Hero({
           variants={item}
           className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-white/80 md:text-lg"
         >
-          Paste a trip request to try a sample. Build a full itinerary, try your agency branding and add a quote when you’re ready to sell.
+          Paste a trip request to see day one. Build a full itinerary, try your agency branding and add a quote when you’re ready to sell.
         </motion.p>
 
         {isAuthed ? (
@@ -177,7 +177,7 @@ export function Hero({
                 href="/signup"
                 className="font-medium text-white underline-offset-4 hover:underline"
               >
-                Start your free trial
+                Start your free itinerary preview
               </Link>
               <span className="mx-2 text-white/30">·</span>
               <Link href="/pricing" className="hover:text-white">

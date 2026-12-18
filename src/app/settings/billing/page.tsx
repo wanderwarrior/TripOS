@@ -1,188 +1,87 @@
 import Link from "next/link";
-import { ArrowLeft, Check, Sparkles } from "lucide-react";
+import { Check } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
-import { Badge } from "@/components/ui/badge";
-import { UpgradeButton } from "@/components/settings/upgrade-button";
+import { ActivationCheck, UpgradeButton } from "@/components/settings/upgrade-button";
 import { requireAgency } from "@/lib/session";
-import {
-  getEffectivePlan,
-  seatUsage,
-} from "@/server/services/subscription";
+import { getEffectivePlan, getOrCreateSubscription, isPreview, seatUsage } from "@/server/services/subscription";
+import { billingReady } from "@/server/services/agency-billing";
+import { manageBilling } from "@/server/actions/agency-billing";
 import { PLANS, PRICING_ORDER, formatPlanPrice } from "@/lib/plans";
 import { formatDate } from "@/lib/utils";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
-
 export const metadata = { title: "Billing · tripOS" };
 
-const STATUS_LABEL: Record<string, string> = {
-  TRIALING: "Trial",
-  ACTIVE: "Active",
-  PAST_DUE: "Payment due",
-  CANCELLED: "Cancelled",
-  EXPIRED: "Expired",
-};
-
-export default async function BillingPage() {
-  const { agencyId, user } = await requireAgency();
-  const canManage = user.activeAgencyRole === "OWNER";
-  const [plan, seats] = await Promise.all([
-    getEffectivePlan(agencyId),
-    seatUsage(agencyId),
+export default async function BillingPage(props:{searchParams: Promise<{check?:string}>}) {
+  const searchParams = await props.searchParams;
+  const {agencyId,user} = await requireAgency();
+  const sub = await getOrCreateSubscription(agencyId);
+  const [access,seats,trip] = await Promise.all([
+    getEffectivePlan(agencyId), seatUsage(agencyId),
+    prisma.trip.findFirst({where:{agencyId,deletedAt:null},orderBy:{createdAt:"desc"},select:{id:true,destination:true}}),
   ]);
-
-  const currentDef = PLANS[plan.tier];
-
-  return (
-    <PageShell>
-      <div className="mb-6">
-        <Link
-          href="/dashboard"
-          className="inline-flex items-center gap-2 text-sm text-muted hover:text-ink transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Dashboard
-        </Link>
-      </div>
-
-      <header className="mb-8">
-        <p className="tc-eyebrow gold">Settings</p>
-        <h1 className="tc-page-title mt-2.5">Billing & plan</h1>
-        <p className="tc-page-sub max-w-2xl">
-          Your tripOS subscription. Manage the plan your agency runs on and
-          how many team members you can add.
-        </p>
+  const owner = user.activeAgencyRole === "OWNER";
+  const ready = billingReady();
+  const id = sub.providerSubId;
+  const pending = id?.startsWith("creating_");
+  const status = isPreview(sub) ? "Free preview" : access.trialActive ? "Trial until " + formatDate(sub.trialEndsAt!) :
+    access.needsUpgrade ? "Plan inactive" : PLANS[sub.plan].name;
+  return <PageShell>
+    <div className="mx-auto max-w-4xl">
+      <Link className="text-sm underline" href={trip ? "/trips/"+trip.id : "/dashboard"}>← {trip ? trip.destination : "Dashboard"}</Link>
+      <header className="my-7">
+        <p className="tc-eyebrow gold">{status} · {seats.used} of {seats.max} seats</p>
+        <h1 className="tc-page-title mt-3">{access.needsUpgrade && trip ? "Turn your itinerary into a proposal" : "Agency billing"}</h1>
+        <p className="mt-3 text-muted">{access.needsUpgrade ? "Your work stays saved. Unlock branded PDFs, shareable links and more trips." : "Manage your agency’s plan here."}</p>
+        {sub.currentPeriodEnd && !access.needsUpgrade && <p className="mt-2">{sub.cancelAtPeriodEnd ? "Renewal stopped. Access through " : "Current period ends "}{formatDate(sub.currentPeriodEnd)}</p>}
       </header>
-
-      {/* Current plan */}
-      <section className="rounded-lg border border-line bg-paper p-6 shadow-soft mb-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="font-display text-2xl text-ink">
-                {currentDef.name} plan
-              </h2>
-              <Badge
-                variant={
-                  plan.needsUpgrade
-                    ? "danger"
-                    : plan.status === "ACTIVE"
-                      ? "success"
-                      : "accent"
-                }
-              >
-                {STATUS_LABEL[plan.status] ?? plan.status}
-              </Badge>
-            </div>
-            <p className="mt-2 text-sm text-muted">
-              {plan.trialActive && plan.trialEndsAt
-                ? `Trial — ${plan.trialDaysLeft} day${
-                    plan.trialDaysLeft === 1 ? "" : "s"
-                  } left (ends ${formatDate(plan.trialEndsAt)}).`
-                : plan.needsUpgrade
-                  ? "Your trial has ended. You're on Starter features for now. Nothing was deleted and nothing was charged."
-                  : "Your subscription is active."}
-            </p>
-            {plan.status === "TRIALING" && (
-              // Answer the self-serve buyer's question before they have to ask.
-              <ul className="mt-3 space-y-1 text-xs text-muted">
-                <li>• No card on file. The trial never charges you automatically.</li>
-                <li>
-                  • {plan.trialActive ? "When the trial ends, you" : "You"} keep
-                  all trips, quotes and clients, with Starter features and up
-                  to 3 team members. Reports need Pro.
-                </li>
-                <li>
-                  • Online checkout opens soon; you&apos;ll subscribe here
-                  yourself. Questions?{" "}
-                  <Link href="/help/plans-and-billing" className="underline">
-                    Plans &amp; billing guide
-                  </Link>
-                </li>
-              </ul>
-            )}
+      {access.needsUpgrade && <aside className="mb-6 rounded-xl border bg-white p-5 text-sm leading-relaxed">
+        <h2 className="font-semibold">Which plan fits?</h2>
+        <p className="my-2">Start with Starter for up to three people and 100 AI itineraries a month. Choose Pro for a larger team, unlimited itineraries or reports.</p>
+        <p>Review the monthly charge, then approve it on Razorpay. Come back to Billing to check activation. Your itinerary and design stay saved.</p>
+        <Link href="/help/first-proposal" className="underline mt-2 inline-block">Read the step-by-step guide</Link>
+      </aside>}
+      {!access.needsUpgrade && trip && <div className="rounded-xl bg-emerald-50 p-5 mb-6">
+        <p className="font-medium">You can now prepare your quote and share it.</p>
+        <Link href={`/trips/${trip.id}#first-quote`} className="mt-2 inline-block underline">Continue with {trip.destination} →</Link>
+      </div>}
+      {searchParams.check && <p role="alert" className="p-4 bg-amber-50">We couldn’t confirm the change. Refresh your status before trying again. Contact support if a payment was made.</p>}
+      {!owner ? <p>Ask your agency owner to manage billing.</p> :
+        pending || !ready ? <p className="p-4 rounded-xl bg-amber-50">{pending ? "Checkout is being verified. Refresh this page shortly." : "Online subscriptions are currently unavailable. Your preview will stay saved."} <Link className="underline" href="/settings/billing">Check again</Link></p> :
+        id ? <section className="p-5 rounded-xl border space-y-4">
+          {access.needsUpgrade && <><ActivationCheck/><p>After payment, stay here while we check activation. If you already paid, refresh payment status instead of paying again.</p></>}
+          <div className="flex flex-wrap gap-3">
+            {(access.needsUpgrade ? ["resume","refresh"] : ["refresh"]).map(action =>
+              <form action={manageBilling} key={action}><input type="hidden" name="id" value={id}/><input type="hidden" name="action" value={action}/>
+                <UpgradeButton label={action === "resume" ? "Continue checkout" : "Refresh payment status"}/>
+              </form>)}
           </div>
-          <div className="text-right">
-            <p className="text-[10px] uppercase tracking-[0.2em] text-muted">
-              Team seats
-            </p>
-            <p className="mt-1 font-display text-2xl text-ink tabular-nums">
-              {seats.used} / {seats.max}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Plan catalogue */}
-      <div className="grid gap-5 md:grid-cols-2">
-        {PRICING_ORDER.map((tier) => {
-          const def = PLANS[tier];
-          const isCurrent =
-            plan.tier === tier && !plan.needsUpgrade && plan.status === "ACTIVE";
-          const featured = tier === "PRO";
-          return (
-            <section
-              key={tier}
-              className={
-                "rounded-lg border bg-paper p-6 shadow-soft flex flex-col " +
-                (featured
-                  ? "border-[var(--gold-line)] ring-1 ring-[rgba(200,169,106,0.22)]"
-                  : "border-line")
-              }
-            >
-              <div className="flex items-center justify-between">
-                <h3 className="font-display text-2xl text-ink">{def.name}</h3>
-                {featured && (
-                  <span className="inline-flex items-center gap-1 rounded-[6px] bg-inkwash px-2.5 py-0.5 text-[10px] uppercase tracking-[0.18em] text-[var(--on-dark)]">
-                    <Sparkles className="h-3 w-3" />
-                    Popular
-                  </span>
-                )}
-              </div>
-              <p className="mt-1 text-sm text-muted">{def.tagline}</p>
-              <p className="mt-4">
-                <span className="font-display text-4xl text-ink tabular-nums">
-                  {formatPlanPrice(def.priceMonthly)}
-                </span>
-                <span className="text-sm text-muted"> / month</span>
-              </p>
-              <p className="mt-1 text-xs text-muted font-mono tabular-nums">
-                per agency · monthly
-              </p>
-
-              <ul className="mt-5 space-y-2 flex-1">
-                {def.highlights.map((h, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-ink">
-                    <Check className="h-4 w-4 text-ok mt-0.5 shrink-0" />
-                    {h}
-                  </li>
-                ))}
-              </ul>
-
-              <div className="mt-6">
-                {isCurrent ? (
-                  <div className="text-center text-sm text-ok font-medium py-2">
-                    Your current plan
-                  </div>
-                ) : canManage ? (
-                  <UpgradeButton
-                    planName={def.name}
-                    variant={featured ? "default" : "outline"}
-                  />
-                ) : (
-                  <p className="text-center text-xs text-muted py-2">
-                    Ask your agency owner to change the plan.
-                  </p>
-                )}
-              </div>
-            </section>
-          );
+          {!sub.cancelAtPeriodEnd && <details><summary className="cursor-pointer">Cancel subscription or pending checkout</summary>
+            <form action={manageBilling} className="mt-3"><input type="hidden" name="id" value={id}/><input type="hidden" name="action" value="cancel"/>
+              <p className="mb-3">This stops future renewals. Access continues through the paid period.</p>
+              <UpgradeButton label="Confirm cancellation"/>
+            </form>
+          </details>}
+        </section> : null}
+      <div className="grid gap-5 mt-6 md:grid-cols-2">
+        {PRICING_ORDER.map(tier => {
+          const plan = PLANS[tier];
+          const amount = formatPlanPrice(plan.priceMonthly);
+          return <section key={tier} id={tier} className="scroll-mt-20 target:ring-2 target:ring-amber-500 flex flex-col rounded-2xl border bg-white p-6">
+            <h2 className="font-display text-3xl">{plan.name}</h2>
+            <p className="mt-1 text-muted text-sm">{plan.tagline}</p>
+            <p className="my-5"><strong className="text-3xl">{amount}</strong> / month per agency</p>
+            <ul className="space-y-3 flex-1">{plan.highlights.map(h => <li key={h} className="flex gap-2 text-sm"><Check size={16}/>{h}</li>)}</ul>
+            {owner && ready && !id && access.needsUpgrade && <form className="mt-6" action={manageBilling}>
+              <input type="hidden" name="action" value={tier}/>
+              <label className="flex gap-2 items-start text-sm mb-4"><input type="checkbox" required name="consent"/>
+                I agree to {amount} every month for up to 60 payments, starting at checkout. Cancel future renewals in Billing.</label>
+              <UpgradeButton label={"Continue to Razorpay · " + amount}/>
+            </form>}
+          </section>;
         })}
       </div>
-
-      <p className="mt-8 text-center text-xs text-muted">
-        Prices in INR, exclusive of GST. Online checkout is coming soon.
-      </p>
-    </PageShell>
-  );
+    </div>
+  </PageShell>;
 }

@@ -118,7 +118,7 @@ export default function AboutPage() {
               href="/signup"
               className="inline-flex items-center gap-2 rounded-[8px] bg-inkwash px-6 py-3 text-sm font-medium text-[var(--on-dark)] transition-colors hover:bg-inkwash/90"
             >
-              Start free trial
+              Start free preview
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link

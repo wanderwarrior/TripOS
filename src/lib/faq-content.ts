@@ -11,12 +11,8 @@ export const MARKETING_FAQS: FaqItem[] = [
     a: "Minutes. Sign up, add your agency details and logo, and you can generate your first AI itinerary and send a branded proposal the same day. No onboarding calls, no implementation fees.",
   },
   {
-    q: "Do I need a credit card to start the trial?",
-    a: "No. The 14-day trial needs no card and never charges you automatically.",
-  },
-  {
-    q: "What happens when my free trial ends?",
-    a: "Nothing is deleted and nothing is charged. You keep working with Starter features and up to 3 team members; Reports pause until you choose Pro.",
+    q: "Do I need a credit card to preview an itinerary?",
+    a: "No. Preview one itinerary per agency without a card. Subscribe to create more trips, share proposals or download PDFs.",
   },
   {
     q: "Do I need a demo or an onboarding call?",
@@ -40,7 +36,7 @@ export const MARKETING_FAQS: FaqItem[] = [
   },
   {
     q: "How much does tripOS cost?",
-    a: `tripOS starts at ${standardStarterPrice}/month for Starter and ${standardProPrice}/month for Pro, billed per agency (not per seat). Every plan begins with a 14-day free trial, no credit card required, and you can cancel anytime.`,
+    a: `tripOS starts at ${standardStarterPrice}/month for Starter and ${standardProPrice}/month for Pro, billed per agency (not per seat). Every plan begins with a free itinerary preview, no credit card required, and you can cancel anytime.`,
   },
   {
     q: "How is tripOS different from Sembark or helloGTX?",

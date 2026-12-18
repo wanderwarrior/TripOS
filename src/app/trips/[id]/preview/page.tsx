@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { getEffectivePlan } from "@/server/services/subscription";
+import { redirect, notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { PreviewRenderer } from "@/components/preview-renderer";
 import { PreviewActions } from "@/components/preview-actions";
@@ -23,6 +24,7 @@ export default async function PreviewPage(
 ) {
   const params = await props.params;
   const { agencyId } = await requireAgency();
+  if ((await getEffectivePlan(agencyId)).needsUpgrade) redirect("/settings/billing");
   const trip = await prisma.trip.findFirst({
     // Tenant-scoped: a trip id from another agency resolves to notFound().
     where: { id: params.id, agencyId },
@@ -39,6 +41,7 @@ export default async function PreviewPage(
       contact: { select: { id: true, name: true, phone: true, email: true } },
       agency: {
         select: {
+          name: true,
           settings: { select: PROPOSAL_SETTINGS_SELECT },
         },
       },
@@ -80,8 +83,8 @@ export default async function PreviewPage(
       : null;
 
   const settings = trip.agency.settings;
-  const proposalAgency = buildProposalAgency(settings);
-  const proposalBranding = buildProposalBranding(settings);
+  const proposalAgency = buildProposalAgency(settings, trip.agency.name);
+  const proposalBranding = buildProposalBranding(settings, trip.proposalStyle);
 
   return (
     <div className="min-h-screen bg-canvas">

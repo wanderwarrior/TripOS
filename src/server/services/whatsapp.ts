@@ -8,6 +8,7 @@
 // rewrite.
 
 import { WHATSAPP_API_ENABLED } from "@/lib/features";
+import { requireDelivery } from "@/server/services/subscription";
 import type {
   ActivityType,
   WhatsappAutomationTrigger,
@@ -252,8 +253,9 @@ export async function shareProposalOnWhatsapp(args: {
   tripId: string;
   quoteId: string;
 }): Promise<DispatchResult & { previewUrl: string }> {
-  const quote = await prisma.quote.findUnique({
-    where: { id: args.quoteId },
+  await requireDelivery(args.agencyId);
+  const quote = await prisma.quote.findFirst({
+    where: { id: args.quoteId, trip: {agencyId: args.agencyId} },
     include: {
       trip: {
         include: {

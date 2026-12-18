@@ -35,6 +35,7 @@ const PROPOSAL_INCLUDE = {
       },
       agency: {
         select: {
+          name: true,
           settings: { select: PROPOSAL_SETTINGS_SELECT },
         },
       },
@@ -92,6 +93,7 @@ function buildSnapshot(
   quote: Quote & {
     items: QuoteItem[];
     trip: {
+      proposalStyle: string | null;
       destination: string;
       days: number;
       travelers: number;
@@ -100,14 +102,15 @@ function buildSnapshot(
       itineraries: { content: unknown }[];
       travelSegments: TravelSegment[];
       agency: {
+        name: string;
         settings: ProposalSettings | null;
       };
     };
   }
 ): ProposalPdfSnapshot {
   const settings = quote.trip.agency.settings;
-  const agencyData = buildProposalAgency(settings);
-  const brandingData = buildProposalBranding(settings);
+  const agencyData = buildProposalAgency(settings, quote.trip.agency.name);
+  const brandingData = buildProposalBranding(settings, quote.trip.proposalStyle);
 
   // Same readDay normalization the HTML renderer applies.
   const rawItin = quote.trip.itineraries[0]?.content;

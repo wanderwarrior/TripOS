@@ -1,7 +1,9 @@
+import { TripStyles } from "@/components/trip-styles";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarDays, Eye, MapPin, Users } from "lucide-react";
 import { formatDate } from "@/lib/utils";
+import { getOrCreateSubscription, isPreview } from "@/server/services/subscription";
 import { PageShell } from "@/components/page-shell";
 import { FirstTripCelebration } from "@/components/onboarding/first-trip-celebration";
 import { QuoteBuilder, type QuoteData } from "@/components/quotes/quote-builder";
@@ -45,7 +47,7 @@ export default async function TripWorkspacePage(
   const [trip, leadOptions] = await Promise.all([
     prisma.trip.findFirst({
     // Tenant-scoped: a trip id from another agency resolves to notFound().
-    where: { id: params.id, agencyId },
+    where: { id: params.id, agencyId, deletedAt: null },
     include: {
       contact: { select: { id: true, name: true, phone: true } },
       itineraries: {
@@ -107,6 +109,13 @@ export default async function TripWorkspacePage(
     | ItineraryContent
     | null;
 
+  if (isPreview(await getOrCreateSubscription(agencyId))) {
+    return <PageShell>
+      <TripStyles tripId={trip.id} initial={trip.proposalStyle} editable={canEdit}
+        preview={{agency:user.activeAgencyName,destination:trip.destination,days:trip.days,travelers:trip.travelers,itinerary:itineraryContent}}/>
+    </PageShell>;
+  }
+
   const quotes: QuoteData[] = trip.quotes.map((q) => ({
     id: q.id,
     version: q.version,
@@ -153,6 +162,7 @@ export default async function TripWorkspacePage(
           <Link href="/help/first-proposal">Step-by-step guide</Link>
         </div>
       </section>}
+      {canEdit && <TripStyles tripId={trip.id} initial={trip.proposalStyle}/>}
       <div
         id="trip-header"
         className="mb-5 flex flex-wrap items-start justify-between gap-4 scroll-mt-24"

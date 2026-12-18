@@ -156,9 +156,9 @@ function PlanChip({ plan }: { plan: SidebarPlan }) {
       <div className="rounded-[10px] border border-white/10 bg-white/[0.04] p-3">
         {plan.needsUpgrade ? (
           <>
-            <p className="text-[11.5px] font-medium text-white">Trial ended</p>
+            <p className="text-[11.5px] font-medium text-white">{plan.tier === "TRIAL" && plan.trialDaysLeft === null ? "Preview" : "Plan inactive"}</p>
             <p className="mt-0.5 text-[10.5px] leading-snug text-[var(--on-dark-mut)]">
-              Upgrade to keep full access.
+              Unlock sharing and PDFs.
             </p>
           </>
         ) : plan.trialActive ? (

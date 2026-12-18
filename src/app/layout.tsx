@@ -40,7 +40,7 @@ const APP_URL = (
 
 const TITLE = "tripOS — Run your travel agency on one platform";
 const DESCRIPTION =
-  "The all-in-one platform for travel agencies — AI itineraries, branded proposals, WhatsApp, GST invoicing, payments and operations. Start a free trial.";
+  "The all-in-one platform for travel agencies — AI itineraries, branded proposals, WhatsApp, GST invoicing, payments and operations. Start a free preview.";
 
 // Search-engine site verification — paste the codes into env (no redeploy of
 // code needed). Google Search Console feeds Google/Gemini; Bing Webmaster feeds

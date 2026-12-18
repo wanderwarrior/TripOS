@@ -1,6 +1,8 @@
 "use server";
 
+import { TRIP_STYLES } from "@/lib/proposal-branding";
 import { revalidatePath } from "next/cache";
+import { withGeneration } from "@/server/services/subscription";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -68,8 +70,8 @@ export async function createTripAction(input: CreateTripInput) {
     contactId = contact?.id ?? null;
   }
 
-  const trip = await prisma.trip.create({
-    data: {
+  const trip = await withGeneration(user.activeAgencyId, async () => {
+    const trip = {
       agencyId: user.activeAgencyId,
       ownerId: user.id,
       contactId,
@@ -83,19 +85,7 @@ export async function createTripAction(input: CreateTripInput) {
       hotelType: data.hotelType,
       interests: data.interests,
       notes: data.notes ?? null,
-    },
-  });
-
-  await logActivity({
-    // tripId always; contactId only when the trip was started from a contact.
-    contactId: trip.contactId,
-    tripId: trip.id,
-    actorId: user.id,
-    type: "TRIP_CREATED",
-    title: `Trip created — ${trip.destination}`,
-  });
-
-  try {
+    };
     const content = await generateItineraryAI({
       destination: trip.destination,
       days: trip.days,
@@ -113,6 +103,7 @@ export async function createTripAction(input: CreateTripInput) {
     // activities) back onto the AI's prose days. The model writes title /
     // summary / activities but never echoes agent-owned facts — without this
     // the proposal would lose the exact cities and meal chips the agent set.
+    if (!content.days.length) throw new Error("No itinerary generated. Please try again.");
     const plans = data.dayPlans;
     const merged =
       plans && plans.length > 0
@@ -134,16 +125,19 @@ export async function createTripAction(input: CreateTripInput) {
           }
         : content;
 
-    await prisma.itinerary.create({
-      data: {
-        tripId: trip.id,
-        version: 1,
-        content: merged as unknown as object,
-      },
-    });
-  } catch (e) {
-    console.error("itinerary generation failed", e);
-  }
+    return prisma.trip.create({ data: {
+      ...trip, itineraries: { create: { version: 1, content: merged as unknown as object } },
+    } });
+  });
+
+  await logActivity({
+    // tripId always; contactId only when the trip was started from a contact.
+    contactId: trip.contactId,
+    tripId: trip.id,
+    actorId: user.id,
+    type: "TRIP_CREATED",
+    title: `Trip created — ${trip.destination}`,
+  });
 
   if (trip.contactId) {
     await recomputeContactStatus(trip.contactId);
@@ -190,28 +184,33 @@ export async function createTripFromBriefAction(
     contactId = contact?.id ?? null;
   }
 
-  const result = await generateTripFromBriefAI(data.brief);
+  const trip = await withGeneration(user.activeAgencyId, async () => {
+    const result = await generateTripFromBriefAI(data.brief);
+    if (!result.itinerary.days.length) throw new Error("No itinerary generated. Please try again.");
 
-  const trip = await prisma.trip.create({
-    data: {
-      agencyId: user.activeAgencyId,
-      ownerId: user.id,
-      contactId,
-      destination: result.trip.destination,
-      days: result.trip.days,
-      travelers: result.trip.travelers,
-      budget: result.trip.budget,
-      travelType: result.trip.travelType,
-      startDate: result.trip.startDate ? new Date(result.trip.startDate) : null,
-      pace: result.trip.pace,
-      hotelType: result.trip.hotelType,
-      interests: result.trip.interests,
-      // The brief itself plus any specifics the model surfaced — operators
-      // want to see what they typed and what was extracted.
-      notes: [result.trip.notes.trim(), `— Source brief —\n${data.brief.trim()}`]
-        .filter(Boolean)
-        .join("\n\n"),
-    },
+    return prisma.trip.create({
+      data: {
+        agencyId: user.activeAgencyId,
+        ownerId: user.id,
+        contactId,
+        destination: result.trip.destination,
+        days: result.trip.days,
+        travelers: result.trip.travelers,
+        budget: result.trip.budget,
+        travelType: result.trip.travelType,
+        startDate: result.trip.startDate ? new Date(result.trip.startDate) : null,
+        pace: result.trip.pace,
+        hotelType: result.trip.hotelType,
+        interests: result.trip.interests,
+        // The brief itself plus any specifics the model surfaced — operators
+        // want to see what they typed and what was extracted.
+        notes: [result.trip.notes.trim(), `— Source brief —\n${data.brief.trim()}`]
+          .filter(Boolean)
+          .join("\n\n"),
+        itineraries: { create: { version: 1, content: result.itinerary as unknown as object } },
+      },
+    });
+
   });
 
   await logActivity({
@@ -221,20 +220,6 @@ export async function createTripFromBriefAction(
     type: "TRIP_CREATED",
     title: `Trip created from brief — ${trip.destination}`,
   });
-
-  // The itinerary is generated in the same AI call, so unlike the wizard
-  // flow we never miss it (no second-call failure window).
-  try {
-    await prisma.itinerary.create({
-      data: {
-        tripId: trip.id,
-        version: 1,
-        content: result.itinerary as unknown as object,
-      },
-    });
-  } catch (e) {
-    console.error("brief-to-itinerary persist failed", e);
-  }
 
   if (trip.contactId) {
     await recomputeContactStatus(trip.contactId);
@@ -437,4 +422,24 @@ export async function markTripCompletedAction(tripId: string) {
   revalidatePath(`/trips/${tripId}`);
   revalidatePath("/operations");
   return { ok: true as const };
+}
+
+export async function setTripStyle(tripId: string, style: string | null) {
+  const user = await assertCan("trip:update");
+  if (style !== null && !TRIP_STYLES.some(s => s.id === style)) throw new Error("Unknown proposal style");
+  const changed = await prisma.trip.updateMany({
+    where: { id: z.string().min(1).parse(tripId), agencyId: user.activeAgencyId, deletedAt: null },
+    data: { proposalStyle: style },
+  });
+  if (!changed.count) throw new Error("Trip unavailable");
+  revalidatePath(`/trips/${tripId}`, "layout");
+}
+
+export async function openPlans() {
+  const { agencyId } = await requireAgency();
+  await prisma.subscription.updateMany({
+    where: {agencyId, previewReadyAt: {not:null}, upgradeOpenedAt:null},
+    data: {upgradeOpenedAt:new Date()},
+  }).catch(() => console.warn("Upgrade milestone unavailable"));
+  redirect("/settings/billing");
 }

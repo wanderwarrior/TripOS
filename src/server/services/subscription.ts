@@ -5,7 +5,7 @@ import type {
   SubscriptionStatus,
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { PLANS, TRIAL_DAYS, type PlanFeatures } from "@/lib/plans";
+import { PLANS, type PlanFeatures } from "@/lib/plans";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -37,12 +37,12 @@ export async function getOrCreateSubscription(
     where: { agencyId },
   });
   if (existing) return existing;
-  return prisma.subscription.create({
-    data: {
+  return prisma.subscription.upsert({
+    where: { agencyId }, update: {}, create: {
       agencyId,
       plan: "TRIAL",
       status: "TRIALING",
-      trialEndsAt: new Date(Date.now() + TRIAL_DAYS * DAY_MS),
+      trialEndsAt: null,
     },
   });
 }
@@ -50,7 +50,7 @@ export async function getOrCreateSubscription(
 function resolve(sub: Subscription): EffectivePlan {
   const now = Date.now();
 
-  if (sub.status === "ACTIVE") {
+  if (sub.status === "ACTIVE" && ((!sub.providerSubId && !sub.cancelAtPeriodEnd) || (sub.currentPeriodEnd && sub.currentPeriodEnd.getTime() > now))) {
     const def = PLANS[sub.plan] ?? PLANS.STARTER;
     return {
       tier: sub.plan,
@@ -66,6 +66,10 @@ function resolve(sub: Subscription): EffectivePlan {
 
   if (sub.status === "TRIALING") {
     const ends = sub.trialEndsAt;
+    if (!ends) return {
+      tier: "TRIAL", status: sub.status, trialEndsAt: null, trialDaysLeft: null,
+      trialActive: false, needsUpgrade: true, features: PLANS.STARTER.features, seats: 1,
+    };
     const active = ends ? ends.getTime() > now : false;
     const daysLeft = ends
       ? Math.max(0, Math.ceil((ends.getTime() - now) / DAY_MS))
@@ -152,5 +156,57 @@ export async function assertSeatAvailable(agencyId: string): Promise<void> {
     throw new Error(
       `Your ${PLANS[plan.tier].name} plan includes ${plan.seats} seats. Upgrade to add more team members.`
     );
+  }
+}
+
+export function isPreview(sub: Subscription) {
+  return sub.status === "TRIALING" && sub.plan === "TRIAL" && !sub.trialEndsAt;
+}
+
+export async function requireDelivery(agencyId: string) {
+  if ((await getEffectivePlan(agencyId)).needsUpgrade) {
+    throw new Error("Choose a plan in Billing to edit, share or export proposals.");
+  }
+}
+
+// Reserve before invoking AI. A failed generation or nested write returns the
+// credit. Deleting a successful trip cannot reset the agency's allowance.
+export async function withGeneration<T>(agencyId: string, run: () => Promise<T>): Promise<T> {
+  const sub = await getOrCreateSubscription(agencyId);
+  const plan = resolve(sub);
+  const preview = isPreview(sub);
+  if (!preview && plan.needsUpgrade) throw new Error("Choose a plan to create another trip.");
+  const limit = PLANS[plan.tier].aiItinerariesPerMonth;
+  if (!preview && limit === null) return run();
+  const now = new Date();
+  const month = new Date(now.getTime() + 330 * 60000).toISOString().slice(0, 7);
+  const base = { agencyId, plan: sub.plan, status: sub.status };
+  if (!preview) {
+    await prisma.subscription.updateMany({
+      where: { ...base, OR: [{ generationMonth: null }, { generationMonth: { lt: month } }] },
+      data: { generationMonth: month, generationCount: 0 },
+    });
+  }
+  const reserved = await prisma.subscription.updateMany({
+    where: preview ? { ...base, trialEndsAt: null, previewUsedAt: null }
+      : { ...base, generationMonth: month, generationCount: { lt: limit! } },
+    data: preview ? { previewUsedAt: now } : { generationCount: { increment: 1 } },
+  });
+  if (!reserved.count) throw new Error(preview ? "Your preview is already in use. Visit Billing to unlock more trips." : "Monthly itinerary limit reached.");
+  try {
+    const result = await run();
+    if (preview) {
+      await prisma.subscription.updateMany({
+        where: { agencyId, previewReadyAt: null },
+        data: { previewReadyAt: new Date() },
+      }).catch(() => console.warn("Preview milestone unavailable"));
+    }
+    return result;
+  } catch (error) {
+    await prisma.subscription.updateMany({
+      where: preview ? { agencyId, previewUsedAt: now } : { agencyId, generationMonth: month, generationCount: { gt: 0 } },
+      data: preview ? { previewUsedAt: null } : { generationCount: { decrement: 1 } },
+    });
+    throw error;
   }
 }

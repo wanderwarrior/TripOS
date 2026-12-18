@@ -1,5 +1,6 @@
 "use server";
 
+import { requireDelivery } from "@/server/services/subscription";
 import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -32,6 +33,7 @@ export type SaveQuoteInput = z.infer<typeof saveSchema>;
 export async function saveQuoteAction(input: SaveQuoteInput) {
   const data = saveSchema.parse(input);
   const { agencyId } = await requireAgency();
+  await requireDelivery(agencyId);
   await assertCan(data.quoteId ? "quote:update" : "quote:create");
 
   // Tenancy fence: the trip must belong to the caller's agency.
@@ -115,6 +117,7 @@ export async function saveQuoteAction(input: SaveQuoteInput) {
 export async function duplicateQuoteAction(quoteId: string) {
   const { agencyId } = await requireAgency();
   await assertCan("quote:create");
+  await requireDelivery(agencyId);
   const source = await prisma.quote.findFirst({
     where: { id: quoteId, trip: { agencyId } },
     include: { items: { orderBy: { position: "asc" } } },
@@ -156,6 +159,7 @@ export async function duplicateQuoteAction(quoteId: string) {
 export async function deleteQuoteAction(quoteId: string) {
   const { agencyId } = await requireAgency();
   await assertCan("quote:update");
+  await requireDelivery(agencyId);
   const quote = await prisma.quote.findFirst({
     where: { id: quoteId, trip: { agencyId } },
   });
@@ -171,6 +175,7 @@ export async function deleteQuoteAction(quoteId: string) {
 export async function markQuoteSentAction(quoteId: string) {
   const { agencyId } = await requireAgency();
   await assertCan("quote:update");
+  await requireDelivery(agencyId);
   const quote = await prisma.quote.findFirst({
     where: { id: quoteId, trip: { agencyId } },
     include: { trip: { select: { id: true, contactId: true, status: true } } },
@@ -214,6 +219,7 @@ export async function markQuoteSentAction(quoteId: string) {
 export async function rejectQuoteAction(quoteId: string) {
   const { agencyId } = await requireAgency();
   await assertCan("quote:update");
+  await requireDelivery(agencyId);
   const quote = await prisma.quote.findFirst({
     where: { id: quoteId, trip: { agencyId } },
     include: { trip: { select: { id: true, contactId: true } } },
@@ -309,6 +315,7 @@ export async function acceptQuoteAction(quoteId: string) {
 export async function revertQuoteToDraftAction(quoteId: string) {
   const { agencyId } = await requireAgency();
   await assertCan("quote:update");
+  await requireDelivery(agencyId);
   const quote = await prisma.quote.findFirst({
     where: { id: quoteId, trip: { agencyId } },
     include: {
@@ -505,6 +512,7 @@ export async function acceptQuoteByTokenAction(token: string) {
 export async function generateShareTokenAction(quoteId: string) {
   const { agencyId } = await requireAgency();
   await assertCan("quote:share");
+  await requireDelivery(agencyId);
   const quote = await prisma.quote.findFirst({
     where: { id: quoteId, trip: { agencyId } },
     select: { id: true, shareToken: true, tripId: true },

@@ -19,7 +19,7 @@ export function ProposalLesson({signedIn = false}:{signedIn?:boolean}) {
   return <section id="practice" className="mx-auto my-12 max-w-5xl px-4 scroll-mt-24 text-ink">
     <p className="tc-eyebrow gold">Interactive guide · Sample trip</p>
     <h2 className="mt-3 font-display text-3xl md:text-4xl">Practise your first proposal</h2>
-    <p className="mt-2 text-sm text-muted">Try each step here. Nothing is sent or saved.</p>
+    <p className="mt-2 text-sm text-muted">Try each step here. Nothing is sent or saved, and your free preview stays available.</p>
     <div className="mt-6 rounded-2xl border bg-paper overflow-hidden shadow-sm">
       <div className="grid grid-cols-4 border-b">{lessons.map((label,i) =>
         <button key={label} type="button" aria-current={step===i?"step":undefined} onClick={()=>next(i)}
@@ -32,7 +32,7 @@ export function ProposalLesson({signedIn = false}:{signedIn?:boolean}) {
             <blockquote className="my-4 rounded-xl bg-ok-soft p-4 text-sm leading-relaxed">“We’re two people looking for three nights in Udaipur. Include breakfast, airport transfers and a sunset boat ride. Budget ₹75,000.”</blockquote>
             <p className="text-sm text-muted">Paste a similar message into your dashboard. Check the generated day plan against the request before sending.</p></div>}
           {step===1 && <div><h3 className="font-display text-2xl">Match the occasion</h3>
-            <p className="text-sm text-muted my-3">Pick a style to change the sample cover. Open Settings → Proposal to save a design for your agency.</p>
+            <p className="text-sm text-muted my-3">Pick a style to change the sample cover. Your real trip saves this choice automatically.</p>
             <div className="flex flex-wrap gap-2">{TRIP_STYLES.map((s,i)=><button type="button" aria-pressed={i===theme} className="rounded-lg border px-3 py-2 text-sm aria-pressed:border-ink" key={s.id} onClick={()=>change(i)}>{s.name}</button>)}</div></div>}
           {step===2 && <div><h3 className="font-display text-2xl">Set your selling price</h3>
             <label className="block mt-4 text-sm">Total supplier cost (₹)<input inputMode="numeric" className="block border rounded-lg p-2 mt-1 w-full" value={cost} onChange={e=>edit(e.target.value.replace(/\D/g,"").slice(0,8))}/></label>
@@ -40,12 +40,12 @@ export function ProposalLesson({signedIn = false}:{signedIn?:boolean}) {
             <p className="text-sm">Your gross margin in rupees is {money(price.profit)}. Only the selling price appears on the sample.</p></div>}
           {step===3 && <div><h3 className="font-display text-2xl">Review before sending</h3>
             <ol className="my-4 space-y-2 list-decimal pl-5 text-sm leading-relaxed">
-              <li>During your free trial, open a trip and check the itinerary.</li>
-              <li>In Plan &amp; Quote, enter your real costs and markup, then press Save.</li>
+              <li>Choose a monthly plan in Billing and approve recurring payments on Razorpay.</li>
+              <li>Reopen the saved trip. In Plan &amp; Quote, enter your real costs and markup, then press Save.</li>
               <li>Check the proposal preview. Use Share link to copy the URL into WhatsApp or download the PDF.</li>
             </ol><p className="text-sm text-muted">A copied link works without a WhatsApp integration.</p></div>}
           {step<3 ? <button className="self-start rounded-lg bg-ink px-5 py-3 text-white text-sm" type="button" onClick={()=>next(step+1)}>Next · {lessons[step+1]} →</button> :
-            <Link className="self-start rounded-lg bg-ink px-5 py-3 text-white text-sm" href={signedIn?"/dashboard":"/signup"}>{signedIn?"Open my dashboard":"Create my itinerary"} →</Link>}
+            <Link className="self-start rounded-lg bg-ink px-5 py-3 text-white text-sm" href={signedIn?"/dashboard":"/signup"}>{signedIn?"Open my dashboard":"Create my free preview"} →</Link>}
         </div>
         <div className="m-4 rounded-xl overflow-hidden self-center" style={{background:style.tintColor}}>
           <div className={`p-6 ${style.theme==="editorial"?"text-center":""}`} style={{background:style.surfaceColor,color:style.accentColor}}>
@@ -61,6 +61,6 @@ export function ProposalLesson({signedIn = false}:{signedIn?:boolean}) {
         </div>
       </div>
     </div>
-    <p className="text-center mt-4 text-sm text-muted">Try the full workflow free for 14 days. Paid plans start at {standardStarterPrice}/month per agency.</p>
+    <p className="text-center mt-4 text-sm text-muted">One free itinerary preview. Sharing and PDFs start at {standardStarterPrice}/month per agency.</p>
   </section>;
 }

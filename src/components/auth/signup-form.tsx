@@ -86,7 +86,7 @@ export function SignupForm() {
           placeholder="+91 …"
         />
         <p className="text-[11px] text-muted">
-          We may contact you to help set up your 14-day trial.
+          One free itinerary preview per agency. Sharing, PDFs and more trips require a paid plan.
         </p>
       </div>
       <div className="space-y-1.5">
@@ -104,7 +104,7 @@ export function SignupForm() {
       </div>
       <Button type="submit" className="w-full" disabled={isPending}>
         {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-        Start free trial
+        Start free preview
       </Button>
     </form>
   );

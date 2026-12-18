@@ -12,16 +12,6 @@ export async function generateSampleItineraryAction(
 ): Promise<
   { ok: true; itinerary: SampleItinerary } | { ok: false; error: string }
 > {
-  const ip = clientIpFrom(await headers());
-  const rl = rateLimit(`sample:${ip}`, 5, 30 * 60_000);
-  if (!rl.ok) {
-    return {
-      ok: false,
-      error:
-        "You've reached the demo limit for now — start a free trial to keep generating.",
-    };
-  }
-
   const parsed = z
     .string()
     .trim()
@@ -35,9 +25,19 @@ export async function generateSampleItineraryAction(
     };
   }
 
+  const ip = clientIpFrom(await headers());
+  const rl = rateLimit(`sample:${ip}`, 1, 24 * 60 * 60_000);
+  if (!rl.ok) {
+    return {
+      ok: false,
+      error:
+        "You've reached the demo limit for now — sign up for one itinerary preview.",
+    };
+  }
+
   try {
     const itinerary = await generateSampleItineraryAI(parsed.data);
-    return { ok: true, itinerary };
+    return { ok: true, itinerary: { ...itinerary, days: itinerary.days.slice(0, 1) } };
   } catch {
     return { ok: false, error: "Couldn't generate right now — please try again." };
   }

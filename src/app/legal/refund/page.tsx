@@ -21,11 +21,13 @@ export default function RefundPage() {
 
       <h2>2. Cancellation</h2>
       <p>
-        You can cancel a paid plan at any time by writing to us through the{" "}
+        The agency owner can cancel an online subscription at any time from
+        Billing. For a plan paid another way, write to us through the{" "}
         <Link href="/contact">contact form</Link> from your registered email
-        address. Cancellation stops future billing; your plan stays active until
-        the end of the period you have paid for, after which your agency
-        continues with Starter features.
+        address. Cancellation stops future renewals; your plan stays active
+        until the end of the period you have paid for. After that your work
+        stays saved, but PDFs, shareable links and new trips need an active
+        plan.
       </p>
 
       <h2>3. Refunds</h2>

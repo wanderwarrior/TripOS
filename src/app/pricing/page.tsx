@@ -20,7 +20,7 @@ export const metadata = {
   alternates: { canonical: "/pricing" },
   title: "Pricing",
   description:
-    `Simple per-agency pricing for tripOS — the operating system for Indian travel agencies. From ${standardStarterPrice}/month, billed per agency (not per seat). Start with a 14-day free trial, no card required.`,
+    `Simple per-agency pricing for tripOS — the operating system for Indian travel agencies. From ${standardStarterPrice}/month, billed per agency (not per seat). Start with a free itinerary preview, no card required.`,
 };
 
 const COMPARISON: { label: string; key: "starter" | "pro-only" }[] = [
@@ -37,7 +37,7 @@ const COMPARISON: { label: string; key: "starter" | "pro-only" }[] = [
 const FAQ = [
   {
     q: "Do I need a credit card to start?",
-    a: `No. Try all features for 14 days without a card.`,
+    a: `No. Preview one itinerary without a card. Sharing, PDF export and additional itineraries require a subscription.`,
   },
   {
     q: "What counts as a 'seat'?",
@@ -45,19 +45,19 @@ const FAQ = [
   },
   {
     q: "When am I charged?",
-    a: "Your free trial carries no automatic charge. Online checkout is coming soon.",
+    a: "Your first monthly payment requires your approval in Razorpay. Cancel future renewals in Billing.",
   },
   {
     q: "Do I need to talk to sales or book a demo?",
     a: "No. Sign up, follow the guided first proposal and the Help centre. Everything is self-serve.",
   },
   {
-    q: "Which plan should I choose?",
-    a: "Starter fits up to three people. Pro supports up to 15 and adds reporting and automation.",
+    q: "Can I switch plans later?",
+    a: "Cancel renewal in Billing, then choose a new plan after your paid period ends.",
   },
   {
-    q: "What happens after my trial?",
-    a: "Nothing is deleted and nothing is charged. You keep working with Starter features and up to 3 team members; Reports pause until you choose Pro.",
+    q: "What happens after my preview?",
+    a: "Your preview stays saved. You can subscribe when you are ready to send it.",
   },
 ];
 
@@ -81,7 +81,7 @@ export default async function PricingPage() {
           One price per agency. No surprises.
         </h1>
         <p className="mt-4 max-w-xl mx-auto text-base text-ink/75">
-          Try the full workflow for 14 days. No card required. Online checkout is coming soon.
+          One free itinerary preview per agency. Subscribe to send a client link, export a PDF or create more trips.
         </p>
         {isFounding && (
           <p className="mt-5 inline-flex items-center gap-2 rounded-full border border-[var(--gold-line)] bg-gold-soft px-4 py-1.5 text-xs font-semibold text-gold-deep">
@@ -165,7 +165,7 @@ export default async function PricingPage() {
                     : "border border-line text-ink hover:border-line-2")
                 }
               >
-                {signedIn ? "View " + def.name + " in Billing" : "Start free trial"}
+                {signedIn ? "View " + def.name + " in Billing" : "Start free itinerary preview"}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -236,7 +236,7 @@ export default async function PricingPage() {
             href={signedIn ? "/settings/billing" : "/signup"}
             className="inline-flex items-center gap-2 rounded-[8px] bg-inkwash px-6 py-3 text-sm font-medium text-[var(--on-dark)] hover:bg-inkwash/90 transition-colors"
           >
-            {signedIn ? "Manage billing" : "Start your free trial"}
+            {signedIn ? "Manage billing" : "Start your free preview"}
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

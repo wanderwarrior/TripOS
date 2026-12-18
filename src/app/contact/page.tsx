@@ -78,7 +78,7 @@ export default function ContactPage() {
               </a>
             ))}
             <p className="pt-2 text-xs text-muted">
-              Prefer to explore on your own? You can start a free trial anytime —
+              Prefer to explore on your own? You can start a free preview anytime —
               no card required.
             </p>
           </Reveal>

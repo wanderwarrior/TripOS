@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { ArrowRight, Flame } from "lucide-react";
-import { TRIAL_DAYS } from "@/lib/plans";
 import { FOUNDING_DISCOUNT_PCT, type FoundingStatus } from "@/lib/founding";
 import { Countdown } from "@/components/marketing/countdown";
 
@@ -70,11 +69,11 @@ export function FoundingOffer({ status }: { status: FoundingStatus }) {
           href="/signup"
           className="mt-8 inline-flex items-center gap-2 rounded-[10px] bg-[#e3c98f] px-7 py-3.5 text-sm font-semibold text-[#1a1205] shadow-[0_8px_30px_-8px_rgba(200,169,106,0.6)] transition-all hover:bg-[#ecd6a4]"
         >
-          {isOpen ? "Claim your founding spot" : "Start your free trial"}
+          {isOpen ? "Claim your founding spot" : "Start your free preview"}
           <ArrowRight className="h-4 w-4" />
         </Link>
         <p className="mt-3 text-xs text-[var(--on-dark)]/55">
-          {TRIAL_DAYS}-day free trial · no card required · cancel anytime
+          free itinerary preview · no card required · cancel anytime
         </p>
       </div>
     </div>

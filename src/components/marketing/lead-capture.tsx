@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Mail, X } from "lucide-react";
-import { TRIAL_DAYS } from "@/lib/plans";
 import { captureLeadAction } from "@/server/actions/lead";
 
 const SEEN_KEY = "to_lead_capture_seen";
@@ -111,7 +110,7 @@ export function LeadCapture() {
                 href="/signup"
                 className="mt-5 inline-flex items-center gap-2 rounded-[10px] bg-[#e3c98f] px-6 py-3 text-sm font-semibold text-[#1a1205] transition-all hover:bg-[#ecd6a4]"
               >
-                Start your free trial now
+                Start your free preview now
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </>
@@ -151,7 +150,7 @@ export function LeadCapture() {
                 <p className="mt-3 text-xs text-[var(--on-dark)]/50">
                   Or{" "}
                   <Link href="/signup" className="underline hover:text-white">
-                    start the {TRIAL_DAYS}-day trial
+                    start the free itinerary preview
                   </Link>{" "}
                   — no card required.
                 </p>

@@ -1,7 +1,6 @@
 import "server-only";
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
-import { TRIAL_DAYS } from "@/lib/plans";
 import { notifyAdmin } from "@/lib/notify";
 
 // Shared account/tenant provisioning. Used by both the email/password signup
@@ -60,7 +59,7 @@ function deriveAgencyName(name: string | null | undefined, email: string) {
 }
 
 /**
- * Create a fresh Agency (with OWNER membership + 14-day trial) for an existing
+ * Create a fresh Agency (with OWNER membership + one preview) for an existing
  * user who has no membership yet. Slug uniqueness is resolved before the
  * transaction so the tx stays a pure set of writes.
  */
@@ -71,7 +70,7 @@ export async function createAgencyForUser(
   const slug = await uniqueSlug(slugify(agencyName));
   return prisma.$transaction(async (tx) => {
     const agency = await tx.agency.create({
-      // Open signup — active immediately on a 14-day trial.
+      // Open signup — active immediately on a single preview.
       data: { name: agencyName.trim(), slug, status: "APPROVED" },
     });
     await tx.membership.create({
@@ -82,7 +81,8 @@ export async function createAgencyForUser(
         agencyId: agency.id,
         plan: "TRIAL",
         status: "TRIALING",
-        trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000),
+        trialEndsAt: null,
+        previewSignupAt: new Date(),
       },
     });
     return { id: agency.id, name: agency.name };
