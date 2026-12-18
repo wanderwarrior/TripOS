@@ -2,8 +2,6 @@ import { ProposalLesson } from "@/components/proposal-lesson";
 import Link from "next/link";
 import {
   ArrowRight,
-  BarChart3,
-  Building2,
   Calendar,
   Check,
   Clock,
@@ -16,7 +14,6 @@ import {
   Sparkles,
   TrendingUp,
   Users,
-  Wand2,
   X,
   Zap,
 } from "lucide-react";
@@ -34,19 +31,9 @@ import { StickyCta } from "@/components/marketing/sticky-cta";
 import { HowItWorks } from "@/components/marketing/how-it-works";
 import { Faq } from "@/components/marketing/faq";
 import { PlatformShowcase } from "@/components/marketing/platform-showcase";
-import {
-  Frame,
-  MockCapture,
-  MockPlan,
-  MockPropose,
-  MockBook,
-  MockOperate,
-  MockGrow,
-} from "@/components/marketing/product-mockups";
 import { Testimonials, QUOTES } from "@/components/marketing/testimonials";
 import {
   CountUp,
-  MockReveal,
   Reveal,
   ScrollProgress,
   Stagger,
@@ -79,13 +66,10 @@ export async function Landing({
       <CompetitorComparison />
       <TrustBar />
       <ProblemSection />
-      <Features />
       <HowItWorks />
-      <FeatureShowcase />
       <StatsBand />
       <SocialProof />
       <FounderNote />
-      <Comparison />
       <Integrations />
       <UrgencyBanner status={founding} />
       <PricingTeaser status={founding} signedIn={isAuthed} />
@@ -209,193 +193,6 @@ function ProblemSection() {
   );
 }
 
-// --- features -------------------------------------------------------------
-
-const FEATURES = [
-  {
-    icon: Wand2,
-    title: "AI itineraries",
-    body: "Type a brief or a few details — get a polished, day-by-day itinerary you can shape, in seconds.",
-  },
-  {
-    icon: FileText,
-    title: "Branded proposals & PDFs",
-    body: "White-labelled proposals with your logo, themes and customer-safe pricing. Share a link or a real PDF.",
-  },
-  {
-    icon: MessageCircle,
-    title: "WhatsApp built in",
-    body: "Send proposals, invoices and reminders over WhatsApp Cloud API — with templates and automations.",
-  },
-  {
-    icon: CreditCard,
-    title: "Quotes, invoices & payments",
-    body: "Build quotes, issue GST-compliant invoices, and collect payments online with auto-reconciliation.",
-  },
-  {
-    icon: Building2,
-    title: "Operations & vendors",
-    body: "Assign vendors, generate vouchers, track confirmations and tasks — your whole back office, organised.",
-  },
-  {
-    icon: BarChart3,
-    title: "Reports & analytics",
-    body: "Conversion funnel, revenue trend, margins, agent performance and lead-source ROI at a glance.",
-  },
-];
-
-function Features() {
-  return (
-    <section id="features" className="mx-auto max-w-6xl px-5 md:px-10 py-24 md:py-28">
-      <Reveal className="text-center mb-12">
-        <p className="tc-eyebrow gold">Everything in one place</p>
-        <h2 className="mt-3 font-display text-4xl md:text-5xl text-ink">
-          Built for how agencies actually work
-        </h2>
-      </Reveal>
-      <Stagger className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {FEATURES.map((f) => (
-          <StaggerItem key={f.title}>
-            <div className="group h-full rounded-lg border border-line bg-paper p-6 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-[var(--gold-line)] hover:shadow-lift">
-              <span className="flex h-10 w-10 items-center justify-center rounded-[8px] bg-paper-2 border border-line text-gold-deep transition-colors group-hover:bg-gold-soft group-hover:border-[var(--gold-line)]">
-                <f.icon className="h-5 w-5" />
-              </span>
-              <h3 className="mt-4 font-display text-xl text-ink">{f.title}</h3>
-              <p className="mt-2 text-sm text-ink/75 leading-relaxed">{f.body}</p>
-            </div>
-          </StaggerItem>
-        ))}
-      </Stagger>
-    </section>
-  );
-}
-
-// --- deep-dive feature showcase -------------------------------------------
-
-function FeatureShowcase() {
-  const blocks = [
-    {
-      eyebrow: "CRM & pipeline",
-      title: "Capture every enquiry — and convert more of them",
-      points: [
-        "Every lead from Instagram, WhatsApp, referrals and your site — one pipeline.",
-        "Move leads new → quoted → won, and assign them to agents.",
-        "Customer profiles, trip history and follow-ups in one place.",
-      ],
-      mock: (
-        <Frame label="CRM">
-          <MockCapture />
-        </Frame>
-      ),
-    },
-    {
-      eyebrow: "AI itineraries",
-      title: "From a one-line brief to a day-by-day masterpiece",
-      points: [
-        "Describe the trip in plain language — AI drafts the full itinerary.",
-        "Edit any day, swap hotels, add activities — you stay in control.",
-        "Regenerate the prose while keeping your structured facts intact.",
-      ],
-      mock: (
-        <Frame label="Plan">
-          <MockPlan />
-        </Frame>
-      ),
-      flip: true,
-    },
-    {
-      eyebrow: "Branded proposals",
-      title: "Proposals so good, clients reply before they read the price",
-      points: [
-        "Your logo, colours and themes — fully white-labelled.",
-        "Customer-safe pricing: cost, markup and margin never leak.",
-        "Share a live link or a pixel-perfect PDF in one tap.",
-      ],
-      mock: (
-        <Frame label="Propose">
-          <MockPropose />
-        </Frame>
-      ),
-    },
-    {
-      eyebrow: "Bookings, payments & GST",
-      title: "Book, get paid, and invoice — without leaving the flow",
-      points: [
-        "Turn an accepted quote into a booking in one click.",
-        "Collect deposits and balances via Indian payment gateways.",
-        "Issue GST-compliant tax invoices automatically.",
-      ],
-      mock: (
-        <Frame label="Book">
-          <MockBook />
-        </Frame>
-      ),
-      flip: true,
-    },
-    {
-      eyebrow: "Operations",
-      title: "Run every trip end to end",
-      points: [
-        "Assign vendors and track confirmations.",
-        "Generate vouchers and travel docs for travellers.",
-        "An operations checklist so nothing slips before departure.",
-      ],
-      mock: (
-        <Frame label="Operate">
-          <MockOperate />
-        </Frame>
-      ),
-    },
-    {
-      eyebrow: "Analytics & automations",
-      title: "Finally know what's actually making you money",
-      points: [
-        "Conversion funnel from enquiry to paid booking.",
-        "Margins and ROI by agent and lead source.",
-        "WhatsApp automations that follow up and recover payments.",
-      ],
-      mock: (
-        <Frame label="Grow">
-          <MockGrow />
-        </Frame>
-      ),
-      flip: true,
-    },
-  ];
-
-  return (
-    <section className="mx-auto max-w-6xl overflow-x-clip px-5 md:px-10 py-24 md:py-28 space-y-24">
-      {blocks.map((b) => (
-        <div
-          key={b.eyebrow}
-          className="grid items-center gap-10 md:grid-cols-2 md:gap-16"
-        >
-          <Reveal className={b.flip ? "md:order-2" : ""}>
-            <p className="tc-eyebrow gold">{b.eyebrow}</p>
-            <h3 className="mt-3 font-display text-3xl md:text-4xl text-ink leading-tight">
-              {b.title}
-            </h3>
-            <ul className="mt-6 space-y-3">
-              {b.points.map((p) => (
-                <li key={p} className="flex items-start gap-3 text-ink/80">
-                  <Check className="mt-0.5 h-5 w-5 shrink-0 text-ok" />
-                  <span className="text-sm leading-relaxed">{p}</span>
-                </li>
-              ))}
-            </ul>
-          </Reveal>
-          <MockReveal
-            from={b.flip ? "left" : "right"}
-            className={b.flip ? "md:order-1" : ""}
-          >
-            {b.mock}
-          </MockReveal>
-        </div>
-      ))}
-    </section>
-  );
-}
-
 // --- social proof (testimonials) ------------------------------------------
 
 function SocialProof() {
@@ -444,82 +241,6 @@ function FounderNote() {
               </p>
             </div>
           </div>
-        </div>
-      </Reveal>
-    </section>
-  );
-}
-
-// --- comparison -----------------------------------------------------------
-
-const COMPARE_ROWS: { label: string; sheets: boolean; crm: boolean; tc: boolean }[] = [
-  { label: "AI-generated itineraries", sheets: false, crm: false, tc: true },
-  { label: "Branded, white-labelled proposals", sheets: false, crm: false, tc: true },
-  { label: "WhatsApp Cloud API built in", sheets: false, crm: false, tc: true },
-  { label: "GST-compliant tax invoices", sheets: false, crm: false, tc: true },
-  { label: "Online payments + auto-reconciliation", sheets: false, crm: true, tc: true },
-  { label: "Vendor ops & vouchers", sheets: false, crm: false, tc: true },
-  { label: "Pipeline, reports & agent ROI", sheets: false, crm: true, tc: true },
-  { label: "Made for Indian travel agencies", sheets: false, crm: false, tc: true },
-];
-
-function Cell({ on }: { on: boolean }) {
-  return (
-    <td className="px-4 py-3 text-center">
-      {on ? (
-        <Check className="mx-auto h-5 w-5 text-ok" />
-      ) : (
-        <Minus className="mx-auto h-4 w-4 text-muted/50" />
-      )}
-    </td>
-  );
-}
-
-function Comparison() {
-  return (
-    <section className="mx-auto max-w-5xl px-5 md:px-10 py-24 md:py-28">
-      <Reveal className="text-center mb-12">
-        <p className="tc-eyebrow gold">Why switch</p>
-        <h2 className="mt-3 font-display text-4xl md:text-5xl text-ink">
-          One platform vs. the patchwork
-        </h2>
-      </Reveal>
-      <Reveal className="overflow-hidden rounded-xl border border-line bg-paper shadow-soft">
-        {/* Horizontal scroll on phones so the 4-column table never crushes —
-            the bordered card clips the corners, the inner track scrolls. */}
-        <div className="overflow-x-auto">
-        <table className="w-full min-w-[560px] text-sm">
-          <thead>
-            <tr className="border-b border-line bg-paper-2">
-              <th className="px-4 py-4 text-left font-medium text-ink">
-                Capability
-              </th>
-              <th className="px-4 py-4 text-center font-medium text-muted">
-                Spreadsheets + WhatsApp
-              </th>
-              <th className="px-4 py-4 text-center font-medium text-muted">
-                Generic CRM
-              </th>
-              <th className="px-4 py-4 text-center">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-soft border border-[var(--gold-line)] px-3 py-1 font-semibold text-gold-deep">
-                  <Sparkles className="h-3.5 w-3.5" /> tripOS
-                </span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {COMPARE_ROWS.map((r) => (
-              <tr key={r.label} className="border-b border-line last:border-0">
-                <td className="px-4 py-3 text-ink/85">{r.label}</td>
-                <Cell on={r.sheets} />
-                <Cell on={r.crm} />
-                <td className="bg-gold-soft/40 px-4 py-3 text-center">
-                  <Check className="mx-auto h-5 w-5 text-ok" />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
         </div>
       </Reveal>
     </section>
@@ -753,7 +474,7 @@ function PricingTeaser({ status, signedIn }: { status: FoundingStatus; signedIn:
                 className={
                   "h-full rounded-lg border bg-paper p-6 shadow-soft flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-lift " +
                   (featured
-                    ? "border-[var(--gold-line)] ring-1 ring-[var(--gold-line)]/40"
+                    ? "border-[var(--gold-line)] ring-1 ring-[rgba(200,169,106,0.22)]"
                     : "border-line hover:border-[var(--gold-line)]")
                 }
               >
@@ -768,7 +489,7 @@ function PricingTeaser({ status, signedIn }: { status: FoundingStatus; signedIn:
                 </div>
                 <p className="mt-1 text-sm text-muted">{def.tagline}</p>
                 <p className="mt-4 flex items-baseline gap-2">
-                  <span className="font-display text-4xl text-ink font-mono tabular-nums">
+                  <span className="font-display text-4xl text-ink tabular-nums">
                     {formatPlanPrice(founding ? foundingPrice : standard)}
                   </span>
                   <span className="text-sm text-muted"> / month</span>

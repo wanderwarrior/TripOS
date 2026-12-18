@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Lightbulb } from "lucide-react";
-import { PageShell } from "@/components/page-shell";
+import { HelpShell } from "@/components/help/help-shell";
+import { getSessionUser } from "@/lib/session";
 import { JsonLd } from "@/components/seo/json-ld";
 import { breadcrumbSchema, siteUrl } from "@/lib/structured-data";
 import {
@@ -20,13 +21,14 @@ export function generateMetadata({ params }: { params: { slug: string } }) {
   };
 }
 
-export default function HelpArticlePage({
+export default async function HelpArticlePage({
   params,
 }: {
   params: { slug: string };
 }) {
   const article = articleBySlug(params.slug);
   if (!article) notFound();
+  const signedIn = !!(await getSessionUser());
 
   const category = categoryById(article.categoryId);
   const related = articlesInCategory(article.categoryId).filter(
@@ -46,7 +48,7 @@ export default function HelpArticlePage({
   };
 
   return (
-    <PageShell>
+    <HelpShell signedIn={signedIn}>
       <JsonLd
         data={[
           breadcrumbSchema([
@@ -137,6 +139,6 @@ export default function HelpArticlePage({
           </Link>
         </div>
       </div>
-    </PageShell>
+    </HelpShell>
   );
 }

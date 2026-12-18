@@ -172,7 +172,7 @@ export function ProposalBrandingForm({
                 onClick={() => update("theme", t)}
                 className={`relative text-left rounded-lg border p-4 transition-all ${
                   active
-                    ? "border-[var(--gold-line)] ring-2 ring-[var(--gold-line)]/20 bg-paper shadow-soft"
+                    ? "border-[var(--gold-line)] ring-2 ring-[rgba(200,169,106,0.22)] bg-paper shadow-soft"
                     : "border-line bg-paper hover:border-[var(--gold-line)]/60 hover:shadow-soft"
                 } disabled:opacity-60`}
               >
@@ -231,7 +231,7 @@ export function ProposalBrandingForm({
                 onClick={() => applyPreset(p)}
                 className={`group rounded-[10px] border p-2.5 text-left transition-all ${
                   active
-                    ? "border-[var(--gold-line)] ring-2 ring-[var(--gold-line)]/20 shadow-soft"
+                    ? "border-[var(--gold-line)] ring-2 ring-[rgba(200,169,106,0.22)] shadow-soft"
                     : "border-line hover:border-[var(--gold-line)]/60"
                 } disabled:opacity-60`}
               >

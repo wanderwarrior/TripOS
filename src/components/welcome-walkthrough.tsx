@@ -62,18 +62,14 @@ export function WelcomeWalkthrough({
   const [step, setStep] = useState(0);
 
   useEffect(() => {
+    // Opt-in only ("Tour the dashboard" / "Replay the tour"). The dashboard's
+    // Getting started checklist already guides new agencies, and an automatic
+    // modal on top of it interrupted them right after their first itinerary.
     if (forceOpen) {
       setStep(0);
       setOpen(true);
-      return;
     }
-    try {
-      const seen = localStorage.getItem(STORAGE_PREFIX + userId);
-      if (seen !== "1") setOpen(true);
-    } catch {
-      // localStorage unavailable — don't force the tour.
-    }
-  }, [userId, forceOpen]);
+  }, [forceOpen]);
 
   // Lock body scroll while the overlay is open.
   useEffect(() => {

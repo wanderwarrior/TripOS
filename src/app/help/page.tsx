@@ -13,7 +13,8 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import { PageShell } from "@/components/page-shell";
+import { HelpShell } from "@/components/help/help-shell";
+import { getSessionUser } from "@/lib/session";
 import { ProposalLesson } from "@/components/proposal-lesson";
 import { HelpSearch } from "@/components/help/help-search";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -45,7 +46,8 @@ const ICONS: Record<HelpIconKey, LucideIcon> = {
   creditCard: CreditCard,
 };
 
-export default function HelpPage() {
+export default async function HelpPage() {
+  const signedIn = !!(await getSessionUser());
   const searchItems = HELP_ARTICLES.map((a) => ({
     slug: a.slug,
     title: a.title,
@@ -54,7 +56,7 @@ export default function HelpPage() {
   }));
 
   return (
-    <PageShell>
+    <HelpShell signedIn={signedIn}>
       <JsonLd
         data={breadcrumbSchema([
           { name: "Home", path: "/" },
@@ -77,7 +79,7 @@ export default function HelpPage() {
         </div>
       </header>
 
-      <ProposalLesson signedIn/>
+      <ProposalLesson signedIn={signedIn}/>
       {/* Browse by category */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {HELP_CATEGORIES.map((cat) => {
@@ -147,15 +149,17 @@ export default function HelpPage() {
           <div>
             <p className="text-sm font-medium text-ink">New to tripOS?</p>
             <p className="text-xs text-muted">
-              Replay the quick welcome walkthrough.
+              {signedIn
+                ? "Replay the quick welcome walkthrough."
+                : "Start a free 14-day trial. No card, no sales call."}
             </p>
           </div>
         </div>
         <Link
-          href="/dashboard?tour=1"
+          href={signedIn ? "/dashboard?tour=1" : "/signup"}
           className="inline-flex items-center gap-2 rounded-[8px] border border-line bg-paper px-4 py-2 text-sm font-medium text-ink hover:border-line-2 transition-colors"
         >
-          Replay the tour
+          {signedIn ? "Replay the tour" : "Start free trial"}
           <ArrowRight className="h-4 w-4" />
         </Link>
       </section>
@@ -175,6 +179,6 @@ export default function HelpPage() {
           Contact support
         </a>
       </section>
-    </PageShell>
+    </HelpShell>
   );
 }

@@ -26,7 +26,7 @@ function Card({ q }: { q: Quote }) {
     .map((n) => n[0])
     .join("");
   return (
-    <figure className="flex h-full flex-col rounded-2xl border border-[var(--gold-line)] bg-paper p-7 shadow-lift ring-1 ring-[var(--gold-line)]/40">
+    <figure className="flex h-full flex-col rounded-2xl border border-[var(--gold-line)] bg-paper p-7 shadow-lift ring-1 ring-[rgba(200,169,106,0.22)]">
       <div className="flex gap-0.5 text-gold-deep">
         {Array.from({ length: q.rating ?? 5 }).map((_, i) => (
           <Star key={i} className="h-4 w-4 fill-current" />
