@@ -140,7 +140,7 @@ function TrustBar() {
 const STATS = [
   { to: 10, suffix: " min", label: "From enquiry to a sent proposal", icon: Clock },
   { to: 100, suffix: "%", label: "GST-compliant tax invoices", icon: ShieldCheck },
-  { to: 2499, prefix: "₹", suffix: "/mo", label: "Simple per-agency pricing", icon: TrendingUp },
+  { to: standardMonthly("STARTER"), prefix: "₹", suffix: "/mo", label: "Simple per-agency pricing", icon: TrendingUp },
   { to: 14, suffix: "-day", label: "Free trial — no card required", icon: Sparkles },
 ];
 
@@ -554,7 +554,7 @@ const COMPETITOR_ROWS: { label: string; marks: Mark[] }[] = [
   { label: "WhatsApp messaging built in", marks: ["y", "p", "p", "n", "p"] },
   { label: "Premium, white-labelled proposals", marks: ["y", "p", "p", "y", "n"] },
   { label: "Self-serve setup + free trial, no sales cycle", marks: ["y", "n", "n", "y", "y"] },
-  { label: "Transparent pricing from ₹2,499/mo", marks: ["y", "p", "p", "p", "y"] },
+  { label: `Standard plans from ${formatPlanPrice(standardMonthly("STARTER"))}/mo`, marks: ["y", "p", "p", "p", "y"] },
   { label: "Made for small, owner-led agencies", marks: ["y", "p", "n", "y", "p"] },
 ];
 
@@ -709,6 +709,7 @@ function Integrations() {
 // --- urgency / FOMO banner ------------------------------------------------
 
 function UrgencyBanner({ status }: { status: FoundingStatus }) {
+  if (!status.isOpen) return null;
   return (
     <section className="mx-auto max-w-5xl px-5 md:px-10 pt-24 md:pt-28">
       <Reveal>
