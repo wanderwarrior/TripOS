@@ -188,7 +188,7 @@ export default async function OperationsDashboardPage() {
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Today’s departures */}
         <Card>
           <CardHeader
@@ -208,7 +208,7 @@ export default async function OperationsDashboardPage() {
                   <div className="min-w-0">
                     <Link
                       href={`/trips/${t.tripId}`}
-                      className="font-medium text-navy hover:text-sand-800 truncate inline-flex items-center gap-1"
+                      className="font-medium text-navy hover:text-sand-800 max-w-full break-words inline-flex items-center gap-1"
                     >
                       {t.destination}
                       <ExternalLink className="h-3 w-3 opacity-60" />
@@ -408,7 +408,7 @@ export default async function OperationsDashboardPage() {
                     <Receipt className="h-3.5 w-3.5" />
                   </span>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-baseline justify-between gap-2">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <p className="text-sm font-medium text-navy truncate">
                         {a.title}
                       </p>
