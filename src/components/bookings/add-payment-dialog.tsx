@@ -60,7 +60,7 @@ export function AddPaymentDialog({
     }
     startTransition(async () => {
       try {
-        await recordPaymentAction({
+        const receipt = await recordPaymentAction({
           bookingId,
           type,
           amount,
@@ -68,7 +68,7 @@ export function AddPaymentDialog({
           reference: reference || null,
           paidAt,
         });
-        toast.success("Payment recorded");
+        toast.success(receipt.duplicate ? "Already recorded. Balance unchanged." : "Payment recorded");
         setOpen(false);
         reset();
       } catch (e) {
