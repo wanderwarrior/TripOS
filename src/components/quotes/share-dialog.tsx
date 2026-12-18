@@ -9,6 +9,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,7 +60,11 @@ export function ShareDialog({
         if (v) ensureToken();
       }}
     >
-      <span onClick={(e) => e.stopPropagation()}>{trigger}</span>
+      {/* The trigger must be a DialogTrigger: a bare wrapper never opened the
+          dialog, so "Share link" did nothing. */}
+      <span onClick={(e) => e.stopPropagation()}>
+        <DialogTrigger asChild>{trigger}</DialogTrigger>
+      </span>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Share this quote</DialogTitle>

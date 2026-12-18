@@ -4,11 +4,12 @@ import { PageShell } from "@/components/page-shell";
 import { AgencySettingsForm } from "@/components/settings/agency-settings-form";
 import { OneTimeHint } from "@/components/ui/one-time-hint";
 import { getAgencySettings } from "@/server/services/agency-settings";
+import { requireAgency } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export default async function AgencySettingsPage() {
-  const existing = await getAgencySettings();
+  const [{ user }, existing] = await Promise.all([requireAgency(), getAgencySettings()]);
 
   return (
     <PageShell>
@@ -93,8 +94,11 @@ export default async function AgencySettingsPage() {
                 eInvoiceEnabled: existing.eInvoiceEnabled,
                 eWayBillEnabled: existing.eWayBillEnabled,
               }
-            : null
+            : // New agency: start from the name given at signup. The owner reviews
+              // and saves it; nothing is created until they do.
+              { legalName: user.activeAgencyName }
         }
+        isNew={!existing}
       />
     </PageShell>
   );
