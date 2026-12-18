@@ -294,7 +294,7 @@ export default async function DashboardPage({
         />
       </section>
 
-      <section className="grid gap-10 lg:grid-cols-[1.5fr_1fr] items-start">
+      <section className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-start">
         <div>
           <SectionHeading
             title="Recent activity"
