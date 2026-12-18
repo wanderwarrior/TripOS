@@ -102,7 +102,7 @@ export default async function LeadsPage({
           <h1 className="tc-page-title mt-2.5">{searchParams.due === "1" ? "Contact reminders due" : "Contacts"}</h1>
           {searchParams.due === "1" && <Link href="/contacts" className="underline">Show all contacts</Link>}
           <p className="tc-page-sub">
-            {view === "board"
+            {!canEdit ? "Read-only access. Open a contact to see its details." : view === "board"
               ? "Drag a card across columns to move it through your pipeline."
               : "Sort and scan your whole pipeline — click a row to open."}
           </p>
@@ -117,11 +117,11 @@ export default async function LeadsPage({
               ]}
             />
           ) : null}
-          <NewLeadDialog />
+          {canEdit && <NewLeadDialog />}
         </div>
       </header>
 
-      <PageGuide
+      {canEdit && <PageGuide
         id="contacts"
         eyebrow="Start here"
         body={
@@ -132,9 +132,15 @@ export default async function LeadsPage({
             into a trip.
           </>
         }
-      />
+      />}
 
-      {leads.length === 0 ? (
+      {leads.length === 0 && !canEdit ? (
+        <EmptyState
+          icon={<Users className="h-5 w-5" />}
+          title={searchParams.due === "1" ? "No contact reminders due" : "No contacts yet"}
+          body="Contacts shared by your agency will appear here."
+        />
+      ) : leads.length === 0 ? (
         <EmptyState
           icon={<Sparkles className="h-5 w-5" />}
           title={searchParams.due === "1" ? "No contact reminders due" : "Your pipeline starts here"}
@@ -149,7 +155,7 @@ export default async function LeadsPage({
           canEdit={canEdit}
         />
       ) : (
-        <LeadKanban leads={kanbanLeads} />
+        <LeadKanban leads={kanbanLeads} canEdit={canEdit} />
       )}
     </PageShell>
   );
