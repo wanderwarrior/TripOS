@@ -195,7 +195,7 @@ export default async function BookingsPage({
               <li key={b.id}>
                 <Link
                   href={`/trips/${b.trip.id}`}
-                  className="group grid grid-cols-[1.4fr_1fr_1fr_auto] gap-6 items-center rounded-lg border border-line bg-paper p-5 shadow-soft transition-all hover:-translate-y-0.5 hover:border-[var(--gold-line)] hover:shadow-lift"
+                  className="group grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr_auto] [&>div]:min-w-0 [overflow-wrap:anywhere] gap-3 xl:gap-6 items-center rounded-lg border border-line bg-paper p-5 shadow-soft transition-all hover:-translate-y-0.5 hover:border-[var(--gold-line)] hover:shadow-lift"
                 >
                   <div>
                     <p className="font-display text-xl text-ink leading-tight">
@@ -236,7 +236,7 @@ export default async function BookingsPage({
                     </div>
                   </div>
 
-                  <div className="text-right">
+                  <div className="xl:text-right">
                     <p className="font-mono font-semibold text-ink tabular-nums">
                       {formatINR(b.totalAmount)}
                     </p>
