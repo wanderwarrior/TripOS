@@ -1,4 +1,4 @@
-import { Mail, MessageCircle, LifeBuoy } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
 import { ContactForm } from "@/components/marketing/contact-form";
 import { Reveal } from "@/components/marketing/motion-primitives";
@@ -9,29 +9,23 @@ export const metadata = {
   alternates: { canonical: "/contact" },
   title: "Contact",
   description:
-    "Talk to the tripOS team — book a demo, ask a question, or get help moving your travel agency onto one platform.",
+    "Ask the tripOS team a question or get help moving your travel agency onto one platform.",
 };
 
-const CHANNELS = [
-  {
-    icon: Mail,
-    label: "Email us",
-    value: "hello@tripcraft.app",
-    href: "mailto:hello@tripcraft.app",
-  },
-  {
-    icon: LifeBuoy,
-    label: "Support",
-    value: "support@tripcraft.app",
-    href: "mailto:support@tripcraft.app",
-  },
-  {
-    icon: MessageCircle,
-    label: "WhatsApp",
-    value: "Chat with us",
-    href: "https://wa.me/910000000000",
-  },
-];
+// Only real, reachable channels. The form is always available: it is stored
+// in the admin console and pings the admin webhook. WhatsApp appears only when
+// NEXT_PUBLIC_SUPPORT_WHATSAPP is configured — never a placeholder number.
+const supportWhatsapp = (process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "").replace(/[^\d]/g, "");
+const CHANNELS = supportWhatsapp
+  ? [
+      {
+        icon: MessageCircle,
+        label: "WhatsApp",
+        value: "Chat with us",
+        href: `https://wa.me/${supportWhatsapp}`,
+      },
+    ]
+  : [];
 
 export default function ContactPage() {
   return (
@@ -59,7 +53,9 @@ export default function ContactPage() {
           </Reveal>
 
           <Reveal delay={0.1} className="space-y-4">
-            <h2 className="font-display text-xl text-ink">Other ways to reach us</h2>
+            {CHANNELS.length > 0 && (
+              <h2 className="font-display text-xl text-ink">Other ways to reach us</h2>
+            )}
             {CHANNELS.map((c) => (
               <a
                 key={c.label}

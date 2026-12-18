@@ -16,13 +16,13 @@ export function UpgradeButton({
 }) {
   function onClick() {
     toast.info(
-      `Online checkout for ${planName} is launching shortly. Email billing@tripcraft.app and we'll switch you over today.`,
+      `Online checkout for ${planName} is launching shortly. Your trial will not charge you automatically.`,
       { duration: 6000 }
     );
   }
   return (
     <Button onClick={onClick} variant={variant} className="w-full">
-      Choose {planName}
+      {planName} checkout coming soon
       <ArrowRight className="h-4 w-4" />
     </Button>
   );

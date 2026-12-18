@@ -55,9 +55,9 @@ export default async function ProposalBrandingPage() {
                 Set up your agency identity first
               </p>
               <p className="mt-1 text-sm text-muted">
-                Add your legal name and logo under Settings → Agency. Once
-                that's saved, you can come back here to customise how
-                proposals look to your clients.
+                Confirm your agency&apos;s legal name under Settings → Agency
+                and press Save. GSTIN and logo can wait. Then come back here
+                to pick a ready-made design.
               </p>
               <div className="mt-4">
                 <Link href="/settings/agency">

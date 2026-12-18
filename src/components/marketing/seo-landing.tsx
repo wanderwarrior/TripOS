@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { JsonLd } from "@/components/seo/json-ld";
-import { RequestDemoDialog } from "@/components/marketing/request-demo-dialog";
 import { breadcrumbSchema, faqSchema } from "@/lib/structured-data";
 import { getSeoLanding, type SeoLandingContent } from "@/lib/seo-landings";
 
@@ -77,16 +76,7 @@ function Render({ l }: { l: SeoLandingContent }) {
             Start free trial
             <ArrowRight className="h-4 w-4" />
           </Link>
-          <RequestDemoDialog
-            trigger={
-              <button
-                type="button"
-                className="inline-flex items-center gap-2 rounded-[8px] border border-line px-6 py-3 text-sm font-medium text-ink hover:bg-paper-2 transition-colors"
-              >
-                Get a free demo
-              </button>
-            }
-          />
+          <Link href="/#practice" className="inline-flex items-center gap-2 rounded-[8px] border border-line px-6 py-3 text-sm font-medium text-ink hover:bg-paper-2 transition-colors">Try the interactive guide</Link>
         </div>
         <p className="mt-3 text-xs text-muted">
           14-day free trial · no card required
@@ -170,19 +160,10 @@ function Render({ l }: { l: SeoLandingContent }) {
               href="/signup"
               className="inline-flex items-center gap-2 rounded-[8px] bg-paper px-6 py-3 text-sm font-medium text-ink hover:bg-paper-2 transition-colors"
             >
-              Request your free trial
+              Start your free trial
               <ArrowRight className="h-4 w-4" />
             </Link>
-            <RequestDemoDialog
-              trigger={
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-2 rounded-[8px] border border-white/30 px-6 py-3 text-sm font-medium text-white hover:bg-white/10 transition-colors"
-                >
-                  Get a free demo
-                </button>
-              }
-            />
+            <Link href="/#practice" className="inline-flex items-center gap-2 rounded-[8px] border border-white/30 px-6 py-3 text-sm font-medium text-white hover:bg-white/10 transition-colors">Try the interactive guide</Link>
           </div>
         </div>
       </section>

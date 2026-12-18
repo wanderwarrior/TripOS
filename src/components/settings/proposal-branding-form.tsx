@@ -19,7 +19,7 @@ import {
   type ProposalBrandingInput,
 } from "@/server/actions/proposal-branding";
 import {
-  PROPOSAL_THEMES,
+  PROPOSAL_THEMES, TRIP_STYLES,
   COVER_STYLES,
   PROPOSAL_PALETTES,
   DEFAULT_ACCENT,
@@ -199,6 +199,17 @@ export function ProposalBrandingForm({
               </button>
             );
           })}
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <SectionHeading icon={<Palette className="h-3.5 w-3.5"/>} title="Ready-made designs" hint="Try a look, check the preview and save to apply it across your agency."/>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {TRIP_STYLES.map(({id,name,...design}) => <button type="button" key={id} disabled={!canEdit}
+            onClick={()=>setForm(previous=>({...previous,...design}))}
+            aria-pressed={form.surfaceColor===design.surfaceColor && form.theme===design.theme}
+            className="p-4 rounded-xl text-left aria-pressed:ring-2 ring-offset-2 ring-amber-500"
+            style={{color:design.accentColor, background:design.surfaceColor}}>{name}</button>)}
         </div>
       </section>
 

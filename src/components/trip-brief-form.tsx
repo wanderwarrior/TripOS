@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { takeBrief } from "@/lib/preview-brief";
+import { useEffect, useState, useTransition } from "react";
 import { Loader2, Sparkles, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -15,11 +16,18 @@ const MAX_LENGTH = 4000;
 export function TripBriefForm({
   contactId,
   contactName,
+  preview = false,
 }: {
   contactId?: string | null;
+  preview?: boolean;
   contactName?: string | null;
 }) {
   const [brief, setBrief] = useState("");
+  useEffect(() => {
+    if (!preview) return;
+    const draft = takeBrief();
+    if (draft) setBrief(previous => previous || draft);
+  }, [preview]);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -64,26 +72,24 @@ export function TripBriefForm({
         </div>
       )}
 
-      <div className="rounded-lg border border-line bg-paper p-8 md:p-12 shadow-soft">
+      <div className="rounded-lg border border-line bg-paper p-5 md:p-9 shadow-soft">
         <div className="flex items-center gap-2 mb-2">
           <span className="inline-flex h-9 w-9 items-center justify-center rounded-[9px] text-[var(--on-dark)]" style={{ background: "linear-gradient(150deg, var(--gold), #B0863F)" }}>
             <Wand2 className="h-4 w-4" />
           </span>
           <p className="tc-eyebrow gold">
-            Build to spec
+            {preview ? "Your first itinerary" : "Build to spec"}
           </p>
         </div>
         <h2 className="font-display text-3xl md:text-4xl text-ink">
-          Paste the full brief. We&apos;ll build it.
+          {preview ? "What does your client have in mind?" : "Paste the full brief. We’ll build it."}
         </h2>
         <p className="mt-3 text-sm text-muted leading-relaxed max-w-prose">
-          When you already know the day-by-day, the vehicle, the meal plan —
-          skip the wizard. Write it naturally, exactly the way you&apos;d describe
-          it to a colleague. We&apos;ll keep your details verbatim and never
-          invent activities you didn&apos;t mention.
+          Paste an enquiry or describe the destination, dates, budget and travellers. Leave out personal identifiers.
         </p>
 
-        <div className="mt-8 space-y-2">
+        {preview && !brief && <button type="button" className="mt-4 text-sm underline" onClick={() => setBrief("5 nights in Bali for two, ₹1.5 lakh total. 2 nights Ubud and 3 nights Seminyak. Include airport transfers, breakfast and a sunset dinner.")}>Try a Bali honeymoon enquiry</button>}
+        <div className="mt-6 space-y-2">
           <div className="flex items-center justify-between">
             <Label htmlFor="trip-brief">Your brief</Label>
             <span
@@ -96,7 +102,7 @@ export function TripBriefForm({
           </div>
           <Textarea
             id="trip-brief"
-            rows={12}
+            rows={preview ? 5 : 12}
             value={brief}
             onChange={(e) => setBrief(e.target.value)}
             placeholder={PLACEHOLDER}
@@ -114,7 +120,8 @@ export function TripBriefForm({
           <p className="mt-6 text-sm text-bad animate-fade-in">{error}</p>
         )}
 
-        <div className="mt-10 flex items-center justify-end">
+        {preview && <p className="mt-5 text-sm font-medium text-ink">Check your details before generating. You can edit the itinerary and add prices next.</p>}
+        <div className="mt-6 flex items-center justify-end">
           <Button
             variant="accent"
             onClick={submit}
@@ -129,7 +136,7 @@ export function TripBriefForm({
             ) : (
               <>
                 <Sparkles className="h-4 w-4" />
-                Generate from brief
+                {preview ? "Create my itinerary" : "Generate from brief"}
               </>
             )}
           </Button>

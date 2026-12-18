@@ -1,3 +1,4 @@
+import { ProposalLesson } from "@/components/proposal-lesson";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -19,11 +20,10 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { PLANS, PRICING_ORDER, TRIAL_DAYS, formatPlanPrice } from "@/lib/plans";
+import { PLANS, PRICING_ORDER, formatPlanPrice } from "@/lib/plans";
 import {
   FOUNDING_DISCOUNT_PCT,
   FOUNDING_PRICES,
-  SCALE_ANCHOR,
   standardMonthly,
   type FoundingStatus,
 } from "@/lib/founding";
@@ -31,7 +31,6 @@ import { getFoundingStatus } from "@/server/services/founding";
 import { Hero } from "@/components/marketing/hero";
 import { FoundingOffer } from "@/components/marketing/founding-offer";
 import { StickyCta } from "@/components/marketing/sticky-cta";
-import { LeadCapture } from "@/components/marketing/lead-capture";
 import { HowItWorks } from "@/components/marketing/how-it-works";
 import { Faq } from "@/components/marketing/faq";
 import { PlatformShowcase } from "@/components/marketing/platform-showcase";
@@ -44,7 +43,6 @@ import {
   MockOperate,
   MockGrow,
 } from "@/components/marketing/product-mockups";
-import { RequestDemoDialog } from "@/components/marketing/request-demo-dialog";
 import { Testimonials, QUOTES } from "@/components/marketing/testimonials";
 import {
   CountUp,
@@ -76,6 +74,7 @@ export async function Landing({
       {/* Narrative: hook → the whole platform at a glance (second fold) →
           credibility → agitate the problem → show the solution (overview →
           breadth → depth) → prove it → de-risk → convert. */}
+      <ProposalLesson signedIn={isAuthed}/>
       <PlatformShowcase />
       <CompetitorComparison />
       <TrustBar />
@@ -89,13 +88,12 @@ export async function Landing({
       <Comparison />
       <Integrations />
       <UrgencyBanner status={founding} />
-      <PricingTeaser status={founding} />
+      <PricingTeaser status={founding} signedIn={isAuthed} />
       <FaqSection />
       <ClosingCta />
       {!isAuthed && (
         <>
           <StickyCta spotsLeft={founding.spotsLeft} isOpen={founding.isOpen} />
-          <LeadCapture />
         </>
       )}
     </>
@@ -141,7 +139,7 @@ const STATS = [
   { to: 10, suffix: " min", label: "From enquiry to a sent proposal", icon: Clock },
   { to: 100, suffix: "%", label: "GST-compliant tax invoices", icon: ShieldCheck },
   { to: standardMonthly("STARTER"), prefix: "₹", suffix: "/mo", label: "Simple per-agency pricing", icon: TrendingUp },
-  { to: 14, suffix: "-day", label: "Free trial — no card required", icon: Sparkles },
+  { to: 14, suffix: "-day", label: "Free trial · No card required", icon: Sparkles },
 ];
 
 function StatsBand() {
@@ -721,7 +719,7 @@ function UrgencyBanner({ status }: { status: FoundingStatus }) {
 
 // --- pricing teaser -------------------------------------------------------
 
-function PricingTeaser({ status }: { status: FoundingStatus }) {
+function PricingTeaser({ status, signedIn }: { status: FoundingStatus; signedIn:boolean }) {
   const founding = status.isOpen;
   return (
     <section id="pricing" className="mx-auto max-w-6xl px-5 md:px-10 py-24 md:py-28">
@@ -731,7 +729,7 @@ function PricingTeaser({ status }: { status: FoundingStatus }) {
           Plans that grow with you
         </h2>
         <p className="mt-3 text-sm text-muted">
-          Start free for {TRIAL_DAYS} days. No card required.{" "}
+          Try all features for 14 days. No card required.{" "}
           {founding ? (
             <span className="text-ink">
               Founding {FOUNDING_DISCOUNT_PCT}% off is locked for life —{" "}
@@ -739,11 +737,11 @@ function PricingTeaser({ status }: { status: FoundingStatus }) {
               of {status.cap} spots left.
             </span>
           ) : (
-            "Upgrade or cancel anytime."
+            "Monthly plans per agency."
           )}
         </p>
       </Reveal>
-      <Stagger className="grid gap-5 md:grid-cols-3">
+      <Stagger className="grid gap-5 md:grid-cols-2 mx-auto max-w-4xl">
         {PRICING_ORDER.map((tier) => {
           const def = PLANS[tier];
           const featured = tier === "PRO";
@@ -798,7 +796,7 @@ function PricingTeaser({ status }: { status: FoundingStatus }) {
                   ))}
                 </ul>
                 <Link
-                  href="/signup"
+                  href={signedIn ? "/settings/billing#" + tier : "/signup"}
                   className={
                     "mt-6 inline-flex items-center justify-center gap-2 rounded-[8px] px-5 py-2.5 text-sm font-medium transition-colors " +
                     (featured
@@ -806,7 +804,7 @@ function PricingTeaser({ status }: { status: FoundingStatus }) {
                       : "border border-line text-ink hover:border-line-2")
                   }
                 >
-                  {founding ? "Claim founding price" : "Start free trial"}
+                  {signedIn ? "View " + def.name + " in Billing" : "Start free trial"}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
@@ -814,41 +812,6 @@ function PricingTeaser({ status }: { status: FoundingStatus }) {
           );
         })}
 
-        {/* Scale — a display-only anchor tier (decoy/contrast effect). Not a
-            billable plan; routes to a sales conversation for custom deals. */}
-        <StaggerItem className="h-full">
-          <div className="h-full rounded-lg border border-line bg-paper p-6 shadow-soft flex flex-col transition-all duration-300 hover:-translate-y-1 hover:border-[var(--gold-line)] hover:shadow-lift">
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-2xl text-ink">
-                {SCALE_ANCHOR.name}
-              </h3>
-            </div>
-            <p className="mt-1 text-sm text-muted">{SCALE_ANCHOR.tagline}</p>
-            <p className="mt-4 flex items-baseline gap-2">
-              <span className="font-display text-4xl text-ink">
-                {SCALE_ANCHOR.priceLabel}
-              </span>
-            </p>
-            <ul className="mt-5 space-y-2 flex-1">
-              {SCALE_ANCHOR.highlights.map((h, i) => (
-                <li
-                  key={i}
-                  className="flex items-start gap-2 text-sm text-ink/85"
-                >
-                  <Check className="h-4 w-4 text-ok mt-0.5 shrink-0" />
-                  {h}
-                </li>
-              ))}
-            </ul>
-            <Link
-              href="/contact"
-              className="mt-6 inline-flex items-center justify-center gap-2 rounded-[8px] border border-line px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-line-2"
-            >
-              Talk to us
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-        </StaggerItem>
       </Stagger>
       <p className="mt-6 text-center text-sm">
         <Link href="/pricing" className="text-ink underline">
@@ -890,28 +853,17 @@ function ClosingCta() {
               Ready to craft better trips?
             </h2>
             <p className="mt-4 text-[var(--on-dark)]/75 max-w-xl mx-auto">
-              Join the agencies running their entire business on tripOS. Request
-              your free {TRIAL_DAYS}-day trial — we approve new agencies within a
-              few hours, and founding pricing is still open.
+              Build, price and share your first proposal during your free trial. No sales call required.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/signup"
                 className="inline-flex items-center gap-2 rounded-[8px] bg-paper px-6 py-3 text-sm font-medium text-ink hover:bg-paper-2 transition-colors"
               >
-                Request your free trial
+                Start your free trial
                 <ArrowRight className="h-4 w-4" />
               </Link>
-              <RequestDemoDialog
-                trigger={
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-2 rounded-[8px] border border-white/30 px-6 py-3 text-sm font-medium text-white hover:bg-white/10 transition-colors"
-                  >
-                    Get a free demo
-                  </button>
-                }
-              />
+              <Link href="#practice" className="rounded-lg border border-white/30 px-6 py-3 text-sm text-white">Try the interactive guide</Link>
             </div>
             <p className="mt-4 text-xs text-[var(--on-dark)]/55">
               No card required · Set up in minutes · Cancel anytime

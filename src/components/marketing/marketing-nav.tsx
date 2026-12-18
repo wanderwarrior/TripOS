@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/brand";
-import { RequestDemoDialog } from "@/components/marketing/request-demo-dialog";
 import { cn } from "@/lib/utils";
 
 // Shared button geometry so the demo + trial actions read as a matched pair.
@@ -63,7 +62,7 @@ export function MarketingNav({ isAuthed }: { isAuthed: boolean }) {
         )}
       />
 
-      <div className="relative mx-auto grid h-16 max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-5 md:px-10">
+      <div className="relative mx-auto flex h-16 max-w-6xl justify-between items-center gap-2 px-3 md:px-8">
         {/* Left: logo */}
         <div className="flex justify-start">
           <Link
@@ -80,7 +79,7 @@ export function MarketingNav({ isAuthed }: { isAuthed: boolean }) {
         {/* Center: nav */}
         <nav
           className={cn(
-            "hidden items-center justify-center gap-8 text-sm transition-colors duration-200 sm:flex",
+            "hidden items-center justify-center gap-5 text-sm transition-colors duration-200 lg:flex",
             solid ? "text-ink/70" : "text-white/80"
           )}
         >
@@ -113,7 +112,7 @@ export function MarketingNav({ isAuthed }: { isAuthed: boolean }) {
               <Link
                 href="/login"
                 className={cn(
-                  "hidden px-2 text-sm transition-colors duration-200 sm:inline",
+                  "whitespace-nowrap px-1 text-sm transition-colors duration-200",
                   solid
                     ? "text-ink/70 hover:text-ink"
                     : "text-white/85 hover:text-white"
@@ -121,24 +120,9 @@ export function MarketingNav({ isAuthed }: { isAuthed: boolean }) {
               >
                 Sign in
               </Link>
-              <RequestDemoDialog
-                trigger={
-                  <button
-                    type="button"
-                    className={cn(
-                      BTN_BASE,
-                      "hidden sm:inline-flex",
-                      solid
-                        ? "border border-line text-ink hover:bg-paper-2"
-                        : "border border-white/30 text-white hover:bg-white/10"
-                    )}
-                  >
-                    Book a demo
-                  </button>
-                }
-              />
+              <Link href="/#practice" className={cn(BTN_BASE,"hidden sm:inline-flex border",solid ? "border-line text-ink" : "border-white/30 text-white")}>Try the demo</Link>
               <Link href="/signup" className={btnPrimary}>
-                Start free trial
+                <span className="sm:hidden">Try free</span><span className="hidden sm:inline">Start free trial</span>
               </Link>
             </>
           )}

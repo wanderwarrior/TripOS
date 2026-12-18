@@ -1,3 +1,4 @@
+import { TripBriefForm } from "@/components/trip-brief-form";
 import Link from "next/link";
 import {
   CalendarClock,
@@ -161,6 +162,19 @@ export default async function DashboardPage({
 
   // Brand-new agency → a focused, single-action welcome instead of empty stats.
   const isFirstRun = tripsTotalAgency === 0 && contactsTotalAgency === 0;
+  if (isFirstRun && canEdit && searchParams.tour !== "1") {
+    return <PageShell>
+      <div className="mx-auto max-w-2xl">
+        <p className="tc-eyebrow gold mb-4">{user.activeAgencyName} · First steps</p>
+        <TripBriefForm preview/>
+        <div className="mt-5 flex flex-wrap gap-4 text-sm underline justify-center">
+          <Link href="/trips/new">Use the guided form</Link>
+          <Link href="/help#practice">Practise on a sample</Link>
+          <Link href="/dashboard?tour=1">Tour the dashboard</Link>
+        </div>
+      </div>
+    </PageShell>;
+  }
   if (isFirstRun) {
     return (
       <PageShell>

@@ -14,6 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
+import { ProposalLesson } from "@/components/proposal-lesson";
 import { HelpSearch } from "@/components/help/help-search";
 import { JsonLd } from "@/components/seo/json-ld";
 import { breadcrumbSchema } from "@/lib/structured-data";
@@ -76,6 +77,7 @@ export default function HelpPage() {
         </div>
       </header>
 
+      <ProposalLesson signedIn/>
       {/* Browse by category */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {HELP_CATEGORIES.map((cat) => {
@@ -166,11 +168,11 @@ export default function HelpPage() {
           away.
         </p>
         <a
-          href="mailto:support@tripcraft.app"
+          href="/contact"
           className="mt-5 inline-flex items-center gap-2 rounded-[8px] bg-paper px-5 py-2.5 text-sm font-medium text-ink hover:bg-paper-2 transition-colors"
         >
           <MessageCircle className="h-4 w-4" />
-          Email support
+          Contact support
         </a>
       </section>
     </PageShell>

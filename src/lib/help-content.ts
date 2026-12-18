@@ -93,6 +93,20 @@ export const HELP_CATEGORIES: HelpCategory[] = [
 export const HELP_ARTICLES: HelpArticle[] = [
   // --- Getting started ---
   {
+    slug: "first-proposal",
+    categoryId: "getting-started",
+    title: "Create and send your first proposal",
+    summary: "Start from a WhatsApp enquiry, try a design and send your client a link.",
+    steps: [
+      { heading: "Start in Dashboard", body: "Paste the destination, dates, number of travellers, budget and special requests. Omit private identifiers. To practise first, use the sample in Help. It does not save any records." },
+      { heading: "Review the itinerary", body: "Check the details for each day. Choose an agency style in Settings → Proposal." },
+      { heading: "Prepare your agency", body: "Check your agency profile in Settings and add your logo. The trial includes client sharing and PDFs." },
+      { heading: "Prepare your quote", body: "Open the saved trip, select Plan & Quote, add supplier costs and markup, check the final price and press Save. Check dates, availability, inclusions and exclusions before sharing." },
+      { heading: "Send to your client", body: "Choose Share link and paste the link into WhatsApp, or use PDF from the proposal preview. A WhatsApp integration is optional for copied links." },
+    ],
+    tip: "Test a client link in a private browser window before sending it.",
+  },
+  {
     slug: "set-up-your-agency",
     categoryId: "getting-started",
     title: "Set up your agency profile",

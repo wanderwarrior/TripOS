@@ -1,10 +1,11 @@
 import { standardStarterPrice } from "@/lib/plans";
+import { getSessionUser } from "@/lib/session";
 import Link from "next/link";
 import { ArrowRight, Check, Sparkles, X } from "lucide-react";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
 import { JsonLd } from "@/components/seo/json-ld";
 import { breadcrumbSchema } from "@/lib/structured-data";
-import { PLANS, PRICING_ORDER, TRIAL_DAYS, formatPlanPrice } from "@/lib/plans";
+import { PLANS, PRICING_ORDER, formatPlanPrice } from "@/lib/plans";
 import {
   FOUNDING_DISCOUNT_PCT,
   FOUNDING_PRICES,
@@ -37,28 +38,29 @@ const COMPARISON: { label: string; key: "starter" | "pro-only" }[] = [
 const FAQ = [
   {
     q: "Do I need a credit card to start?",
-    a: `No. Every new agency gets a ${TRIAL_DAYS}-day free trial with full access — no card required.`,
+    a: `No. Try all features for 14 days without a card.`,
   },
   {
     q: "What counts as a 'seat'?",
     a: "A seat is one active team member you invite into your agency workspace. Starter includes 3, Pro includes 15.",
   },
   {
-    q: "Is GST included in the price?",
-    a: "Prices shown are exclusive of GST. A GST tax invoice is issued for your subscription.",
+    q: "When am I charged?",
+    a: "Your free trial carries no automatic charge. Online checkout is coming soon.",
   },
   {
-    q: "Can I switch plans later?",
-    a: "Yes — upgrade or downgrade anytime. Changes apply from your next billing cycle.",
+    q: "Which plan should I choose?",
+    a: "Starter fits up to three people. Pro supports up to 15 and adds reporting and automation.",
   },
   {
-    q: "What happens when my trial ends?",
-    a: "Your data stays safe. You keep core access and we'll prompt you to pick a plan to re-unlock Pro features and your full team.",
+    q: "What happens after my trial?",
+    a: "Your saved work stays available. Access to Pro features ends.",
   },
 ];
 
 export default async function PricingPage() {
   const founding = await getFoundingStatus();
+  const signedIn = !!(await getSessionUser());
   const isFounding = founding.isOpen;
   // First verified customer quote — real social proof at the decision point.
   const proof = verifiedReviews()[0];
@@ -76,8 +78,7 @@ export default async function PricingPage() {
           One price per agency. No surprises.
         </h1>
         <p className="mt-4 max-w-xl mx-auto text-base text-ink/75">
-          Billed per agency, not per seat. Start free for {TRIAL_DAYS} days —
-          and one extra booking a month more than pays for it.
+          Try the full workflow for 14 days. No card required. Online checkout is coming soon.
         </p>
         {isFounding && (
           <p className="mt-5 inline-flex items-center gap-2 rounded-full border border-[var(--gold-line)] bg-gold-soft px-4 py-1.5 text-xs font-semibold text-gold-deep">
@@ -138,7 +139,7 @@ export default async function PricingPage() {
                 </p>
               ) : (
                 <p className="mt-1 text-xs text-muted font-mono tabular-nums">
-                  or {formatPlanPrice(def.priceAnnual)} / year — two months free
+                  Monthly per agency
                 </p>
               )}
               <ul className="mt-6 space-y-2.5 flex-1">
@@ -153,7 +154,7 @@ export default async function PricingPage() {
                 ))}
               </ul>
               <Link
-                href="/signup"
+                href={signedIn ? "/settings/billing#" + tier : "/signup"}
                 className={
                   "mt-8 inline-flex items-center justify-center gap-2 rounded-[8px] px-5 py-3 text-sm font-medium transition-colors " +
                   (featured
@@ -161,7 +162,7 @@ export default async function PricingPage() {
                     : "border border-line text-ink hover:border-line-2")
                 }
               >
-                Start {TRIAL_DAYS}-day free trial
+                {signedIn ? "View " + def.name + " in Billing" : "Start free trial"}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -229,10 +230,10 @@ export default async function PricingPage() {
         )}
         <div className="mt-12 text-center">
           <Link
-            href="/signup"
+            href={signedIn ? "/settings/billing" : "/signup"}
             className="inline-flex items-center gap-2 rounded-[8px] bg-inkwash px-6 py-3 text-sm font-medium text-[var(--on-dark)] hover:bg-inkwash/90 transition-colors"
           >
-            Start your free trial
+            {signedIn ? "Manage billing" : "Start your free trial"}
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

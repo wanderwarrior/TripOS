@@ -44,8 +44,11 @@ const SAC_SUGGESTIONS = [
 
 export function AgencySettingsForm({
   initial,
+  isNew = false,
 }: {
   initial: Partial<AgencySettingsInput> | null;
+  /** No settings row yet: prefilled values still need a first Save. */
+  isNew?: boolean;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -112,12 +115,15 @@ export function AgencySettingsForm({
   );
   const dirty = JSON.stringify(form) !== savedSnapshot;
   useUnsavedChanges(dirty);
+  const [neverSaved, setNeverSaved] = useState(isNew);
+  const needsSave = dirty || neverSaved;
 
   function submit() {
     startTransition(async () => {
       try {
         await saveAgencySettingsAction(form);
         setSavedSnapshot(JSON.stringify(form));
+        setNeverSaved(false);
         toast.success("Settings saved");
         router.refresh();
       } catch (e) {
@@ -537,13 +543,13 @@ export function AgencySettingsForm({
             Unsaved changes
           </span>
         ) : null}
-        <Button onClick={submit} disabled={isPending || !dirty}>
+        <Button onClick={submit} disabled={isPending || !needsSave}>
           {isPending ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
             <Save className="h-4 w-4" />
           )}
-          {dirty ? "Save settings" : "Saved"}
+          {needsSave ? "Save settings" : "Saved"}
         </Button>
       </div>
     </div>

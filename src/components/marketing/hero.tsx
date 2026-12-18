@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { ArrowRight, ChevronDown, Sparkles } from "lucide-react";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
-import { TRIAL_DAYS } from "@/lib/plans";
 import { parseYouTubeId, youTubeBackgroundEmbedUrl } from "@/lib/video";
 import { Mark } from "@/components/brand";
 import { HeroTripGenerator } from "@/components/marketing/hero-trip-generator";
@@ -110,7 +109,7 @@ export function Hero({
         variants={container}
         initial="hidden"
         animate="show"
-        className="relative mx-auto max-w-4xl px-5 py-24 text-center md:px-10 md:py-28"
+        className="relative mx-auto max-w-4xl px-5 py-16 text-center md:px-10 md:py-20"
       >
         {/* Brand intro — the C·Stack mark stacks itself in on first paint. */}
         <div className="brand-intro run mb-5 flex justify-center text-white">
@@ -122,25 +121,22 @@ export function Hero({
           className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-[11px] uppercase tracking-[0.2em] text-white/90 backdrop-blur-sm"
         >
           <Sparkles className="h-3.5 w-3.5 text-[#e3c98f]" />
-          The operating system for Indian travel agencies
+          For Indian travel agencies
         </motion.span>
 
         <motion.h1
           variants={item}
-          className="mt-5 font-display text-[2rem] leading-[1.05] tracking-tight text-white sm:text-4xl md:text-5xl"
+          className="mt-5 font-display text-[2.35rem] leading-[1.08] tracking-tight text-white sm:text-5xl md:text-6xl"
         >
-          Stop running your agency on
-          <br className="hidden md:block" /> WhatsApp, Excel and Word.
+          Turn a WhatsApp enquiry into
+          <br className="hidden md:block" /> <span className="italic text-[#efcf91]">a proposal worth sending.</span>
         </motion.h1>
 
         <motion.p
           variants={item}
           className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-white/80 md:text-lg"
         >
-          One platform for{" "}
-          <span className="text-white">AI itineraries, branded proposals,
-          WhatsApp and GST invoicing</span> — turn an enquiry into a paid
-          booking, faster.
+          Paste a trip request to try a sample. Build a full itinerary, try your agency branding and add a quote when you’re ready to sell.
         </motion.p>
 
         {isAuthed ? (
@@ -181,14 +177,14 @@ export function Hero({
                 href="/signup"
                 className="font-medium text-white underline-offset-4 hover:underline"
               >
-                Start your {TRIAL_DAYS}-day free trial
+                Start your free trial
               </Link>
               <span className="mx-2 text-white/30">·</span>
               <Link href="/pricing" className="hover:text-white">
                 See pricing
               </Link>
               <span className="mx-2 text-white/30">·</span>
-              No card required
+              <Link href="#practice" className="hover:text-white">Try the guided demo</Link>
             </motion.p>
           </>
         )}

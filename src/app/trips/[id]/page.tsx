@@ -120,6 +120,9 @@ export default async function TripWorkspacePage({
     })) as PricingItem[],
   }));
 
+  // Guidance stays until this trip's proposal has gone out, then gets out of the way.
+  const quoteShared = quotes.some((q) => q.shareToken || q.status !== "DRAFT");
+
   return (
     <PageShell>
       <Link
@@ -130,6 +133,15 @@ export default async function TripWorkspacePage({
         Trips
       </Link>
 
+      {canEdit && !quoteShared && <section id="first-quote" className="scroll-mt-24 mb-4 rounded-xl border p-4 bg-white">
+        <h2 className="font-medium">{quotes.length ? "Check your proposal before sharing" : "Next: price this trip"}</h2>
+        <p className="text-sm mt-1 text-muted">{quotes.length ? "Check the itinerary, final price and terms. Copy the client link into WhatsApp or download a PDF from Preview." : "Enter hotel and transfer costs, add your markup and check the selling price. Press Save to enable the client link."}</p>
+        <div className="mt-3 flex flex-wrap gap-4 text-sm underline">
+          <a href="#quote-editor">{quotes.length ? "Go to sharing options" : "Add prices"}</a>
+          {quotes.length > 0 && <Link href={`/trips/${trip.id}/preview`}>Review proposal</Link>}
+          <Link href="/help/first-proposal">Step-by-step guide</Link>
+        </div>
+      </section>}
       <div
         id="trip-header"
         className="mb-5 flex flex-wrap items-start justify-between gap-4 scroll-mt-24"
@@ -245,8 +257,9 @@ export default async function TripWorkspacePage({
               segments={segments}
               tripStartDate={trip.startDate?.toISOString() ?? null}
             />
-            <div className="lg:sticky lg:top-24">
+            <div id="quote-editor" className="scroll-mt-24 lg:sticky lg:top-24">
               <QuoteBuilder
+                agencyName={user.activeAgencyName}
                 tripId={trip.id}
                 travelers={trip.travelers}
                 quotes={quotes}
