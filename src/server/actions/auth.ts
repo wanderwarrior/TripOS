@@ -22,10 +22,10 @@ function publicBase(): string {
 }
 
 const signupSchema = z.object({
-  name: z.string().min(2).max(120),
+  name: z.string().trim().min(2, "Enter at least two characters.").max(120),
   email: z.string().email(),
   password: z.string().min(8, "Use at least 8 characters"),
-  agencyName: z.string().min(2).max(160),
+  agencyName: z.string().trim().min(2, "Enter at least two characters.").max(160),
   // Required so the platform admin can vet + contact the trial requester.
   phone: z
     .string()
@@ -65,11 +65,16 @@ async function uniqueSlug(base: string) {
  * then signs the new user in.
  */
 export async function signupAction(input: SignupInput) {
-  const data = signupSchema.parse(input);
+  const result = signupSchema.safeParse(input);
+  if (!result.success) {
+    const issue = result.error.issues[0];
+    return { ok: false as const, error: issue.message, field: String(issue.path[0]) };
+  }
+  const data = result.data;
   const email = data.email.trim().toLowerCase();
 
   const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing && existing.hashedPassword) {
+  if (existing) {
     return {
       ok: false as const,
       error: "An account already exists with that email — try signing in.",
@@ -80,19 +85,10 @@ export async function signupAction(input: SignupInput) {
   const hashedPassword = await bcrypt.hash(data.password, 10);
 
   await prisma.$transaction(async (tx) => {
-    const user = existing
-      ? await tx.user.update({
-          where: { id: existing.id },
-          data: { name: data.name, hashedPassword, emailVerified: new Date() },
-        })
-      : await tx.user.create({
-          data: {
-            email,
-            name: data.name,
-            hashedPassword,
-            emailVerified: new Date(),
-          },
-        });
+    // Existing identities must use sign-in or verified recovery.
+    const user = await tx.user.create({
+      data: { email, name: data.name, hashedPassword },
+    });
 
     const agency = await tx.agency.create({
       // Open signup — active immediately on a 14-day trial. Phone is still
