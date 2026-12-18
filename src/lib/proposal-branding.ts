@@ -134,8 +134,8 @@ export function formatRegisteredAddress(s: {
 
 // Resolved agency identity for the proposal renderers. Logo URLs here are the
 // raw stored values — the PDF snapshot absolutizes them separately.
-export function buildProposalAgency(s: ProposalSettings | null | undefined) {
-  const name = s?.tradeName?.trim() || s?.legalName?.trim() || "tripOS";
+export function buildProposalAgency(s: ProposalSettings | null | undefined, fallback?: string) {
+  const name = s?.tradeName?.trim() || s?.legalName?.trim() || fallback?.trim() || "tripOS";
   return {
     name,
     logoUrl: s?.logoUrl ?? null,
@@ -160,13 +160,23 @@ function isCover(v: string | null | undefined): v is ProposalCoverStyle {
 
 // Resolved look + content toggles. Defaults are sensible so an agency that
 // never opened /settings/proposal still renders a polished document.
-export function buildProposalBranding(s: ProposalSettings | null | undefined) {
+export const TRIP_STYLES = [
+  { id: "luxury", name: "Luxury", theme: "classic", coverStyle: "gradient", surfaceColor: "#102137", accentColor: "#E5C487", tintColor: "#FBF6ED" },
+  { id: "minimal", name: "Minimal", theme: "minimal", coverStyle: "solid", surfaceColor: "#22272E", accentColor: "#CED6DC", tintColor: "#F7F8F9" },
+  { id: "honeymoon", name: "Honeymoon", theme: "editorial", coverStyle: "gradient", surfaceColor: "#51283B", accentColor: "#FFC9B8", tintColor: "#FFF5F0" },
+  { id: "adventure", name: "Adventure", theme: "editorial", coverStyle: "photo", surfaceColor: "#123C37", accentColor: "#D9E798", tintColor: "#F4F7ED" },
+  { id: "corporate", name: "Corporate", theme: "minimal", coverStyle: "solid", surfaceColor: "#16365B", accentColor: "#9DDDF5", tintColor: "#F1F6FC" },
+  { id: "family", name: "Family", theme: "classic", coverStyle: "photo", surfaceColor: "#174152", accentColor: "#FFD28A", tintColor: "#FFFAED" },
+] as const;
+
+export function buildProposalBranding(s: ProposalSettings | null | undefined, style?: string | null) {
   return {
     theme: isTheme(s?.proposalTheme) ? s!.proposalTheme : "classic",
     accentColor: s?.proposalAccentColor ?? null,
     surfaceColor: s?.proposalSurfaceColor ?? null,
     tintColor: s?.proposalTintColor ?? null,
     coverStyle: isCover(s?.proposalCoverStyle) ? s!.proposalCoverStyle : "photo",
+    ...TRIP_STYLES.find(item => item.id === style),
     showAtAGlance: s?.proposalShowAtAGlance ?? true,
     showInclusions: s?.proposalShowInclusions ?? true,
     showTerms: s?.proposalShowTerms ?? true,

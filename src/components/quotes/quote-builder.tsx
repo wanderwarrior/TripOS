@@ -205,8 +205,15 @@ export function QuoteBuilder({
   // current draft to drive autosave + "Unsaved changes" indicator.
   const savedSignatureRef = useRef<string>(signatureOf(draft));
 
+  const previousId = useRef(activeId);
+  const unsaved = useRef(false);
+  unsaved.current = signatureOf(draft) !== savedSignatureRef.current;
   // Reload draft when the active tab changes (or server data refreshes).
   useEffect(() => {
+    // A style change or a late autosave refresh must not overwrite newer input.
+    if (previousId.current === activeId && unsaved.current) return;
+    if (!isNew && !activeQuote) return;
+    previousId.current = activeId;
     const next: DraftState = isNew
       ? defaultDraft()
       : activeQuote
@@ -938,7 +945,8 @@ export function QuoteBuilder({
           editable={!!editable}
         />
         <div className="flex flex-wrap items-center gap-2">
-          {activeQuote && (
+          {activeQuote && (isDirty || saveStatus === "saving") && <span className="text-xs text-muted">Save changes before sharing</span>}
+          {activeQuote && !isDirty && saveStatus !== "saving" && (
             <ShareDialog
               quoteId={activeQuote.id}
               existingToken={activeQuote.shareToken}
@@ -953,7 +961,7 @@ export function QuoteBuilder({
 
           {/* The dominant action — open the focused send composer (WhatsApp /
               Email / Link) with a live preview. */}
-          {activeQuote &&
+          {activeQuote && !isDirty && saveStatus !== "saving" &&
             (activeQuote.status === "DRAFT" || activeQuote.status === "SENT") && (
               <SendProposalDialog
                 tripId={tripId}

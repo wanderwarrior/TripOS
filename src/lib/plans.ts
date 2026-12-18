@@ -30,6 +30,7 @@ export type PlanDef = {
 };
 
 export const PLANS: Record<PlanTier, PlanDef> = {
+  // Legacy, dated trials only. Undated previews are limited by the entitlement service.
   TRIAL: {
     tier: "TRIAL",
     name: "Trial",
@@ -48,8 +49,8 @@ export const PLANS: Record<PlanTier, PlanDef> = {
     tier: "STARTER",
     name: "Starter",
     tagline: "For solo agents and small teams.",
-    priceMonthly: 4999,
-    priceAnnual: 49990,
+    priceMonthly: 1499,
+    priceAnnual: 14990,
     seats: 3,
     aiItinerariesPerMonth: 100,
     features: { reports: false, automations: false },
@@ -66,8 +67,8 @@ export const PLANS: Record<PlanTier, PlanDef> = {
     tier: "PRO",
     name: "Pro",
     tagline: "For growing agencies that run on data.",
-    priceMonthly: 9999,
-    priceAnnual: 99990,
+    priceMonthly: 4999,
+    priceAnnual: 49990,
     seats: 15,
     aiItinerariesPerMonth: null,
     features: { reports: true, automations: true },

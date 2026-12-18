@@ -35,10 +35,10 @@ export default async function SignupPage() {
               Start free
             </p>
             <h1 className="mt-2 font-display text-3xl text-ink">
-              Spin up your agency
+              Create your first itinerary
             </h1>
             <p className="text-sm text-muted mt-1">
-              You'll be the Owner — invite teammates after.
+              Try all features free for 14 days. No card or sales call required.
             </p>
           </div>
           {googleEnabled ? (

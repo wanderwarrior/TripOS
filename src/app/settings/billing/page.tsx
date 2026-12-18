@@ -129,7 +129,7 @@ export default async function BillingPage() {
                 <span className="text-sm text-muted"> / month</span>
               </p>
               <p className="mt-1 text-xs text-muted font-mono tabular-nums">
-                or {formatPlanPrice(def.priceAnnual)} / year (2 months free)
+                per agency · monthly
               </p>
 
               <ul className="mt-5 space-y-2 flex-1">
@@ -163,7 +163,7 @@ export default async function BillingPage() {
       </div>
 
       <p className="mt-8 text-center text-xs text-muted">
-        Prices in INR, exclusive of GST. Questions? Email billing@tripcraft.app
+        Prices in INR, exclusive of GST. Online checkout is coming soon.
       </p>
     </PageShell>
   );
