@@ -169,6 +169,10 @@ export function TripWizard({ prefill }: { prefill?: PrefillFromLead }) {
 
   function submit() {
     setError(null);
+    if (budget != null && (!Number.isInteger(budget) || budget < 0)) {
+      setError("Enter a budget in whole rupees of zero or more.");
+      return;
+    }
     if (adults + children < 1) {
       setError("Add at least one traveller.");
       return;
