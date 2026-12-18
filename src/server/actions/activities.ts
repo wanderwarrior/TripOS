@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { assertCan, requireAgency } from "@/lib/session";
+import { assertCan } from "@/lib/session";
 import { logActivity } from "@/server/helpers/log-activity";
 
 const noteSchema = z.object({
@@ -45,8 +45,8 @@ const callSchema = z.object({
 
 export async function logCallAction(input: z.infer<typeof callSchema>) {
   const data = callSchema.parse(input);
-  const { user, agencyId } = await requireAgency();
-  await assertLeadInAgency(data.contactId, agencyId);
+  const user = await assertCan("contact:update");
+  await assertLeadInAgency(data.contactId, user.activeAgencyId);
   await logActivity({
     contactId: data.contactId,
     actorId: user.id,
@@ -60,8 +60,8 @@ export async function logCallAction(input: z.infer<typeof callSchema>) {
 
 export async function logWhatsAppAction(input: z.infer<typeof callSchema>) {
   const data = callSchema.parse(input);
-  const { user, agencyId } = await requireAgency();
-  await assertLeadInAgency(data.contactId, agencyId);
+  const user = await assertCan("contact:update");
+  await assertLeadInAgency(data.contactId, user.activeAgencyId);
   await logActivity({
     contactId: data.contactId,
     actorId: user.id,
