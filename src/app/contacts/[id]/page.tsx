@@ -33,6 +33,7 @@ import { prisma } from "@/lib/prisma";
 import { listAgencyMembers, requireAgency } from "@/lib/session";
 import {
   LEAD_SOURCE_LABEL,
+  LEAD_STATUS_LABEL,
   TRIP_STATUS_LABEL,
   TRIP_STATUS_TONE,
 } from "@/lib/crm";
@@ -118,7 +119,7 @@ export default async function LeadDetailPage({
             <h1 className="font-display text-4xl md:text-5xl text-ink leading-tight">
               {contact.name}
             </h1>
-            <LeadStatusPill contactId={contact.id} status={contact.status} />
+            {canEdit ? <LeadStatusPill contactId={contact.id} status={contact.status} /> : <Badge>{LEAD_STATUS_LABEL[contact.status]}</Badge>}
             {isCustomer && (
               <Badge variant="success">
                 <Sparkles className="h-3 w-3" />
@@ -130,7 +131,7 @@ export default async function LeadDetailPage({
             Source · {LEAD_SOURCE_LABEL[contact.source]}
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <ContactStrip
+            <ContactStrip canEdit={canEdit}
               contactId={contact.id}
               leadName={contact.name}
               phone={contact.phone}
@@ -146,7 +147,7 @@ export default async function LeadDetailPage({
             <WhatsappBadge scope={{ contactId: contact.id }} href="/communications" />
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        {canEdit && <div className="flex flex-wrap items-center gap-2">
           {contact.phone ? (
             <WhatsappComposer
               defaultPhone={contact.phone}
@@ -154,8 +155,7 @@ export default async function LeadDetailPage({
               link={{ contactId: contact.id }}
             />
           ) : null}
-          {canEdit && (
-            <EditContactDialog
+          <EditContactDialog
               isCustomer={isCustomer}
               contact={{
                 id: contact.id,
@@ -174,7 +174,6 @@ export default async function LeadDetailPage({
                 notes: contact.notes,
               }}
             />
-          )}
           {!isCustomer && <ConvertCustomerDialog contactId={contact.id} />}
           <Link href={`/trips/new?contactId=${contact.id}`}>
             <Button variant={isCustomer ? "accent" : "default"}>
@@ -182,12 +181,12 @@ export default async function LeadDetailPage({
               Create trip
             </Button>
           </Link>
-        </div>
+        </div>}
       </header>
 
-      <div className="grid gap-12 lg:grid-cols-[1.6fr_1fr] items-start">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start">
         <Tabs defaultValue="overview">
-          <TabsList>
+          <TabsList className="max-w-full overflow-x-auto">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="trips">
               Trips
@@ -279,19 +278,19 @@ export default async function LeadDetailPage({
           </TabsContent>
 
           <TabsContent value="activity">
-            <LeadTimeline
+            <LeadTimeline canEdit={canEdit}
               contactId={contact.id}
               activities={contact.activities}
             />
           </TabsContent>
 
           <TabsContent value="tasks">
-            <TaskList contactId={contact.id} tasks={contact.tasks} />
+            <TaskList canEdit={canEdit} contactId={contact.id} tasks={contact.tasks} />
           </TabsContent>
 
           <TabsContent value="whatsapp">
             <div className="space-y-3">
-              {contact.phone ? (
+              {!canEdit ? null : contact.phone ? (
                 <div className="flex items-center justify-end">
                   <WhatsappComposer
                     defaultPhone={contact.phone}
@@ -304,13 +303,13 @@ export default async function LeadDetailPage({
                   Add a phone number to send WhatsApp.
                 </div>
               )}
-              <WhatsappThread messages={contact.whatsappMessages} />
+              <WhatsappThread canRetry={canEdit} messages={contact.whatsappMessages} />
             </div>
           </TabsContent>
         </Tabs>
 
         <aside className="lg:sticky lg:top-24 space-y-5">
-          <CustomerPreferencesPanel
+          <CustomerPreferencesPanel canEdit={canEdit}
             contactId={contact.id}
             initial={customerPrefs}
           />
