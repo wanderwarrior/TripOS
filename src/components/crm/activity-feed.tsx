@@ -1,3 +1,4 @@
+import { LEAD_STATUS_LABEL } from "@/lib/crm";
 import Link from "next/link";
 import {
   ArrowDownLeft,
@@ -88,7 +89,10 @@ export function ActivityFeed({ activities }: { activities: ActivityFeedItem[] })
             <div className="flex-1 min-w-0">
               <div className="flex items-baseline justify-between gap-3">
                 <p className="truncate text-sm font-medium text-ink">
-                  {a.title}
+                  {a.title.startsWith("Status changed: ")
+                    ? a.title.replace(/\b[A-Z_]+\b/g, key =>
+                        LEAD_STATUS_LABEL[key as keyof typeof LEAD_STATUS_LABEL] ?? key)
+                    : a.title}
                 </p>
                 <span className="whitespace-nowrap font-mono text-[11px] text-faint">
                   {formatDistanceToNow(a.createdAt, { addSuffix: true })}

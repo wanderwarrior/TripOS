@@ -101,8 +101,8 @@ export type TripOpsStats = {
   pendingCount: number;
   cancelledCount: number;
   totalCost: number;
-  totalSelling: number;
-  grossProfit: number;
+  totalSelling: number | null;
+  grossProfit: number | null;
   voucherCompletionPct: number;
   confirmationProgressPct: number;
 };
@@ -128,6 +128,12 @@ export async function getTripOperations(
       startDate: true,
       status: true,
       travelers: true,
+      bookings: {
+        where: { status: { not: "CANCELLED" } },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: { totalAmount: true },
+      },
     },
   });
   if (!trip) return null;
@@ -249,7 +255,7 @@ export async function getTripOperations(
     vouchers: a.vouchers,
   }));
 
-  const stats = computeTripOpsStats(assignments);
+  const stats = computeTripOpsStats(assignments, trip.bookings[0]?.totalAmount);
 
   return {
     trip,
@@ -265,7 +271,8 @@ export function computeTripOpsStats(
   assignments: Pick<
     AssignmentRow,
     "status" | "totalCost" | "sellingPrice" | "voucherSent"
-  >[]
+  >[],
+  bookedAmount?: number
 ): TripOpsStats {
   const live = assignments.filter((a) => a.status !== "CANCELLED");
 
@@ -278,8 +285,14 @@ export function computeTripOpsStats(
   const cancelledCount = assignments.length - live.length;
 
   const totalCost = live.reduce((s, a) => s + (a.totalCost ?? 0), 0);
-  const totalSelling = live.reduce((s, a) => s + (a.sellingPrice ?? 0), 0);
-  const grossProfit = totalSelling - totalCost;
+  // Use the booking snapshot even when a newer quote draft exists.
+  const totalSelling = bookedAmount ?? (
+    live.length && live.every(a => a.sellingPrice != null)
+      ? live.reduce((s, a) => s + (a.sellingPrice ?? 0), 0)
+      : null
+  );
+  const grossProfit = totalSelling == null || !live.length || live.some(a => a.totalCost == null)
+    ? null : totalSelling - totalCost;
 
   const voucherTarget = live.filter(
     (a) => a.status === "CONFIRMED" || a.status === "COMPLETED"

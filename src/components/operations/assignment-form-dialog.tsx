@@ -93,14 +93,14 @@ export function AssignmentFormDialog({
   const isHotelLike = form.category === "HOTEL";
 
   // Live margin so the operator sees profitability while typing.
+  const { totalCost, sellingPrice } = form;
   const margin = useMemo(() => {
-    const { totalCost, sellingPrice } = form;
     if (totalCost == null || sellingPrice == null) return null;
     const amount = sellingPrice - totalCost;
     const pct =
       sellingPrice > 0 ? Math.round((amount / sellingPrice) * 100) : 0;
     return { amount, pct };
-  }, [form.totalCost, form.sellingPrice]);
+  }, [totalCost, sellingPrice]);
 
   const filteredVendors = useMemo(() => {
     const q = vendorSearch.trim().toLowerCase();

@@ -278,7 +278,7 @@ export default async function DashboardPage({
         />
         <StatTile
           icon={<CalendarClock className="h-3 w-3" />}
-          label="Overdue follow-ups"
+          label="Overdue follow-up tasks"
           value={String(overdueCount)}
           hint={overdueCount > 0 ? "Triage first" : "All clear"}
           href="/follow-ups"

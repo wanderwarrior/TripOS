@@ -1,3 +1,4 @@
+import { dueContacts } from "@/lib/due-contacts";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -27,21 +28,13 @@ type Action = {
 export async function NextBestActions() {
   const { agencyId } = await requireAgency();
 
-  const endOfToday = new Date();
-  endOfToday.setHours(23, 59, 59, 999);
-
   const [newLeads, dueFollowUps, awaitingVendors, overdueTasks, quotedNoBook] =
     await Promise.all([
       prisma.contact.count({
         where: { agencyId, deletedAt: null, status: "NEW" },
       }),
       prisma.contact.count({
-        where: {
-          agencyId,
-          deletedAt: null,
-          status: { notIn: ["WON", "LOST"] },
-          nextFollowUpAt: { lte: endOfToday },
-        },
+        where: dueContacts(agencyId),
       }),
       prisma.vendorAssignment.count({
         where: {
@@ -71,8 +64,8 @@ export async function NextBestActions() {
       key: "followups",
       icon: BellRing,
       count: dueFollowUps,
-      label: `${dueFollowUps} follow-up${dueFollowUps === 1 ? "" : "s"} due — reach out before they go cold`,
-      href: "/follow-ups",
+      label: `${dueFollowUps} contact reminder${dueFollowUps === 1 ? "" : "s"} due — reach out before they go cold`,
+      href: "/contacts?due=1",
       tone: "gold",
     },
     {

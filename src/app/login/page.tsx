@@ -8,7 +8,7 @@ import { isGoogleConfigured } from "@/lib/google/oauth";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Sign in · tripOS" };
+export const metadata = { title: "Sign in" };
 
 export default async function LoginPage() {
   const u = await getSessionUser();

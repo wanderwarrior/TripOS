@@ -60,13 +60,13 @@ export function OperationsHeader({
         <MiniStat
           icon={<Receipt className="h-4 w-4 text-ink" />}
           label="Selling"
-          value={formatINR(stats.totalSelling)}
+          value={stats.totalSelling == null ? "—" : formatINR(stats.totalSelling)}
         />
         <MiniStat
           icon={<TrendingUp className="h-4 w-4 text-ok" />}
           label="Gross profit"
-          value={formatINR(stats.grossProfit)}
-          tone={stats.grossProfit < 0 ? "danger" : "default"}
+          value={stats.grossProfit == null ? "—" : formatINR(stats.grossProfit)}
+          tone={stats.grossProfit != null && stats.grossProfit < 0 ? "danger" : "default"}
         />
         <MiniStat
           icon={<FileCheck className="h-4 w-4 text-gold-deep" />}

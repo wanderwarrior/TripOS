@@ -25,43 +25,48 @@ export async function recordPaymentAction(
   const { agencyId } = await requireAgency();
   await assertCan("payment:create");
 
-  const booking = await prisma.booking.findFirst({
-    where: { id: data.bookingId, trip: { agencyId } },
-    include: { trip: { select: { id: true, contactId: true } } },
+  const reference = data.reference?.trim() || null;
+  const method = data.method?.trim() || null;
+  const { booking, payment, paidAmount, duplicate } = await prisma.$transaction(async tx => {
+    // Serialize manual receipts per booking before inspecting the ledger.
+    await tx.$queryRaw`SELECT b."id" FROM "Booking" b JOIN "Trip" t ON t."id" = b."tripId"
+      WHERE b."id" = ${data.bookingId} AND t."agencyId" = ${agencyId} FOR UPDATE OF b`;
+    const booking = await tx.booking.findFirst({
+      where: { id: data.bookingId, trip: { agencyId } },
+      include: { trip: { select: { id: true, contactId: true } } },
+    });
+    if (!booking) throw new Error("Booking not found");
+    if (booking.status === "CANCELLED") {
+      throw new Error("Can't record payment on a cancelled booking");
+    }
+    if (reference) {
+      const prior = await tx.payment.findFirst({ where: { bookingId: booking.id, reference } });
+      if (prior) {
+        if (prior.amount !== data.amount || prior.method !== method || prior.type !== data.type) {
+          throw new Error("This reference already exists with different payment details.");
+        }
+        return { booking, payment: prior, paidAmount: booking.paidAmount, duplicate: true };
+      }
+    }
+    const payment = await tx.payment.create({
+      data: {
+        bookingId: booking.id, type: data.type, amount: data.amount, method, reference,
+        paidAt: data.paidAt ? new Date(data.paidAt) : new Date(),
+      },
+    });
+    const agg = await tx.payment.aggregate({
+      where: { bookingId: booking.id },
+      _sum: { amount: true },
+    });
+    const paidAmount = agg._sum.amount ?? 0;
+    await tx.booking.update({
+      where: { id: booking.id },
+      data: { paidAmount, status: booking.status === "PENDING" ? "CONFIRMED" : booking.status },
+    });
+    return { booking, payment, paidAmount, duplicate: false };
   });
-  if (!booking) throw new Error("Booking not found");
-  if (booking.status === "CANCELLED") {
-    throw new Error("Can't record payment on a cancelled booking");
-  }
 
-  const payment = await prisma.payment.create({
-    data: {
-      bookingId: data.bookingId,
-      type: data.type,
-      amount: data.amount,
-      method: data.method?.trim() || null,
-      reference: data.reference?.trim() || null,
-      paidAt: data.paidAt ? new Date(data.paidAt) : new Date(),
-    },
-  });
-
-  // Recompute paid total from the source of truth (payments rows).
-  const agg = await prisma.payment.aggregate({
-    where: { bookingId: data.bookingId },
-    _sum: { amount: true },
-  });
-  const paidAmount = agg._sum.amount ?? 0;
-
-  // Auto-promote PENDING → CONFIRMED on first payment; full payment promotes to COMPLETED is opt-in (manual).
-  const nextStatus =
-    booking.status === "PENDING" ? "CONFIRMED" : booking.status;
-
-  await prisma.booking.update({
-    where: { id: data.bookingId },
-    data: { paidAmount, status: nextStatus },
-  });
-
-  if (booking.trip.contactId) {
+  if (!duplicate && booking.trip.contactId) {
     await logActivity({
       contactId: booking.trip.contactId,
       type: "PAYMENT_RECORDED",
@@ -75,7 +80,7 @@ export async function recordPaymentAction(
 
   revalidatePath(`/trips/${booking.tripId}`);
   revalidatePath("/bookings");
-  return { paymentId: payment.id, paidAmount };
+  return { paymentId: payment.id, paidAmount, duplicate };
 }
 
 export async function deletePaymentAction(paymentId: string) {

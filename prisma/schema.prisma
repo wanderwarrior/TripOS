@@ -1182,7 +1182,7 @@ model Invoice {
   booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
 
   // Numbering — assigned at ISSUE; null for DRAFT
-  invoiceNumber   String? @unique
+  invoiceNumber   String?
   invoiceFy       String?
   invoiceSequence Int?
 
@@ -1227,6 +1227,7 @@ model Invoice {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@unique([agencyId, invoiceNumber])
   @@unique([agencyId, invoiceFy, invoiceSequence])
   @@index([agencyId, status])
   @@index([agencyId, invoiceFy])

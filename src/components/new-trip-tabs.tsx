@@ -39,11 +39,11 @@ export function NewTripTabs({
         </TabsTrigger>
       </TabsList>
 
-      <TabsContent value="wizard">
+      <TabsContent forceMount className="data-[state=inactive]:hidden" value="wizard">
         <TripWizard prefill={prefill} />
       </TabsContent>
 
-      <TabsContent value="brief">
+      <TabsContent forceMount className="data-[state=inactive]:hidden" value="brief">
         <TripBriefForm
           contactId={prefill?.contactId ?? null}
           contactName={prefill?.leadName ?? null}

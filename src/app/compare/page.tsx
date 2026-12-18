@@ -1,3 +1,4 @@
+import { standardStarterPrice } from "@/lib/plans";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
@@ -104,7 +105,7 @@ export default function ComparePage() {
         <p className="mx-auto mt-4 max-w-2xl text-base text-ink/75">
           Weighing your options for travel agency software? Here&apos;s how tripOS
           stacks up against the tools Indian agencies actually consider — the
-          AI-first, all-in-one platform built for how you sell, from ₹2,499/month.
+          AI-first, all-in-one platform built for how you sell, from {standardStarterPrice}/month.
         </p>
       </section>
 

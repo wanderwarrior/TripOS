@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { dueContacts } from "@/lib/due-contacts";
 import { Sparkles, Users } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { LeadKanban, type KanbanLead } from "@/components/crm/contact-kanban";
@@ -15,7 +17,7 @@ export const dynamic = "force-dynamic";
 export default async function LeadsPage({
   searchParams,
 }: {
-  searchParams: { view?: string };
+  searchParams: { view?: string; due?: string };
 }) {
   const { agencyId, user } = await requireAgency();
   const view = searchParams.view === "table" ? "table" : "board";
@@ -23,7 +25,7 @@ export default async function LeadsPage({
 
   const [leads, members] = await Promise.all([
     prisma.contact.findMany({
-      where: { agencyId, deletedAt: null },
+      where: searchParams.due === "1" ? dueContacts(agencyId) : { agencyId, deletedAt: null },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
@@ -97,7 +99,8 @@ export default async function LeadsPage({
             <Users className="h-[13px] w-[13px]" />
             Pipeline
           </p>
-          <h1 className="tc-page-title mt-2.5">Contacts</h1>
+          <h1 className="tc-page-title mt-2.5">{searchParams.due === "1" ? "Contact reminders due" : "Contacts"}</h1>
+          {searchParams.due === "1" && <Link href="/contacts" className="underline">Show all contacts</Link>}
           <p className="tc-page-sub">
             {view === "board"
               ? "Drag a card across columns to move it through your pipeline."
@@ -134,8 +137,8 @@ export default async function LeadsPage({
       {leads.length === 0 ? (
         <EmptyState
           icon={<Sparkles className="h-5 w-5" />}
-          title="Your pipeline starts here"
-          body="Capture your first inquiry — Instagram DM, walk-in, referral, anywhere. From there you'll quote, book, and run the trip."
+          title={searchParams.due === "1" ? "No contact reminders due" : "Your pipeline starts here"}
+          body={searchParams.due === "1" ? "No open contacts have reminders due through today." : "Capture your first inquiry — Instagram DM, walk-in, referral, anywhere. From there you'll quote, book, and run the trip."}
           action={<NewLeadDialog />}
           hint="Step 1 of the funnel"
         />

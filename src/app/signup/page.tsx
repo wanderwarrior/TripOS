@@ -9,7 +9,7 @@ import { isGoogleConfigured } from "@/lib/google/oauth";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Create account · tripOS" };
+export const metadata = { title: "Create account" };
 
 export default async function SignupPage() {
   const u = await getSessionUser();

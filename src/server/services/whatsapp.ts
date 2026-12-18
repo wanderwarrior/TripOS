@@ -235,7 +235,7 @@ export async function sendManualText(args: {
     kind: "TEXT",
     metadata: { manual: true },
   });
-  await logComms({
+  if (result.status === "SENT") await logComms({
     link: args.link,
     type: "WHATSAPP_OUTBOUND",
     title: "WhatsApp message sent",
@@ -302,7 +302,7 @@ export async function shareProposalOnWhatsapp(args: {
     idempotencyKey: idem,
   });
 
-  await logComms({
+  if (result.status === "SENT") await logComms({
     link: { contactId: quote.trip.contact.id, tripId: quote.trip.id },
     type: "QUOTE_SENT_WHATSAPP",
     title: `Quote v${quote.version} shared on WhatsApp`,
@@ -422,7 +422,7 @@ export async function shareInvoiceOnWhatsapp(args: {
     });
   }
 
-  await logComms({
+  if (result.status === "SENT") await logComms({
     link: linkCtx,
     type: "INVOICE_SENT_WHATSAPP",
     title: `Invoice ${invoice.invoiceNumber ?? "(draft)"} sent on WhatsApp`,
@@ -521,7 +521,7 @@ export async function sendPaymentReminder(args: {
     idempotencyKey: idem,
   });
 
-  await logComms({
+  if (result.status === "SENT") await logComms({
     link: linkCtx,
     type: "PAYMENT_REMINDER_SENT",
     title: `Payment reminder sent (${args.stage.replace(/_/g, " ").toLowerCase()})`,
@@ -580,7 +580,7 @@ export async function sendFollowUp(args: {
     idempotencyKey: idem,
   });
 
-  await logComms({
+  if (result.status === "SENT") await logComms({
     link: linkCtx,
     type: "FOLLOW_UP_SENT",
     title: `Follow-up sent (${args.stage})`,
@@ -650,7 +650,7 @@ export async function sendTripReminder(args: {
     idempotencyKey: idem,
   });
 
-  await logComms({
+  if (result.status === "SENT") await logComms({
     link: linkCtx,
     type: "TRIP_REMINDER_SENT",
     title: `Trip reminder sent (${args.stage})`,
@@ -708,7 +708,7 @@ export async function sendVoucherOnWhatsapp(args: {
     idempotencyKey: idem,
   });
 
-  await logComms({
+  if (result.status === "SENT") await logComms({
     link: linkCtx,
     type: "VOUCHER_SENT_WHATSAPP",
     title: `Voucher ${voucher.voucherNumber} sent on WhatsApp`,
