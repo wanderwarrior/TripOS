@@ -27,10 +27,13 @@ export function SignupForm() {
     startTransition(async () => {
       try {
         const res = await signupAction(form);
-        if (res && !res.ok) toast.error(res.error);
+        if (res && !res.ok) {
+          if ("field" in res && res.field) document.getElementById(res.field)?.focus();
+          toast.error(res.error);
+        }
       } catch (err) {
         if (err instanceof Error && err.message === "NEXT_REDIRECT") throw err;
-        toast.error(err instanceof Error ? err.message : "Couldn't sign up");
+        toast.error("We could not complete signup. Retry or sign in if already registered.");
       }
     });
   }
@@ -41,6 +44,8 @@ export function SignupForm() {
         <Label htmlFor="agencyName">Agency name</Label>
         <Input
           id="agencyName"
+          required
+          minLength={2}
           value={form.agencyName}
           onChange={(e) => update("agencyName", e.target.value)}
           placeholder="e.g. Wanderwarrior Travels"
@@ -51,6 +56,8 @@ export function SignupForm() {
         <Label htmlFor="name">Your name</Label>
         <Input
           id="name"
+          required
+          minLength={2}
           value={form.name}
           onChange={(e) => update("name", e.target.value)}
         />
@@ -59,6 +66,7 @@ export function SignupForm() {
         <Label htmlFor="email">Work email</Label>
         <Input
           id="email"
+          required
           type="email"
           autoComplete="email"
           value={form.email}
@@ -69,6 +77,8 @@ export function SignupForm() {
         <Label htmlFor="phone">Phone (WhatsApp)</Label>
         <Input
           id="phone"
+          required
+          minLength={7}
           type="tel"
           autoComplete="tel"
           value={form.phone}
@@ -76,13 +86,15 @@ export function SignupForm() {
           placeholder="+91 …"
         />
         <p className="text-[11px] text-muted">
-          We review every trial request and may reach out to set you up.
+          We may contact you to help set up your 14-day trial.
         </p>
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="password">Password</Label>
         <Input
           id="password"
+          required
+          minLength={8}
           type="password"
           autoComplete="new-password"
           value={form.password}
@@ -92,7 +104,7 @@ export function SignupForm() {
       </div>
       <Button type="submit" className="w-full" disabled={isPending}>
         {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-        Request free trial
+        Start free trial
       </Button>
     </form>
   );
