@@ -16,6 +16,9 @@ import { SEO_LANDING_SLUGS } from "@/lib/seo-landings";
 // type import from @prisma/client is erased at build).
 const SEO_LANDING_PATHS = new Set(SEO_LANDING_SLUGS.map((s) => `/${s}`));
 
+// Static marketing pages (MarketingShell, no session) that guests must reach.
+const MARKETING_PATHS = new Set(["/about", "/contact", "/security", "/changelog"]);
+
 export const authEdgeConfig: NextAuthConfig = {
   pages: { signIn: "/login" },
   session: { strategy: "jwt" },
@@ -32,6 +35,9 @@ export const authEdgeConfig: NextAuthConfig = {
         path.startsWith("/pricing") ||
         path.startsWith("/blog") ||
         path.startsWith("/compare") ||
+        // Marketing pages linked from the public footer and listed in the
+        // sitemap. Gating them sent prospects and crawlers to /login.
+        MARKETING_PATHS.has(path) ||
         // Public SEO landing pages — auto-derived from lib/seo-landings.ts
         // (served by app/[slug]/page.tsx and the explicit folders).
         SEO_LANDING_PATHS.has(path) ||
