@@ -95,3 +95,6 @@ export function formatPlanPrice(rupees: number): string {
     maximumFractionDigits: 0,
   }).format(rupees);
 }
+
+export const standardStarterPrice = formatPlanPrice(PLANS.STARTER.priceMonthly);
+export const standardProPrice = formatPlanPrice(PLANS.PRO.priceMonthly);

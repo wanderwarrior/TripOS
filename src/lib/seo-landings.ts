@@ -1,3 +1,4 @@
+import { standardStarterPrice } from "@/lib/plans";
 // Keyword-targeted SEO landing pages. Pure data (no server imports) so it can
 // be read by the renderer, the sitemap, AND the edge auth allowlist. Each entry
 // becomes a top-level route /<slug>, optimised for one Tier-2 search term.
@@ -74,7 +75,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
     faqs: [
       {
         q: "What is the best travel agency software in India?",
-        a: "The right tool combines AI itineraries, branded proposals, GST-compliant invoicing, WhatsApp and online payments in one place, priced for Indian margins. tripOS is built specifically for this, starting at ₹2,499/month with a free 14-day trial.",
+        a: `The right tool combines AI itineraries, branded proposals, GST-compliant invoicing, WhatsApp and online payments in one place, priced for Indian margins. tripOS is built specifically for this, starting at ${standardStarterPrice}/month with a free 14-day trial.`,
       },
       {
         q: "Is tripOS GST-compliant?",
@@ -140,7 +141,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
       },
       {
         q: "Which CRM is best for travel agents in India?",
-        a: "Travel agents need a CRM that understands trips, GST and WhatsApp — not a generic sales CRM. tripOS is built for Indian travel agencies and starts at ₹2,499/month with a free trial.",
+        a: `Travel agents need a CRM that understands trips, GST and WhatsApp — not a generic sales CRM. tripOS is built for Indian travel agencies and starts at ${standardStarterPrice}/month with a free trial.`,
       },
       {
         q: "Can I track which agent or source brings the best bookings?",
@@ -283,7 +284,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
           "**AI itineraries** — draft a full day-by-day plan from a one-line brief, instead of building each trip from scratch.",
           "**Proposals that win** — premium, white-labelled proposals clients react to, sent on WhatsApp or a live link.",
           "**Self-serve setup** — start a free trial and send your first proposal the same day, no implementation project.",
-          "**Transparent INR pricing** — clear plans from ₹2,499/month, not a custom quote process.",
+          `**Transparent INR pricing** — clear plans from ${standardStarterPrice}/month, not a custom quote process.`,
         ],
       },
       {
@@ -306,7 +307,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
     faqs: [
       {
         q: "What is the best Sembark alternative in India?",
-        a: "For small and owner-led travel agencies, tripOS is a strong Sembark alternative — it's AI-first and proposal-led, with AI itineraries, white-labelled proposals, GST-compliant invoicing, WhatsApp and online payments in one platform, from ₹2,499/month with a free 14-day trial.",
+        a: `For small and owner-led travel agencies, tripOS is a strong Sembark alternative — it's AI-first and proposal-led, with AI itineraries, white-labelled proposals, GST-compliant invoicing, WhatsApp and online payments in one platform, from ${standardStarterPrice}/month with a free 14-day trial.`,
       },
       {
         q: "How is tripOS different from Sembark?",
@@ -367,7 +368,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
     faqs: [
       {
         q: "What is a good helloGTX alternative for small agencies?",
-        a: "tripOS is a modern, AI-first helloGTX alternative built for small and owner-led travel agencies — AI itineraries, branded proposals, GST invoicing, WhatsApp and payments in one platform, from ₹2,499/month with a free trial.",
+        a: `tripOS is a modern, AI-first helloGTX alternative built for small and owner-led travel agencies — AI itineraries, branded proposals, GST invoicing, WhatsApp and payments in one platform, from ${standardStarterPrice}/month with a free trial.`,
       },
       {
         q: "How is tripOS different from helloGTX?",
@@ -423,13 +424,13 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
       },
       {
         h2: "Why tripOS is built for Indian agencies",
-        body: "tripOS treats the things Indian agencies need as first-class, not add-ons: **GST-compliant invoicing**, **INR pricing**, **Indian payment gateways** and **WhatsApp-first** communication — combined with AI itineraries and premium proposals. It's complete [travel agency software for India](/travel-agency-software-india), from ₹2,499/month.",
+        body: `tripOS treats the things Indian agencies need as first-class, not add-ons: **GST-compliant invoicing**, **INR pricing**, **Indian payment gateways** and **WhatsApp-first** communication — combined with AI itineraries and premium proposals. It's complete [travel agency software for India](/travel-agency-software-india), from ${standardStarterPrice}/month.`,
       },
     ],
     faqs: [
       {
         q: "What is the best travel agency software in India?",
-        a: "The best option combines AI itineraries, branded proposals, GST-compliant invoicing, WhatsApp and online payments in one platform priced for Indian margins. tripOS is built specifically for this, from ₹2,499/month with a free 14-day trial.",
+        a: `The best option combines AI itineraries, branded proposals, GST-compliant invoicing, WhatsApp and online payments in one platform priced for Indian margins. tripOS is built specifically for this, from ${standardStarterPrice}/month with a free 14-day trial.`,
       },
       {
         q: "Which software is best for a small travel agency?",
@@ -437,7 +438,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
       },
       {
         q: "Is there free travel agency software?",
-        a: "Spreadsheets and WhatsApp are free but cost you time and lost bookings. tripOS offers a free 14-day trial (no card required) so you can see the time saved before paying, with plans from ₹2,499/month.",
+        a: `Spreadsheets and WhatsApp are free but cost you time and lost bookings. tripOS offers a free 14-day trial (no card required) so you can see the time saved before paying, with plans from ${standardStarterPrice}/month.`,
       },
     ],
     related: [
@@ -487,7 +488,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
     faqs: [
       {
         q: "Is there an Indian alternative to Travefy?",
-        a: "Yes — tripOS is built for India, adding GST-compliant invoicing, INR payments and WhatsApp delivery to AI itineraries and branded proposals, from ₹2,499/month with a free trial.",
+        a: `Yes — tripOS is built for India, adding GST-compliant invoicing, INR payments and WhatsApp delivery to AI itineraries and branded proposals, from ${standardStarterPrice}/month with a free trial.`,
       },
       {
         q: "How is tripOS different from Travefy?",
@@ -505,7 +506,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
     slug: "tourwriter-alternative-india",
     metaTitle: "The Best Tourwriter Alternative for Indian Agencies | tripOS",
     metaDescription:
-      "Tourwriter is enterprise tour-operator software. tripOS is the simpler, AI-first, India-native alternative — AI itineraries, branded proposals, GST invoicing and WhatsApp, from ₹2,499/month. Free trial.",
+      `Tourwriter is enterprise tour-operator software. tripOS is the simpler, AI-first, India-native alternative — AI itineraries, branded proposals, GST invoicing and WhatsApp, from ${standardStarterPrice}/month. Free trial.`,
     keywords: [
       "tourwriter alternative",
       "tourwriter alternative india",
@@ -539,7 +540,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
     faqs: [
       {
         q: "What is a good Tourwriter alternative in India?",
-        a: "tripOS is an AI-first, India-native Tourwriter alternative for small and owner-led agencies — AI itineraries, branded proposals, GST invoicing, WhatsApp and payments in one platform, from ₹2,499/month with a free trial.",
+        a: `tripOS is an AI-first, India-native Tourwriter alternative for small and owner-led agencies — AI itineraries, branded proposals, GST invoicing, WhatsApp and payments in one platform, from ${standardStarterPrice}/month with a free trial.`,
       },
     ],
     related: [
@@ -583,7 +584,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
     faqs: [
       {
         q: "What is a good CRMTravel alternative?",
-        a: "tripOS is a modern, AI-first CRMTravel alternative for Indian travel agencies — combining a travel CRM with AI itineraries, branded proposals, GST invoicing, WhatsApp and payments, from ₹2,499/month with a free trial.",
+        a: `tripOS is a modern, AI-first CRMTravel alternative for Indian travel agencies — combining a travel CRM with AI itineraries, branded proposals, GST invoicing, WhatsApp and payments, from ${standardStarterPrice}/month with a free trial.`,
       },
     ],
     related: [
@@ -632,7 +633,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
     faqs: [
       {
         q: "Can I use Zoho CRM for a travel agency?",
-        a: "You can, but Zoho is a general CRM with no AI itineraries, travel proposals, GST tax invoicing or vouchers — so you'll bolt on several other tools. tripOS is travel-native and includes all of these, from ₹2,499/month.",
+        a: `You can, but Zoho is a general CRM with no AI itineraries, travel proposals, GST tax invoicing or vouchers — so you'll bolt on several other tools. tripOS is travel-native and includes all of these, from ${standardStarterPrice}/month.`,
       },
       {
         q: "Is there a travel-specific alternative to HubSpot?",
@@ -679,13 +680,13 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
       },
       {
         h2: "Who should choose which",
-        body: "**Choose tripOS** if you want a modern, AI-first, all-in-one tool with transparent pricing from ₹2,499/month. **Tutterfly may suit you** if your needs centre on its specific operator workflows.",
+        body: `**Choose tripOS** if you want a modern, AI-first, all-in-one tool with transparent pricing from ${standardStarterPrice}/month. **Tutterfly may suit you** if your needs centre on its specific operator workflows.`,
       },
     ],
     faqs: [
       {
         q: "What is a good Tutterfly alternative?",
-        a: "tripOS is an AI-first, all-in-one Tutterfly alternative for Indian travel agencies — AI itineraries, branded proposals, GST invoicing, WhatsApp and payments in one platform, from ₹2,499/month with a free trial.",
+        a: `tripOS is an AI-first, all-in-one Tutterfly alternative for Indian travel agencies — AI itineraries, branded proposals, GST invoicing, WhatsApp and payments in one platform, from ${standardStarterPrice}/month with a free trial.`,
       },
     ],
     related: [
@@ -718,7 +719,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
           "**AI itineraries** from a brief, not manual trip-building.",
           "**Premium, white-labelled proposals** sent on WhatsApp.",
           "**Self-serve setup + free trial** — live the same day, no sales cycle.",
-          "**Transparent pricing** from ₹2,499/month.",
+          `**Transparent pricing** from ${standardStarterPrice}/month.`,
         ],
       },
       {
@@ -733,7 +734,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
     faqs: [
       {
         q: "Is tripOS better than Sembark?",
-        a: "For small and owner-led Indian agencies, tripOS is typically the better fit — it's AI-first, proposal-led, self-serve and priced from ₹2,499/month. Sembark can suit larger operators with heavier back-office needs. Try tripOS free for 14 days to compare on a real enquiry.",
+        a: `For small and owner-led Indian agencies, tripOS is typically the better fit — it's AI-first, proposal-led, self-serve and priced from ${standardStarterPrice}/month. Sembark can suit larger operators with heavier back-office needs. Try tripOS free for 14 days to compare on a real enquiry.`,
       },
     ],
     related: [
@@ -765,7 +766,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
           "**AI itineraries** and **premium proposals** out of the box.",
           "**Modern, self-serve** setup with a free trial — no implementation project.",
           "**GST invoicing, WhatsApp and INR payments** built in.",
-          "**Transparent pricing** from ₹2,499/month.",
+          `**Transparent pricing** from ${standardStarterPrice}/month.`,
         ],
       },
       {
@@ -861,13 +862,13 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
       },
       {
         h2: "Switch in an afternoon",
-        body: "No setup project — add your logo, generate your first AI itinerary and send a branded proposal the same day. From ₹2,499/month with a free 14-day trial.",
+        body: `No setup project — add your logo, generate your first AI itinerary and send a branded proposal the same day. From ${standardStarterPrice}/month with a free 14-day trial.`,
       },
     ],
     faqs: [
       {
         q: "What is the best travel agency software for a Jaipur agency?",
-        a: "Jaipur agencies selling Rajasthan tours, heritage stays, destination weddings and outbound packages need AI itineraries, premium branded proposals, GST invoicing and WhatsApp in one tool. tripOS is built for exactly this, from ₹2,499/month with a free trial.",
+        a: `Jaipur agencies selling Rajasthan tours, heritage stays, destination weddings and outbound packages need AI itineraries, premium branded proposals, GST invoicing and WhatsApp in one tool. tripOS is built for exactly this, from ${standardStarterPrice}/month with a free trial.`,
       },
       {
         q: "Does tripOS handle GST invoicing for Rajasthan agencies?",
@@ -912,13 +913,13 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
       },
       {
         h2: "Start the same day",
-        body: "Self-serve setup, free 14-day trial, no card. From ₹2,499/month.",
+        body: `Self-serve setup, free 14-day trial, no card. From ${standardStarterPrice}/month.`,
       },
     ],
     faqs: [
       {
         q: "Which travel software is best for a Jodhpur travel agency?",
-        a: "For Jodhpur agencies selling Rajasthan circuits and outbound packages, tripOS combines AI itineraries, branded proposals, GST invoicing, WhatsApp and payments in one platform, from ₹2,499/month with a free trial.",
+        a: `For Jodhpur agencies selling Rajasthan circuits and outbound packages, tripOS combines AI itineraries, branded proposals, GST invoicing, WhatsApp and payments in one platform, from ${standardStarterPrice}/month with a free trial.`,
       },
     ],
     related: [
@@ -960,13 +961,13 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
       },
       {
         h2: "Start free",
-        body: "Self-serve setup and a free 14-day trial, from ₹2,499/month — no card required.",
+        body: `Self-serve setup and a free 14-day trial, from ${standardStarterPrice}/month — no card required.`,
       },
     ],
     faqs: [
       {
         q: "What is the best travel agency software in Indore?",
-        a: "Indore agencies selling outbound, group and pilgrimage travel need AI itineraries, branded proposals, GST invoicing and WhatsApp in one place. tripOS is built for this, from ₹2,499/month with a free trial.",
+        a: `Indore agencies selling outbound, group and pilgrimage travel need AI itineraries, branded proposals, GST invoicing and WhatsApp in one place. tripOS is built for this, from ${standardStarterPrice}/month with a free trial.`,
       },
     ],
     related: [
@@ -1008,13 +1009,13 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
       },
       {
         h2: "Start the same day",
-        body: "Free 14-day trial, self-serve setup, from ₹2,499/month — no card.",
+        body: `Free 14-day trial, self-serve setup, from ${standardStarterPrice}/month — no card.`,
       },
     ],
     faqs: [
       {
         q: "Which travel software is best for a Surat agency?",
-        a: "For Surat agencies selling outbound and group travel at volume, tripOS combines AI itineraries, branded proposals, GST invoicing, WhatsApp and agent reporting in one platform, from ₹2,499/month with a free trial.",
+        a: `For Surat agencies selling outbound and group travel at volume, tripOS combines AI itineraries, branded proposals, GST invoicing, WhatsApp and agent reporting in one platform, from ${standardStarterPrice}/month with a free trial.`,
       },
     ],
     related: [
@@ -1056,13 +1057,13 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
       },
       {
         h2: "Start the same day",
-        body: "Self-serve setup and a free 14-day trial, from ₹2,499/month — no card required.",
+        body: `Self-serve setup and a free 14-day trial, from ${standardStarterPrice}/month — no card required.`,
       },
     ],
     faqs: [
       {
         q: "What is the best travel agency software in Ahmedabad?",
-        a: "Ahmedabad agencies selling outbound, group and pilgrimage travel need AI itineraries, branded proposals, GST invoicing and WhatsApp in one platform. tripOS is built for this, from ₹2,499/month with a free trial.",
+        a: `Ahmedabad agencies selling outbound, group and pilgrimage travel need AI itineraries, branded proposals, GST invoicing and WhatsApp in one platform. tripOS is built for this, from ${standardStarterPrice}/month with a free trial.`,
       },
     ],
     related: [
@@ -1104,13 +1105,13 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
       },
       {
         h2: "Start free",
-        body: "Self-serve setup, free 14-day trial, from ₹2,499/month — no card.",
+        body: `Self-serve setup, free 14-day trial, from ${standardStarterPrice}/month — no card.`,
       },
     ],
     faqs: [
       {
         q: "Which travel software is best for a Pune travel agency?",
-        a: "For Pune agencies selling outbound, honeymoon, getaway and corporate travel, tripOS combines AI itineraries, branded proposals, GST invoicing, WhatsApp and payments in one platform, from ₹2,499/month with a free trial.",
+        a: `For Pune agencies selling outbound, honeymoon, getaway and corporate travel, tripOS combines AI itineraries, branded proposals, GST invoicing, WhatsApp and payments in one platform, from ${standardStarterPrice}/month with a free trial.`,
       },
     ],
     related: [
@@ -1152,13 +1153,13 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
       },
       {
         h2: "Switch in an afternoon",
-        body: "No setup project — generate your first itinerary and send a branded proposal the same day. From ₹2,499/month with a free 14-day trial.",
+        body: `No setup project — generate your first itinerary and send a branded proposal the same day. From ${standardStarterPrice}/month with a free 14-day trial.`,
       },
     ],
     faqs: [
       {
         q: "What is the best travel agency software for a Kerala agency?",
-        a: "Kochi and Kerala agencies handling backwaters and houseboat tours, inbound tourists and outbound holidays need AI itineraries, branded proposals, GST invoicing and WhatsApp in one tool. tripOS is built for this, from ₹2,499/month with a free trial.",
+        a: `Kochi and Kerala agencies handling backwaters and houseboat tours, inbound tourists and outbound holidays need AI itineraries, branded proposals, GST invoicing and WhatsApp in one tool. tripOS is built for this, from ${standardStarterPrice}/month with a free trial.`,
       },
     ],
     related: [
@@ -1200,13 +1201,13 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
       },
       {
         h2: "Start free",
-        body: "Self-serve setup and a free 14-day trial, from ₹2,499/month — no card required.",
+        body: `Self-serve setup and a free 14-day trial, from ${standardStarterPrice}/month — no card required.`,
       },
     ],
     faqs: [
       {
         q: "Which travel software is best for a Coimbatore agency?",
-        a: "For Coimbatore agencies selling hill-station, pilgrimage and outbound travel, tripOS combines AI itineraries, branded proposals, GST invoicing, WhatsApp and payments in one platform, from ₹2,499/month with a free trial.",
+        a: `For Coimbatore agencies selling hill-station, pilgrimage and outbound travel, tripOS combines AI itineraries, branded proposals, GST invoicing, WhatsApp and payments in one platform, from ${standardStarterPrice}/month with a free trial.`,
       },
     ],
     related: [
@@ -1248,13 +1249,13 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
       },
       {
         h2: "Start the same day",
-        body: "Self-serve setup, free 14-day trial, from ₹2,499/month — no card.",
+        body: `Self-serve setup, free 14-day trial, from ${standardStarterPrice}/month — no card.`,
       },
     ],
     faqs: [
       {
         q: "Which travel software is best for a Chandigarh agency?",
-        a: "For Chandigarh and tri-city agencies selling outbound, Himachal/Kashmir and NRI travel, tripOS combines AI itineraries, branded proposals, GST invoicing, WhatsApp and payments in one platform, from ₹2,499/month with a free trial.",
+        a: `For Chandigarh and tri-city agencies selling outbound, Himachal/Kashmir and NRI travel, tripOS combines AI itineraries, branded proposals, GST invoicing, WhatsApp and payments in one platform, from ${standardStarterPrice}/month with a free trial.`,
       },
     ],
     related: [

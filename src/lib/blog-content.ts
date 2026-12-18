@@ -1,3 +1,4 @@
+import { standardStarterPrice } from "@/lib/plans";
 // Public blog / guides content. Pure data (no server imports) so the blog
 // pages stay simple and adding a post is a one-object edit — mirrors the
 // pattern in help-content.ts. Body is a list of typed blocks rendered by
@@ -276,7 +277,7 @@ export const BLOG_POSTS: BlogPost[] = [
       { type: "h2", text: "Where tripOS fits" },
       {
         type: "p",
-        text: "tripOS is an all-in-one platform built for travel agencies in India. It combines AI itineraries, white-labelled proposals, quotes and bookings, GST-compliant invoicing, WhatsApp messaging and automations, and online payments — in one workflow, starting at ₹2,499/month with a free 14-day trial (no card required).",
+        text: `tripOS is an all-in-one platform built for travel agencies in India. It combines AI itineraries, white-labelled proposals, quotes and bookings, GST-compliant invoicing, WhatsApp messaging and automations, and online payments — in one workflow, starting at ${standardStarterPrice}/month with a free 14-day trial (no card required).`,
       },
       {
         type: "callout",
@@ -370,7 +371,7 @@ export const BLOG_POSTS: BlogPost[] = [
       },
       {
         type: "p",
-        text: "tripOS brings AI itineraries, branded proposals, GST invoicing, WhatsApp and online payments into one platform built for Indian agencies — from ₹2,499/month with a free 14-day trial. You can be sending proposals the same day you start.",
+        text: `tripOS brings AI itineraries, branded proposals, GST invoicing, WhatsApp and online payments into one platform built for Indian agencies — from ${standardStarterPrice}/month with a free 14-day trial. You can be sending proposals the same day you start.`,
       },
       {
         type: "cta",
@@ -697,7 +698,7 @@ export const BLOG_POSTS: BlogPost[] = [
       { type: "h2", text: "Where tripOS fits" },
       {
         type: "p",
-        text: "tripOS is a [travel agency CRM](/travel-agency-crm) built for India — it captures leads, builds AI itineraries and branded proposals, collects payments and issues GST invoices, with WhatsApp throughout. It's complete [travel agency software](/travel-agency-software-india), from ₹2,499/month with a free 14-day trial.",
+        text: `tripOS is a [travel agency CRM](/travel-agency-crm) built for India — it captures leads, builds AI itineraries and branded proposals, collects payments and issues GST invoices, with WhatsApp throughout. It's complete [travel agency software](/travel-agency-software-india), from ${standardStarterPrice}/month with a free 14-day trial.`,
       },
       {
         type: "cta",

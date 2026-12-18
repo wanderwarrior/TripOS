@@ -1,3 +1,4 @@
+import { standardStarterPrice, standardProPrice } from "@/lib/plans";
 // Public marketing FAQ — one source of truth, consumed by both the rendered
 // accordion (components/marketing/faq.tsx) and the FAQPage JSON-LD on the home
 // page (so the answers search engines/AI agents read always match the page).
@@ -31,7 +32,7 @@ export const MARKETING_FAQS: FaqItem[] = [
   },
   {
     q: "How much does tripOS cost?",
-    a: "tripOS starts at ₹2,499/month for Starter and ₹4,999/month for Pro, billed per agency (not per seat). Every plan begins with a 14-day free trial, no credit card required, and you can cancel anytime.",
+    a: `tripOS starts at ${standardStarterPrice}/month for Starter and ${standardProPrice}/month for Pro, billed per agency (not per seat). Every plan begins with a 14-day free trial, no credit card required, and you can cancel anytime.`,
   },
   {
     q: "How is tripOS different from Sembark or helloGTX?",
