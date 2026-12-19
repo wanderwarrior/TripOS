@@ -64,7 +64,7 @@ export async function NextBestActions() {
       key: "followups",
       icon: BellRing,
       count: dueFollowUps,
-      label: `${dueFollowUps} contact reminder${dueFollowUps === 1 ? "" : "s"} due — reach out before they go cold`,
+      label: `Call or message ${dueFollowUps} contact${dueFollowUps === 1 ? "" : "s"} with a reminder due`,
       href: "/contacts?due=1",
       tone: "gold",
     },
@@ -72,7 +72,7 @@ export async function NextBestActions() {
       key: "newleads",
       icon: UserPlus,
       count: newLeads,
-      label: `${newLeads} new lead${newLeads === 1 ? "" : "s"} to contact for the first time`,
+      label: `Reply to ${newLeads} new lead${newLeads === 1 ? "" : "s"}`,
       href: "/contacts",
       tone: "gold",
     },
@@ -80,7 +80,7 @@ export async function NextBestActions() {
       key: "vendors",
       icon: Clock,
       count: awaitingVendors,
-      label: `${awaitingVendors} vendor${awaitingVendors === 1 ? "" : "s"} awaiting confirmation`,
+      label: `Chase ${awaitingVendors} supplier${awaitingVendors === 1 ? "" : "s"} for confirmation`,
       href: "/operations",
       tone: "default",
     },
@@ -88,7 +88,7 @@ export async function NextBestActions() {
       key: "quoted",
       icon: ListChecks,
       count: quotedNoBook,
-      label: `${quotedNoBook} quoted trip${quotedNoBook === 1 ? "" : "s"} not yet booked — nudge the customer`,
+      label: `Nudge ${quotedNoBook} client${quotedNoBook === 1 ? "" : "s"} with a quote but no booking`,
       href: "/trips?status=QUOTED",
       tone: "default",
     },
@@ -96,7 +96,7 @@ export async function NextBestActions() {
       key: "tasks",
       icon: Wallet,
       count: overdueTasks,
-      label: `${overdueTasks} overdue operations task${overdueTasks === 1 ? "" : "s"}`,
+      label: `Finish ${overdueTasks} overdue operations task${overdueTasks === 1 ? "" : "s"}`,
       href: "/operations",
       tone: "danger",
     },
@@ -105,17 +105,13 @@ export async function NextBestActions() {
   const live = actions.filter((a) => a.count > 0).slice(0, 5);
 
   return (
-    <section className="mb-8 rounded-lg border border-line bg-paper p-5 md:p-6 shadow-soft">
-      <div className="flex items-center gap-2">
-        <ListChecks className="h-4 w-4 text-gold-deep" />
-        <p className="tc-eyebrow gold">Your next best actions</p>
-      </div>
+    <section className="tc-card px-5 pb-2 pt-4">
+      <h2 className="text-[15px] font-semibold text-ink">Suggested next steps</h2>
 
       {live.length === 0 ? (
-        <div className="mt-3 flex items-center gap-2.5 text-sm text-muted">
-          <CheckCircle2 className="h-4 w-4 text-ok" />
-          You're all caught up — no follow-ups, confirmations or overdue tasks
-          right now. Nice.
+        <div className="mt-2 mb-3 flex items-center gap-2.5 text-sm text-muted">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-ok" />
+          Nothing waiting on you right now.
         </div>
       ) : (
         <ul className="mt-3 divide-y divide-line/70">
@@ -129,7 +125,7 @@ export async function NextBestActions() {
                 >
                   <span
                     className={
-                      "flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border " +
+                      "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border " +
                       (a.tone === "danger"
                         ? "border-bad/30 bg-bad-soft text-bad"
                         : a.tone === "gold"
@@ -139,7 +135,7 @@ export async function NextBestActions() {
                   >
                     <Icon className="h-3.5 w-3.5" />
                   </span>
-                  <span className="flex-1 text-sm text-ink-2 group-hover:text-ink">
+                  <span className="flex-1 text-[13.5px] leading-snug text-ink-2 group-hover:text-ink">
                     {a.label}
                   </span>
                   <ArrowRight className="h-4 w-4 shrink-0 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-gold-deep" />

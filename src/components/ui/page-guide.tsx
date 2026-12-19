@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, Compass, X } from "lucide-react";
+import { ArrowRight, Lightbulb, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const STORAGE_PREFIX = "tripos:guide:";
+const DEFAULT_EYEBROW = "What to do here";
 
 /**
  * A one-time orientation banner for a page: explains the page's place in the
@@ -15,7 +16,7 @@ const STORAGE_PREFIX = "tripos:guide:";
  */
 export function PageGuide({
   id,
-  eyebrow = "What to do here",
+  eyebrow = DEFAULT_EYEBROW,
   body,
   cta,
   className,
@@ -52,31 +53,35 @@ export function PageGuide({
   return (
     <aside
       className={cn(
-        "relative mb-7 flex items-start gap-4 rounded-lg border border-[var(--gold-line)] bg-gold-soft/50 p-4 pr-10 shadow-soft",
+        "relative mb-6 flex items-start gap-3 rounded-[14px] border border-line bg-paper/80 py-3 pl-3 pr-10 text-sm shadow-soft sm:items-center",
         className
       )}
     >
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-[var(--gold-line)] bg-paper text-gold-deep">
-        <Compass className="h-4 w-4" />
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gold-soft text-gold-deep">
+        <Lightbulb className="h-3.5 w-3.5" />
       </span>
-      <div className="min-w-0 flex-1">
-        <p className="tc-eyebrow gold">{eyebrow}</p>
-        <p className="mt-1 text-sm text-ink/80 leading-relaxed">{body}</p>
+      <div className="min-w-0 flex-1 leading-relaxed text-ink-2 sm:flex sm:items-center sm:gap-3">
+        <p className="min-w-0 sm:flex-1">
+          {eyebrow !== DEFAULT_EYEBROW ? (
+            <span className="font-medium text-ink">{eyebrow}. </span>
+          ) : null}
+          {body}
+        </p>
         {cta ? (
           <Link
             href={cta.href}
-            className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.16em] text-gold-deep hover:text-ink"
+            className="mt-1 inline-flex shrink-0 items-center gap-1 font-medium text-gold-deep hover:text-ink sm:mt-0"
           >
             {cta.label}
-            <ArrowRight className="h-3 w-3" />
+            <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         ) : null}
       </div>
       <button
         type="button"
         onClick={dismiss}
-        aria-label="Dismiss guide"
-        className="absolute top-2.5 right-2.5 inline-flex h-6 w-6 items-center justify-center rounded-[8px] text-muted hover:bg-paper hover:text-ink"
+        aria-label="Dismiss tip"
+        className="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-ink/[0.05] hover:text-ink"
       >
         <X className="h-3.5 w-3.5" />
       </button>

@@ -7,6 +7,7 @@ import type { Quote, QuoteItem, TravelSegment } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { readDay, type ItineraryContent } from "@/lib/ai";
 import { pdfImageSrc, toAbsoluteUrl } from "@/lib/asset-url";
+import { destinationPhoto } from "@/lib/destination-photos";
 import {
   buildProposalPricing,
   type LineItemCategory,
@@ -122,7 +123,10 @@ function buildSnapshot(
         return {
           ...i,
           // Absolutize so the server-side PDF renderer can fetch them.
-          coverImageUrl: toAbsoluteUrl(i.coverImageUrl) ?? undefined,
+          // No cover uploaded? Use our photo of the destination (if we have one).
+          coverImageUrl:
+            toAbsoluteUrl(i.coverImageUrl?.trim() || destinationPhoto(quote.trip.destination)) ??
+            undefined,
           days: i.days.map((d) => {
             const day = readDay(d);
             return { ...day, imageUrl: toAbsoluteUrl(day.imageUrl) ?? undefined };

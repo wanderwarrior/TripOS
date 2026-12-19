@@ -41,8 +41,10 @@ export function CookieConsent() {
   }
 
   return (
-    <div ref={ref} className="fixed inset-x-0 bottom-0 z-[60] px-3 pb-3 sm:px-4 sm:pb-4 print:hidden">
-      <div className="mx-auto flex max-w-3xl flex-col items-start gap-3 rounded-xl border border-line bg-paper p-3 shadow-pop sm:flex-row sm:p-4 sm:items-center sm:gap-4">
+    // The full-width wrapper only positions the card; it must not swallow
+    // clicks meant for buttons underneath it (e.g. sticky Save bars).
+    <div ref={ref} className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] px-3 pb-3 sm:px-4 sm:pb-4 print:hidden">
+      <div className="pointer-events-auto mx-auto flex max-w-3xl flex-col items-start gap-3 rounded-xl border border-line bg-paper p-3 shadow-pop sm:flex-row sm:p-4 sm:items-center sm:gap-4">
         <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold-soft sm:flex border border-[var(--gold-line)] text-gold-deep">
           <Cookie className="h-4.5 w-4.5" />
         </span>

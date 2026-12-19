@@ -21,6 +21,7 @@ import type { ProposalPricing } from "@/types";
 import { addDays, formatINR } from "@/lib/utils";
 import { TemplateDocument } from "@/components/proposals/template-document";
 import { isLegacyTemplate, type TemplateId } from "@/lib/templates";
+import { destinationPhoto } from "@/lib/destination-photos";
 import {
   formatJourneyDuration,
   formatSegmentDate,
@@ -253,7 +254,8 @@ export function PreviewRenderer({
       <Cover
         trip={trip}
         startDate={startDate}
-        coverImageUrl={normalized?.coverImageUrl ?? null}
+        // No cover uploaded? Use our photo of the destination (if we have one).
+        coverImageUrl={normalized?.coverImageUrl?.trim() || destinationPhoto(trip.destination)}
         agency={agency ?? null}
         agencyName={agencyName}
         // Minimal has a light cover, so it takes the logo made for light backgrounds.
