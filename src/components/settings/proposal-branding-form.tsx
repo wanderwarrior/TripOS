@@ -280,7 +280,7 @@ export function ProposalBrandingForm({
                 className={`group rounded-[10px] border p-2.5 text-left transition-all ${
                   active
                     ? "border-[var(--gold-line)] ring-2 ring-[rgba(200,169,106,0.22)] shadow-soft"
-                    : "border-line hover:border-[var(--gold-line)]/60"
+                    : "border-line hover:border-[var(--gold-line)]"
                 } disabled:opacity-60`}
               >
                 <div
@@ -349,7 +349,7 @@ export function ProposalBrandingForm({
                   className={`flex items-start justify-between gap-3 rounded-[10px] border px-3.5 py-2.5 text-left transition-colors ${
                     active
                       ? "border-[var(--gold-line)] bg-paper-2"
-                      : "border-line bg-paper hover:border-[var(--gold-line)]/60"
+                      : "border-line bg-paper hover:border-[var(--gold-line)]"
                   } disabled:opacity-60`}
                 >
                   <span>
@@ -518,7 +518,7 @@ function ToggleRow({
   return (
     <label
       className={`flex items-start gap-2.5 rounded-[10px] border border-line bg-paper px-3.5 py-2.5 cursor-pointer ${
-        disabled ? "opacity-60 cursor-not-allowed" : "hover:border-[var(--gold-line)]/60"
+        disabled ? "opacity-60 cursor-not-allowed" : "hover:border-[var(--gold-line)]"
       }`}
     >
       <input

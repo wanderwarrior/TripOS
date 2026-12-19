@@ -45,7 +45,7 @@ export function Countdown({
   }
   if (!parts) {
     return (
-      <p className={`text-sm text-[var(--on-dark)]/70 ${className}`}>
+      <p className={`text-sm text-on-dark/70 ${className}`}>
         Founding pricing has closed.
       </p>
     );
@@ -68,7 +68,7 @@ export function Countdown({
           <span className="font-mono text-2xl font-semibold tabular-nums text-[#e3c98f]">
             {String(n).padStart(2, "0")}
           </span>
-          <span className="mt-0.5 text-[10px] uppercase tracking-[0.18em] text-[var(--on-dark)]/55">
+          <span className="mt-0.5 text-[10px] uppercase tracking-[0.18em] text-on-dark/55">
             {label}
           </span>
         </div>

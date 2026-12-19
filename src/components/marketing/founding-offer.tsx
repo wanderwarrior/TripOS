@@ -30,7 +30,7 @@ export function FoundingOffer({ status }: { status: FoundingStatus }) {
             ? "Be one of the first 100 — lock founding pricing forever"
             : "Founding pricing is closing"}
         </h2>
-        <p className="mx-auto mt-3 max-w-xl text-sm text-[var(--on-dark)]/75">
+        <p className="mx-auto mt-3 max-w-xl text-sm text-on-dark/75">
           The first {cap} agencies lock in {FOUNDING_DISCOUNT_PCT}% off{" "}
           <span className="text-[var(--on-dark)]">for the life of their
           account</span> — plus white-glove onboarding where we set up your
@@ -41,7 +41,7 @@ export function FoundingOffer({ status }: { status: FoundingStatus }) {
           <>
             {/* Real spots meter */}
             <div className="mx-auto mt-7 max-w-md">
-              <div className="flex items-baseline justify-between text-xs text-[var(--on-dark)]/70">
+              <div className="flex items-baseline justify-between text-xs text-on-dark/70">
                 <span>
                   <span className="font-mono text-base font-semibold tabular-nums text-[#e3c98f]">
                     {spotsLeft}
@@ -59,7 +59,7 @@ export function FoundingOffer({ status }: { status: FoundingStatus }) {
             </div>
 
             {/* Real deadline countdown */}
-            <p className="mt-7 text-[11px] uppercase tracking-[0.2em] text-[var(--on-dark)]/55">
+            <p className="mt-7 text-[11px] uppercase tracking-[0.2em] text-on-dark/55">
               Founding pricing ends
             </p>
             <Countdown deadline={deadline} className="mt-3" />
@@ -73,7 +73,7 @@ export function FoundingOffer({ status }: { status: FoundingStatus }) {
           {isOpen ? "Claim your founding spot" : "Start your free trial"}
           <ArrowRight className="h-4 w-4" />
         </Link>
-        <p className="mt-3 text-xs text-[var(--on-dark)]/55">
+        <p className="mt-3 text-xs text-on-dark/55">
           {TRIAL_DAYS}-day free trial · no card required · cancel anytime
         </p>
       </div>

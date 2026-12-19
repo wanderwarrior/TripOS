@@ -9,11 +9,12 @@ import { cn } from "@/lib/utils";
 
 // Shared button geometry so the demo + trial actions read as a matched pair.
 const BTN_BASE =
-  "rounded-[8px] px-4 py-2 text-sm font-medium transition-colors duration-200";
+  "rounded-full px-4 py-2 text-sm font-medium transition-colors duration-200";
 // Primary is the same gold in both states — clean, brand-forward, consistent.
 const btnPrimary = `${BTN_BASE} bg-[#e3c98f] text-[#1a1205] hover:bg-[#ecd6a4]`;
 
 const NAV_LINKS = [
+  { label: "Designs", href: "/#designs" },
   { label: "Features", href: "/#features" },
   { label: "Pricing", href: "/pricing" },
   { label: "Guides", href: "/blog" },
@@ -68,23 +69,29 @@ export function MarketingNav({ isAuthed }: { isAuthed: boolean }) {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       className={cn(
-        "inset-x-0 top-0 z-30",
+        "inset-x-0 top-0 z-30 px-3 pt-3 md:px-6",
         // Over the hero we overlay (fixed, no reserved space) so the hero shows
         // through. Elsewhere we stay sticky so content flows below normally.
         hasHero ? "fixed" : "sticky"
       )}
     >
-      {/* Solid background on its own layer — fading opacity animates the bg AND
-          the backdrop-blur together, so there's no blur "pop" on transition. */}
-      <div
-        aria-hidden
-        className={cn(
-          "absolute inset-0 border-b border-line bg-canvas/90 backdrop-blur-md transition-opacity duration-300 ease-out",
-          solid ? "opacity-100" : "opacity-0"
-        )}
-      />
-
-      <div className="relative mx-auto flex h-16 max-w-6xl justify-between items-center gap-2 px-3 md:px-8">
+      <div className="relative isolate mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 rounded-2xl px-3 md:px-5">
+        {/* Glass pill: a dark tint over the hero, solid canvas elsewhere. Each
+            layer fades on its own so the blur never pops. */}
+        <div
+          aria-hidden
+          className={cn(
+            "absolute inset-0 -z-10 rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl transition-opacity duration-300",
+            solid ? "opacity-0" : "opacity-100"
+          )}
+        />
+        <div
+          aria-hidden
+          className={cn(
+            "absolute inset-0 -z-10 rounded-2xl border border-line bg-canvas/85 shadow-[0_10px_40px_-20px_rgb(0_0_0/0.35)] backdrop-blur-xl transition-opacity duration-300",
+            solid ? "opacity-100" : "opacity-0"
+          )}
+        />
         {/* Left: logo */}
         <div className="flex justify-start">
           <Link
@@ -164,7 +171,7 @@ export function MarketingNav({ isAuthed }: { isAuthed: boolean }) {
         <nav
           id="marketing-mobile-menu"
           aria-label="Site"
-          className="relative border-b border-line bg-canvas px-3 pb-4 pt-1 shadow-sm md:px-8 lg:hidden"
+          className="relative mx-auto mt-2 max-w-6xl rounded-2xl border border-line bg-canvas px-3 pb-4 pt-1 shadow-lift lg:hidden"
         >
           <ul className="mx-auto flex max-w-6xl flex-col">
             {NAV_LINKS.map((l) => (

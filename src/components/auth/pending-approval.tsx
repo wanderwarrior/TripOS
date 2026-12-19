@@ -128,7 +128,7 @@ export function PendingApproval({
 
       {demoVideoUrl ? (
         <div className="mt-5 overflow-hidden rounded-lg border border-line bg-inkwash">
-          <p className="px-3 pt-2.5 text-left text-[11px] uppercase tracking-[0.18em] text-[var(--on-dark)]/60">
+          <p className="px-3 pt-2.5 text-left text-[11px] uppercase tracking-[0.18em] text-on-dark/60">
             While you wait — see tripOS in action
           </p>
           <video
