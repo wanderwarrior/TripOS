@@ -111,9 +111,9 @@ export async function rejectAgencyAction(agencyId: string) {
 /** Cancel an agency's tripOS subscription (immediate). */
 export async function cancelAgencySubscriptionAction(agencyId: string) {
   await requirePlatformAdmin();
-  await getOrCreateSubscription(agencyId);
+  if ((await getOrCreateSubscription(agencyId)).providerSubId) throw new Error("Manage this subscription through Razorpay first.");
   await prisma.subscription.update({
-    where: { agencyId },
+    where: { agencyId, AND: { providerSubId: null } },
     data: { status: "CANCELLED", cancelAtPeriodEnd: false },
   });
   revalidatePath("/admin");
@@ -135,11 +135,11 @@ export async function setAgencyPlanAction(input: {
 }) {
   const { agencyId, plan } = setPlanSchema.parse(input);
   await requirePlatformAdmin();
-  await getOrCreateSubscription(agencyId);
+  if ((await getOrCreateSubscription(agencyId)).providerSubId) throw new Error("Manage this subscription through Razorpay first.");
 
   if (plan === "TRIAL") {
     await prisma.subscription.update({
-      where: { agencyId },
+      where: { agencyId, AND: { providerSubId: null } },
       data: {
         plan: "TRIAL",
         status: "TRIALING",
@@ -150,7 +150,7 @@ export async function setAgencyPlanAction(input: {
     });
   } else {
     await prisma.subscription.update({
-      where: { agencyId },
+      where: { agencyId, AND: { providerSubId: null } },
       data: {
         plan,
         status: "ACTIVE",
@@ -176,9 +176,10 @@ export async function extendAgencyTrialAction(input: {
   const { agencyId, days } = extendSchema.parse(input);
   await requirePlatformAdmin();
   const sub = await getOrCreateSubscription(agencyId);
+  if (sub.providerSubId) throw new Error("Manage this subscription through Razorpay first.");
   const base = Math.max(Date.now(), sub.trialEndsAt?.getTime() ?? 0);
   await prisma.subscription.update({
-    where: { agencyId },
+    where: { agencyId, AND: { providerSubId: null } },
     data: {
       plan: "TRIAL",
       status: "TRIALING",

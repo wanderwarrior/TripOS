@@ -38,6 +38,7 @@ export default async function PublicQuotePage(
           },
           agency: {
             select: {
+              name: true,
               settings: { select: PROPOSAL_SETTINGS_SELECT },
             },
           },
@@ -52,8 +53,8 @@ export default async function PublicQuotePage(
     | null;
 
   const settings = quote.trip.agency.settings;
-  const proposalAgency = buildProposalAgency(settings);
-  const proposalBranding = buildProposalBranding(settings);
+  const proposalAgency = buildProposalAgency(settings, quote.trip.agency.name);
+  const proposalBranding = buildProposalBranding(settings, quote.trip.proposalStyle);
   const agencyName = proposalAgency.name;
 
   // Customer-safe pricing — selling amounts only, no cost / markup / profit

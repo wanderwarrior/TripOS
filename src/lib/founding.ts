@@ -66,34 +66,6 @@ export function computeFoundingStatus(
   };
 }
 
-/**
- * A display-only "Scale" anchor tier shown on the pricing page above Pro. It is
- * NOT a billable plan (no PlanTier row) — it exists to anchor perceived value
- * (the decoy/contrast effect) and to capture genuine large-agency demand via a
- * sales conversation. The price band shown is a real starting point for custom
- * deals, not a checkout SKU.
- */
-export type AnchorTier = {
-  name: string;
-  tagline: string;
-  /** Display string, not a number — this tier is "from" / custom. */
-  priceLabel: string;
-  highlights: string[];
-};
-
-export const SCALE_ANCHOR: AnchorTier = {
-  name: "Scale",
-  tagline: "For multi-branch agencies & DMCs running at volume.",
-  priceLabel: "Custom",
-  highlights: [
-    "Everything in Pro, plus:",
-    "Unlimited seats across branches",
-    "Dedicated onboarding & data migration",
-    "A named success manager",
-    "Priority roadmap input",
-  ],
-};
-
 /** Convenience: the standard monthly price for a paid plan, for anchoring. */
 export function standardMonthly(tier: "STARTER" | "PRO"): number {
   const def: PlanDef = PLANS[tier];

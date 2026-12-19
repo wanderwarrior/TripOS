@@ -12,7 +12,7 @@ import {
 export const SITE_NAME = "tripOS";
 export const SITE_TAGLINE = "Run your travel agency on one platform";
 export const SITE_DESCRIPTION =
-  "The all-in-one platform for travel agencies — AI itineraries, branded proposals, WhatsApp, GST invoicing, payments and operations. Start a free trial.";
+  "The all-in-one platform for travel agencies — AI itineraries, branded proposals, WhatsApp, GST invoicing, payments and operations. Try it free for 7 days.";
 
 export function siteUrl(): string {
   return (

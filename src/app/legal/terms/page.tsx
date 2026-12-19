@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LegalDoc } from "@/components/marketing/legal-doc";
-import { PLANS, TRIAL_DAYS } from "@/lib/plans";
+import { TRIAL_MANDATE_DAYS } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Terms of Service · tripOS" };
@@ -53,18 +53,33 @@ export default function TermsPage() {
 
       <h2>4. Subscriptions &amp; billing</h2>
       <p>
-        Every new agency starts with a {TRIAL_DAYS}-day free trial. No payment
-        card is needed, and the trial never turns into a paid plan or charges
-        you automatically. When the trial ends, nothing is deleted: your agency
-        keeps working with Starter features and up to {PLANS.STARTER.seats} team
-        members until the agency owner chooses a paid plan.
+        New agencies can build their first itinerary free of charge, without
+        a payment method. To open it in full, share it, export it or create
+        more trips, the agency owner can start a {TRIAL_MANDATE_DAYS}-day free
+        trial by choosing a plan and approving a recurring payment (autopay)
+        through our payment partner, Razorpay. Nothing is charged when the
+        trial starts; your bank or card issuer may place a small verification
+        charge, which is refunded. Each agency can have one free trial.
       </p>
       <p>
-        Paid plans are billed in advance for each billing period. Billing
-        starts only after the agency owner chooses a plan and authorizes
-        payment. Fees are exclusive of applicable taxes (including GST), which
-        will be added where required. Refunds, where applicable, are governed by
-        our <Link href="/legal/refund">Refund Policy</Link>.
+        When the trial ends, the plan you chose starts and its monthly fee is
+        charged through the autopay you approved. We email the agency owner
+        before that first charge, and your bank may also notify you before
+        each debit. If the owner cancels in Billing before the trial ends,
+        nothing is charged and access continues until the trial&apos;s end
+        date. Agencies already on a dated free trial keep their access until
+        its end date, and that trial is never charged unless the owner
+        chooses a plan and approves autopay. Nothing you have entered is
+        deleted when a trial or plan ends.
+      </p>
+      <p>
+        Paid plans are billed monthly in advance and renew each month until
+        cancelled. Billing starts only after the agency owner chooses a plan and
+        authorizes a recurring payment; with a free trial, the first charge is
+        made when the trial ends. Fees are exclusive of applicable taxes
+        (including GST); review the total amount payable before authorizing.
+        Refunds, where applicable, are governed by our{" "}
+        <Link href="/legal/refund">Refund Policy</Link>.
       </p>
 
       <h2>5. Third-party services</h2>
@@ -85,7 +100,8 @@ export default function TermsPage() {
 
       <h2>7. Termination</h2>
       <p>
-        You may cancel a paid plan at any time by writing to us through the{" "}
+        The agency owner can cancel an online subscription at any time from
+        Billing, or any other paid plan by writing to us through the{" "}
         <Link href="/contact">contact form</Link>. Your plan stays active until
         the end of the period you have paid for. We may suspend or terminate
         accounts that violate these Terms. On termination you may

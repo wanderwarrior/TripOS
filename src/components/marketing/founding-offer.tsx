@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { ArrowRight, Flame } from "lucide-react";
-import { TRIAL_DAYS } from "@/lib/plans";
 import { FOUNDING_DISCOUNT_PCT, type FoundingStatus } from "@/lib/founding";
 import { Countdown } from "@/components/marketing/countdown";
 
@@ -74,7 +73,7 @@ export function FoundingOffer({ status }: { status: FoundingStatus }) {
           <ArrowRight className="h-4 w-4" />
         </Link>
         <p className="mt-3 text-xs text-[var(--on-dark)]/55">
-          {TRIAL_DAYS}-day free trial · no card required · cancel anytime
+          7-day free trial · ₹0 today · cancel anytime
         </p>
       </div>
     </div>

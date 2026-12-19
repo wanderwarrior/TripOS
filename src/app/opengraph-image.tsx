@@ -88,7 +88,7 @@ export default function OgImage() {
               border: "1px solid rgba(200,169,106,0.5)",
             }}
           >
-            Start your free trial
+            Start your 7-day free trial
           </div>
         </div>
       </div>

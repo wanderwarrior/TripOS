@@ -1,4 +1,5 @@
 import { WHATSAPP_API_ENABLED } from "@/lib/features";
+import { getOrCreateSubscription, isPreview } from "@/server/services/subscription";
 import { TripBriefForm } from "@/components/trip-brief-form";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -47,6 +48,33 @@ export default async function DashboardPage(
   // Auth-gated: requireAgency redirects to /login when there's no session.
   const { agencyId, user } = await requireAgency();
   const canEdit = user.activeAgencyRole !== "VIEWER";
+
+  const sub = await getOrCreateSubscription(agencyId);
+  if (isPreview(sub) && canEdit && searchParams.tour !== "1") {
+    const saved = await prisma.trip.findFirst({
+      where: { agencyId, deletedAt: null }, orderBy: {createdAt:"desc"},
+      select: {id:true, destination:true, days:true},
+    });
+    if (!saved && !sub.previewUsedAt && user.activeAgencyRole === "OWNER" && !(await cookies()).has(ONBOARDED_COOKIE)) {
+      redirect("/welcome");
+    }
+    return <PageShell><div className="mx-auto max-w-2xl">
+      <p className="tc-eyebrow gold mb-4">{user.activeAgencyName} · Private workspace</p>
+      {saved ? <section className="rounded-2xl bg-ink text-white p-7 md:p-10">
+        <p className="text-sm text-amber-200">Your saved itinerary · {saved.days} days</p>
+        <h1 className="font-display text-4xl my-4 break-words">{saved.destination}</h1>
+        <p>Day 1 is ready to read. Start your 7-day free trial to open every day, edit it and send it. ₹0 today.</p>
+        <Link className="inline-block rounded-lg mt-6 bg-amber-100 px-5 py-3 text-ink" href={`/trips/${saved.id}`}>Open my itinerary →</Link>
+      </section> : sub.previewUsedAt ? <div className="rounded-xl border p-6">
+        <p>{sub.previewReadyAt ? "Your free itinerary has been used." : "Your itinerary is being prepared. Refresh to check its progress."}</p>
+        <Link className="underline" href={sub.previewReadyAt ? "/settings/billing" : "/dashboard"}>{sub.previewReadyAt ? "Start free trial" : "Check again"}</Link>
+      </div> : <><TripBriefForm preview/><p className="mt-5 text-center text-sm">Prefer a guided form? <Link className="underline" href="/trips/new">Use the trip wizard</Link></p></>}
+      <div className="mt-6 flex flex-wrap justify-center gap-5 text-sm underline">
+        <Link href="/help#practice">Practise without using my free itinerary</Link>
+        <Link href="/dashboard?tour=1">Tour the full dashboard</Link>
+      </div>
+    </div></PageShell>;
+  }
 
   // Personal lens: "You" (default) shows only what this user owns; "Agency"
   // widens to everything. Multi-tenant teams want the personal view by
@@ -178,19 +206,6 @@ export default async function DashboardPage(
 
   // Brand-new agency → a focused, single-action welcome instead of empty stats.
   const isFirstRun = tripsTotalAgency === 0 && contactsTotalAgency === 0;
-  if (isFirstRun && canEdit && searchParams.tour !== "1") {
-    return <PageShell>
-      <div className="mx-auto max-w-2xl">
-        <p className="tc-eyebrow gold mb-4">{user.activeAgencyName} · First steps</p>
-        <TripBriefForm preview/>
-        <div className="mt-5 flex flex-wrap gap-4 text-sm underline justify-center">
-          <Link href="/trips/new">Use the guided form</Link>
-          <Link href="/help#practice">Practise on a sample</Link>
-          <Link href="/dashboard?tour=1">Tour the dashboard</Link>
-        </div>
-      </div>
-    </PageShell>;
-  }
   if (isFirstRun) {
     return (
       <PageShell>

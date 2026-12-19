@@ -6,12 +6,15 @@ import { Rocket } from "lucide-react";
 import { NAV_GROUPS, isNavActive } from "@/lib/nav";
 import { Logo } from "@/components/brand";
 import { cn } from "@/lib/utils";
+import { TRIAL_MANDATE_DAYS } from "@/lib/plans";
 
 export type SidebarPlan = {
   tier: "TRIAL" | "STARTER" | "PRO";
   trialActive: boolean;
   trialDaysLeft: number | null;
   needsUpgrade: boolean;
+  /** Trial backed by an approved autopay mandate. */
+  mandate?: boolean;
 };
 
 const TRIAL_TOTAL_DAYS = 14;
@@ -147,7 +150,7 @@ export function AppSidebar({
 function PlanChip({ plan }: { plan: SidebarPlan }) {
   const pct = Math.min(
     100,
-    Math.max(6, Math.round(((plan.trialDaysLeft ?? 0) / TRIAL_TOTAL_DAYS) * 100))
+    Math.max(6, Math.round(((plan.trialDaysLeft ?? 0) / (plan.mandate ? TRIAL_MANDATE_DAYS : TRIAL_TOTAL_DAYS)) * 100))
   );
   const paidLabel = plan.tier === "PRO" ? "Pro" : "Starter";
 
@@ -156,9 +159,9 @@ function PlanChip({ plan }: { plan: SidebarPlan }) {
       <div className="rounded-[10px] border border-white/10 bg-white/[0.04] p-3">
         {plan.needsUpgrade ? (
           <>
-            <p className="text-[11.5px] font-medium text-white">Trial ended</p>
+            <p className="text-[11.5px] font-medium text-white">{plan.tier === "TRIAL" && plan.trialDaysLeft === null ? "Free trial" : "Plan inactive"}</p>
             <p className="mt-0.5 text-[10.5px] leading-snug text-[var(--on-dark-mut)]">
-              Upgrade to keep full access.
+              {plan.tier === "TRIAL" && plan.trialDaysLeft === null ? `${TRIAL_MANDATE_DAYS} days free, ₹0 today.` : "Unlock sharing and PDFs."}
             </p>
           </>
         ) : plan.trialActive ? (
@@ -193,7 +196,7 @@ function PlanChip({ plan }: { plan: SidebarPlan }) {
             className="mt-2.5 flex items-center justify-center gap-1.5 rounded-[8px] bg-gold px-3 py-1.5 text-[11px] font-semibold text-inkwash transition-[filter] hover:brightness-105"
           >
             <Rocket className="h-3 w-3" />
-            Upgrade
+            {plan.mandate ? "Manage plan" : plan.needsUpgrade && plan.tier === "TRIAL" && plan.trialDaysLeft === null ? "Start free trial" : "Upgrade"}
           </Link>
         ) : (
           <Link

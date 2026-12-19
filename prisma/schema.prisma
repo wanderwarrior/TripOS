@@ -481,6 +481,19 @@ model Subscription {
   cancelAtPeriodEnd Boolean  @default(false)
 
   // Razorpay Subscriptions linkage (null until the agency pays).
+  previewUsedAt      DateTime?
+  previewSignupAt    DateTime?
+  previewReadyAt     DateTime?
+  upgradeOpenedAt    DateTime?
+  checkoutStartedAt  DateTime?
+  firstPaidAt        DateTime?
+  renewalStoppedAt   DateTime?
+  generationMonth    String?
+  generationCount    Int @default(0)
+  // Autopay trial: tier the mandate converts to, and the one-off emails.
+  pendingPlan        PlanTier?
+  trialReminderAt    DateTime?
+  billingNoticeAt    DateTime?
   providerSubId      String? @unique
   providerCustomerId String?
 
@@ -596,6 +609,7 @@ model Traveler {
 }
 
 model Trip {
+  proposalStyle String?
   id       String  @id @default(cuid())
   agencyId String
   agency   Agency  @relation(fields: [agencyId], references: [id], onDelete: Cascade)

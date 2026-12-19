@@ -374,7 +374,7 @@ export type SampleItinerary = {
   days: { title: string; summary: string }[];
 };
 
-const SAMPLE_DAYS = 3;
+const SAMPLE_DAYS = 1;
 
 /** Best-effort destination guess from free text (mock fallback only). */
 function guessDestination(text: string): string {

@@ -36,7 +36,7 @@ export async function requireUser(): Promise<SessionUser> {
   const u = await getSessionUser();
   if (!u) redirect("/login");
   // Open signup: anyone can use the app immediately. Usage limits come from the
-  // subscription/trial system (14-day trial → upgrade), not a manual gate.
+  // subscription/trial system (one preview → upgrade), not a manual gate.
   return u;
 }
 

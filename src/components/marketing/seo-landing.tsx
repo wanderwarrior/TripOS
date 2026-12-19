@@ -79,7 +79,7 @@ function Render({ l }: { l: SeoLandingContent }) {
           <Link href="/#practice" className="inline-flex items-center gap-2 rounded-[8px] border border-line px-6 py-3 text-sm font-medium text-ink hover:bg-paper-2 transition-colors">Try the interactive guide</Link>
         </div>
         <p className="mt-3 text-xs text-muted">
-          14-day free trial · no card required
+          7-day free trial · ₹0 today · cancel anytime
         </p>
       </section>
 

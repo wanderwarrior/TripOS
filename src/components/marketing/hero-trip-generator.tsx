@@ -81,7 +81,7 @@ export function HeroTripGenerator() {
             ) : (
               <>
                 <Sparkles className="h-4 w-4" />
-                Try a sample
+                See day one
               </>
             )}
           </button>
@@ -115,7 +115,7 @@ export function HeroTripGenerator() {
       {result ? (
         <div className="mt-6 rounded-2xl border border-white/15 bg-[rgba(8,14,20,0.6)] p-5 backdrop-blur-md">
           <p className="text-[11px] uppercase tracking-[0.2em] text-[#e3c98f]">
-            Sample itinerary
+            Sample · Day one
           </p>
           <h3 className="mt-1 font-display text-2xl text-white">
             {result.destination}
@@ -133,7 +133,7 @@ export function HeroTripGenerator() {
               </div>
             ))}
             <p className="flex items-center gap-2 text-sm text-white/80">
-              <Lock className="h-4 w-4 shrink-0" /> Start your trial to customise a full proposal and share it.
+              <Lock className="h-4 w-4 shrink-0" /> Client links and branded PDFs are included in paid plans.
             </p>
           </div>
 
@@ -143,12 +143,12 @@ export function HeroTripGenerator() {
               onClick={() => { rememberBrief(sampleBrief); capture("sample_to_signup"); }}
               className="group inline-flex items-center gap-2 rounded-[10px] bg-[#e3c98f] px-6 py-3 text-sm font-semibold text-[#1a1205] transition-all hover:bg-[#ecd6a4]"
             >
-              Build my full itinerary
+              Build my first itinerary free
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </div>
           <p className="mt-2 text-center text-xs text-white/50">
-            14 days free. No card required.
+            Free to build. Open and send it with a 7-day free trial: ₹0 today, cancel anytime.
           </p>
         </div>
       ) : null}

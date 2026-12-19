@@ -1,3 +1,5 @@
+import { getOrCreateSubscription, getEffectivePlan, isPreview } from "@/server/services/subscription";
+import Link from "next/link";
 import { PageShell } from "@/components/page-shell";
 import { NewTripTabs } from "@/components/new-trip-tabs";
 import { prisma } from "@/lib/prisma";
@@ -19,6 +21,18 @@ export default async function NewTripPage(
 ) {
   const searchParams = await props.searchParams;
   const { agencyId } = await requireAgency();
+  const sub = await getOrCreateSubscription(agencyId);
+  const preview = isPreview(sub);
+  if ((await getEffectivePlan(agencyId)).locked && (!preview || sub.previewUsedAt)) {
+    const saved = await prisma.trip.findFirst({ where: { agencyId, deletedAt: null }, orderBy: { createdAt: "desc" } });
+    return <PageShell><section className="mx-auto max-w-lg rounded-2xl border bg-white p-8">
+      <p className="tc-eyebrow gold">Agency workspace</p>
+      <h1 className="font-display text-3xl my-4">{saved ? "Your work is saved" : "Ready for another trip?"}</h1>
+      <p>Choose a plan for more itineraries, branded PDFs and client links.</p>
+      <Link className="mt-6 inline-block bg-ink text-white rounded-lg px-5 py-3" href="/settings/billing">Compare plans</Link>
+      {saved && <Link className="block mt-4 underline" href={`/trips/${saved.id}`}>Open {saved.destination}</Link>}
+    </section></PageShell>;
+  }
   let prefill = undefined;
 
   if (searchParams.contactId) {
@@ -63,6 +77,7 @@ export default async function NewTripPage(
           when you already know the day-by-day.
         </p>
       </div>
+      {preview && <p className="mb-5 text-center text-sm text-muted">Your first itinerary is free. Open it in full, share it and create more trips with a 7-day free trial.</p>}
       <NewTripTabs prefill={prefill} />
     </PageShell>
   );
