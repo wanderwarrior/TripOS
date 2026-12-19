@@ -16,13 +16,59 @@ export function toAbsoluteUrl(url: string | null | undefined): string | null {
   return url.startsWith("/") ? `${base}${url}` : `${base}/${url}`;
 }
 
+/** PNG or JPEG by magic bytes — the only formats @react-pdf can decode. */
+export function sniffPdfImage(bytes: Uint8Array): "png" | "jpeg" | null {
+  if (
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
+    bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a
+  ) {
+    return "png";
+  }
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return "jpeg";
+  }
+  return null;
+}
+
+const PDF_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+const PDF_IMAGE_TIMEOUT_MS = 5000;
+
 /**
- * @react-pdf only decodes PNG and JPEG. Anything else (WEBP, GIF, AVIF…)
- * renders as an empty box, so callers fall back to a monogram instead.
+ * An image source @react-pdf is guaranteed to draw, or null. Fetches the
+ * image once and checks its actual bytes (URLs often lack an extension, and
+ * uploads may be WEBP/GIF/AVIF), returning a PNG/JPEG data: URL. Anything
+ * unreadable — wrong format, too big, slow, 404 — returns null so the caller
+ * draws its monogram instead of an empty box.
  */
-export function isPdfRenderableImage(url: string | null | undefined): boolean {
-  if (!url) return false;
-  if (/^data:image\/(png|jpe?g)[;,]/i.test(url)) return true;
-  const path = url.split(/[?#]/)[0];
-  return /\.(png|jpe?g)$/i.test(path);
+export async function pdfImageSrc(
+  url: string | null | undefined
+): Promise<string | null> {
+  const abs = toAbsoluteUrl(url);
+  if (!abs) return null;
+  try {
+    let bytes: Uint8Array;
+    if (abs.startsWith("data:")) {
+      const m = /^data:[^,]*?(;base64)?,(.*)$/is.exec(abs);
+      if (!m) return null;
+      bytes = m[1]
+        ? Buffer.from(m[2], "base64")
+        : Buffer.from(decodeURIComponent(m[2]), "latin1");
+    } else {
+      const res = await fetch(abs, {
+        signal: AbortSignal.timeout(PDF_IMAGE_TIMEOUT_MS),
+      });
+      if (!res.ok) return null;
+      if (Number(res.headers.get("content-length") || 0) > PDF_IMAGE_MAX_BYTES) {
+        return null;
+      }
+      bytes = new Uint8Array(await res.arrayBuffer());
+    }
+    if (bytes.length > PDF_IMAGE_MAX_BYTES) return null;
+    const kind = sniffPdfImage(bytes);
+    if (!kind) return null;
+    return `data:image/${kind};base64,${Buffer.from(bytes).toString("base64")}`;
+  } catch {
+    return null;
+  }
 }

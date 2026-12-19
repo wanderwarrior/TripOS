@@ -6,7 +6,7 @@ import "server-only";
 import type { Quote, QuoteItem, TravelSegment } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { readDay, type ItineraryContent } from "@/lib/ai";
-import { toAbsoluteUrl } from "@/lib/asset-url";
+import { pdfImageSrc, toAbsoluteUrl } from "@/lib/asset-url";
 import {
   buildProposalPricing,
   type LineItemCategory,
@@ -195,6 +195,20 @@ function buildSnapshot(
   };
 }
 
+/**
+ * Swap the agency logos for sources @react-pdf can draw. A WEBP/GIF/AVIF or
+ * unreachable logo becomes null, so the document shows its monogram seal
+ * instead of an empty box.
+ */
+async function withPdfLogos(
+  snap: ProposalPdfSnapshot
+): Promise<ProposalPdfSnapshot> {
+  const { logoLight, logoDark } = snap.agency;
+  const light = await pdfImageSrc(logoLight);
+  const dark = logoDark === logoLight ? light : await pdfImageSrc(logoDark);
+  return { ...snap, agency: { ...snap.agency, logoLight: light, logoDark: dark } };
+}
+
 /** Fetch by public share token. Used by the customer-facing PDF endpoint. */
 export async function getProposalSnapshotByToken(
   token: string
@@ -204,7 +218,7 @@ export async function getProposalSnapshotByToken(
     include: PROPOSAL_INCLUDE,
   });
   if (!quote) return null;
-  return buildSnapshot(quote);
+  return withPdfLogos(buildSnapshot(quote));
 }
 
 /** Fetch by quoteId — caller is responsible for agency-tenancy auth. */
@@ -217,7 +231,7 @@ export async function getProposalSnapshotByQuoteId(
     include: PROPOSAL_INCLUDE,
   });
   if (!quote) return null;
-  return buildSnapshot(quote);
+  return withPdfLogos(buildSnapshot(quote));
 }
 
 export function proposalPdfFilename(snap: ProposalPdfSnapshot): string {
