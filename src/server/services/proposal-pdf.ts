@@ -21,6 +21,7 @@ import {
   DEFAULT_ACCENT,
   type ProposalSettings,
 } from "@/lib/proposal-branding";
+import { isLegacyTemplate, resolveTemplate, type TemplateId } from "@/lib/templates";
 
 const PROPOSAL_INCLUDE = {
   items: { orderBy: { position: "asc" as const } },
@@ -35,6 +36,7 @@ const PROPOSAL_INCLUDE = {
       },
       agency: {
         select: {
+          name: true,
           settings: { select: PROPOSAL_SETTINGS_SELECT },
         },
       },
@@ -43,6 +45,8 @@ const PROPOSAL_INCLUDE = {
 };
 
 export type ProposalPdfSnapshot = {
+  /** Design template; classic/editorial/minimal use the agency palette. */
+  template: TemplateId;
   trip: {
     destination: string;
     days: number;
@@ -100,13 +104,14 @@ function buildSnapshot(
       itineraries: { content: unknown }[];
       travelSegments: TravelSegment[];
       agency: {
+        name: string;
         settings: ProposalSettings | null;
       };
     };
   }
 ): ProposalPdfSnapshot {
   const settings = quote.trip.agency.settings;
-  const agencyData = buildProposalAgency(settings);
+  const agencyData = buildProposalAgency(settings, quote.trip.agency.name);
   const brandingData = buildProposalBranding(settings);
 
   // Same readDay normalization the HTML renderer applies.
@@ -143,7 +148,8 @@ function buildSnapshot(
 
   // buildProposalBranding already validated theme/coverStyle and applied
   // defaults; minimal always forces a flat cover (no photo hero).
-  const theme = brandingData.theme;
+  const template = resolveTemplate(itinerary?.template, settings?.proposalTheme);
+  const theme = isLegacyTemplate(template) ? template : brandingData.theme;
   const coverStyle = theme === "minimal" ? "solid" : brandingData.coverStyle;
 
   // Smart logo fallback: variant → primary → (renderer falls back to monogram).
@@ -151,6 +157,7 @@ function buildSnapshot(
   const darkLogo = toAbsoluteUrl(agencyData.logoDark ?? agencyData.logoUrl);
 
   return {
+    template,
     trip: {
       destination: quote.trip.destination,
       days: quote.trip.days,

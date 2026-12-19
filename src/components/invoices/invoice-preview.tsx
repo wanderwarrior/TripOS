@@ -68,14 +68,14 @@ export function InvoicePreview({
       <header className="bg-inkwash text-[var(--on-dark)] px-6 py-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.22em] text-[var(--on-dark)]/70">
+            <p className="text-[10px] uppercase tracking-[0.22em] text-on-dark/70">
               {isExempt ? "Bill of Supply" : "Tax Invoice"}
             </p>
             <h2 className="font-display text-2xl mt-1 leading-tight">
               {supplier?.legalName ?? "—"}
             </h2>
             {supplier?.tradeName ? (
-              <p className="text-xs text-[var(--on-dark)]/70 mt-0.5">
+              <p className="text-xs text-on-dark/70 mt-0.5">
                 Trading as {supplier.tradeName}
               </p>
             ) : null}

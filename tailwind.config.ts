@@ -71,6 +71,8 @@ const config: Config = {
         },
         line: { DEFAULT: "rgb(var(--c-line) / <alpha-value>)", 2: "rgb(var(--c-line-2) / <alpha-value>)" },
         faint: "rgb(var(--c-faint) / <alpha-value>)",
+        // Text on dark surfaces; supports opacity (text-on-dark/60).
+        "on-dark": "rgb(var(--c-on-dark) / <alpha-value>)",
         // Labels / secondary text — clears WCAG AA on paper and canvas.
         muted: {
           DEFAULT: "rgb(var(--c-muted) / <alpha-value>)",

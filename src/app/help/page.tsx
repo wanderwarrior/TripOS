@@ -167,7 +167,7 @@ export default async function HelpPage() {
       {/* Contact */}
       <section className="mt-6 rounded-lg border border-line bg-inkwash text-[var(--on-dark)] p-8 text-center">
         <h2 className="font-display text-2xl">Still need a hand?</h2>
-        <p className="mt-2 text-sm text-[var(--on-dark)]/75 max-w-md mx-auto">
+        <p className="mt-2 text-sm text-on-dark/75 max-w-md mx-auto">
           Can&apos;t find what you&apos;re looking for? Our team is one message
           away.
         </p>

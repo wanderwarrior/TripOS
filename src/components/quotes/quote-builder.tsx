@@ -594,7 +594,7 @@ export function QuoteBuilder({
                         : q.status === "REJECTED"
                           ? "bg-bad"
                           : isActive
-                            ? "bg-[var(--on-dark)]/60"
+                            ? "bg-on-dark/60"
                             : "bg-line"
                   )}
                 />
@@ -603,7 +603,7 @@ export function QuoteBuilder({
                     className={cn(
                       "text-[10px] tabular-nums font-mono",
                       isActive
-                        ? "text-[var(--on-dark)]/80"
+                        ? "text-on-dark/80"
                         : delta > 0
                           ? "text-ok"
                           : "text-bad"
@@ -843,10 +843,10 @@ export function QuoteBuilder({
       {/* Summary */}
       <div className="mt-4 rounded-lg bg-inkwash text-[var(--on-dark)] px-5 py-4">
         <div className="flex items-center justify-between mb-2.5">
-          <span className="text-[10px] uppercase tracking-[0.22em] text-[var(--on-dark)]/60">
+          <span className="text-[10px] uppercase tracking-[0.22em] text-on-dark/60">
             Pricing summary
           </span>
-          <div className="flex rounded-[6px] border border-[var(--on-dark)]/15 p-0.5">
+          <div className="flex rounded-[6px] border border-on-dark/15 p-0.5">
             <button
               type="button"
               onClick={() => setPerPerson(false)}
@@ -854,7 +854,7 @@ export function QuoteBuilder({
                 "px-2 py-0.5 text-[10px] uppercase tracking-[0.16em] rounded-[4px] transition-colors",
                 !perPerson
                   ? "bg-paper text-ink"
-                  : "text-[var(--on-dark)]/60 hover:text-[var(--on-dark)]"
+                  : "text-on-dark/60 hover:text-[var(--on-dark)]"
               )}
             >
               Total
@@ -867,7 +867,7 @@ export function QuoteBuilder({
                 "px-2 py-0.5 text-[10px] uppercase tracking-[0.16em] rounded-[4px] transition-colors disabled:opacity-30",
                 perPerson
                   ? "bg-paper text-ink"
-                  : "text-[var(--on-dark)]/60 hover:text-[var(--on-dark)]"
+                  : "text-on-dark/60 hover:text-[var(--on-dark)]"
               )}
             >
               Per person
@@ -887,14 +887,14 @@ export function QuoteBuilder({
             muted
           />
         )}
-        <div className="my-3 h-px bg-[var(--on-dark)]/15" />
+        <div className="my-3 h-px bg-on-dark/15" />
         <Row
           label={perPerson ? "Selling — per person" : "Selling price"}
           value={formatINR(perPerson ? perPersonSelling : summary.sellingPrice)}
           emphasis
         />
         {!perPerson && travelers > 1 && (
-          <p className="text-[11px] text-[var(--on-dark)]/55 -mt-1 font-mono tabular-nums">
+          <p className="text-[11px] text-on-dark/55 -mt-1 font-mono tabular-nums">
             {formatINR(perPersonSelling)} × {travelers} travellers
           </p>
         )}
@@ -1354,7 +1354,7 @@ function Row({
       <span
         className={cn(
           "text-xs uppercase tracking-[0.18em]",
-          muted ? "text-[var(--on-dark)]/50" : "text-[var(--on-dark)]/70"
+          muted ? "text-on-dark/50" : "text-on-dark/70"
         )}
       >
         {label}

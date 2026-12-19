@@ -23,6 +23,8 @@ import {
   formatSegmentTime,
   formatStopSummary,
 } from "@/lib/segment-format";
+import { isLegacyTemplate } from "@/lib/templates";
+import { TemplatePdfDocument } from "./template-pdf";
 
 // --- design tokens --------------------------------------------------------
 
@@ -230,6 +232,9 @@ export function ProposalDocument({
 }: {
   snapshot: ProposalPdfSnapshot;
 }) {
+  if (!isLegacyTemplate(snapshot.template)) {
+    return <TemplatePdfDocument snapshot={snapshot} template={snapshot.template} />;
+  }
   const accent = snapshot.branding.accent;
   const styles = makeStyles(accent, snapshot.branding.surface, snapshot.branding.tint);
   const { included, excluded } = collectInclusions(snapshot);

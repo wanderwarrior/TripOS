@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import {
   Check,
+  Expand,
   ImageIcon,
+  Info,
   Loader2,
   Palette,
   Sparkles,
@@ -19,37 +21,19 @@ import {
   type ProposalBrandingInput,
 } from "@/server/actions/proposal-branding";
 import {
-  PROPOSAL_THEMES, TRIP_STYLES,
+  TRIP_STYLES,
   COVER_STYLES,
   PROPOSAL_PALETTES,
   DEFAULT_ACCENT,
   DEFAULT_SURFACE,
   DEFAULT_TINT,
 } from "@/lib/proposal-branding";
+import { TEMPLATES, TEMPLATE_ORDER, isLegacyTemplate, type TemplateId } from "@/lib/templates";
+import { SAMPLE_AGENCY, SAMPLE_ITINERARY, SAMPLE_PRICING, SAMPLE_RECIPIENT, SAMPLE_TRIP } from "@/lib/sample-proposal";
+import { Swatches, TemplatePicker, TemplateThumb, type GalleryData } from "@/components/proposals/template-gallery";
 
-type Theme = (typeof PROPOSAL_THEMES)[number];
+type Theme = TemplateId;
 type Cover = (typeof COVER_STYLES)[number];
-
-const THEME_INFO: Record<
-  Theme,
-  { name: string; tagline: string; swatch: { bg: string; fg: string; accent: string } }
-> = {
-  classic: {
-    name: "Classic",
-    tagline: "Navy hero, gold accents, display fonts. The default look.",
-    swatch: { bg: "#1A2238", fg: "#FAF7F0", accent: "#C8A96A" },
-  },
-  editorial: {
-    name: "Editorial",
-    tagline: "Light, magazine-style layout with lots of breathing room.",
-    swatch: { bg: "#FAF7F0", fg: "#1A2238", accent: "#C8A96A" },
-  },
-  minimal: {
-    name: "Minimal",
-    tagline: "Monochrome, no cover photo, clean sans typography.",
-    swatch: { bg: "#FFFFFF", fg: "#1A2238", accent: "#1A2238" },
-  },
-};
 
 const COVER_INFO: Record<Cover, { name: string; tagline: string }> = {
   photo: { name: "Cover photo", tagline: "Use the itinerary's hero image." },
@@ -90,6 +74,7 @@ export function ProposalBrandingForm({
 }: ProposalBrandingFormProps) {
   const [form, setForm] = useState<ProposalBrandingFormProps["initial"]>(initial);
   const [isPending, startTransition] = useTransition();
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   function update<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -117,6 +102,42 @@ export function ProposalBrandingForm({
       p.tint.toLowerCase() === tint.toLowerCase()
   )?.id;
 
+  const def = TEMPLATES[form.theme];
+  const legacy = isLegacyTemplate(form.theme);
+  // The sample trip drawn with this agency's name, logo and current choices,
+  // so every thumbnail reflects unsaved edits.
+  const sample = useMemo<GalleryData>(
+    () => ({
+      trip: SAMPLE_TRIP,
+      itinerary: SAMPLE_ITINERARY,
+      pricing: SAMPLE_PRICING,
+      recipientName: SAMPLE_RECIPIENT,
+      agency: {
+        ...SAMPLE_AGENCY,
+        name: agencyName || SAMPLE_AGENCY.name,
+        logoUrl,
+        logoLight: logoLightUrl || logoUrl,
+        logoDark: logoDarkUrl || logoUrl,
+      },
+      branding: {
+        accentColor: accent,
+        surfaceColor: surface,
+        tintColor: tint,
+        coverStyle: form.coverStyle,
+        showAtAGlance: form.showAtAGlance,
+        showInclusions: form.showInclusions,
+        showTerms: form.showTerms,
+        tagline: form.tagline,
+        showContactStrip: form.showContactStrip,
+        showRegisteredFooter: form.showRegisteredFooter,
+        signatureNote: form.signatureNote,
+        repeatLogo: form.repeatLogo,
+      },
+      meta: { version: 1, preparedAt: "2027-01-20T00:00:00.000Z", validityDays: 14 },
+    }),
+    [form, accent, surface, tint, agencyName, logoUrl, logoLightUrl, logoDarkUrl]
+  );
+
   function applyPreset(p: (typeof PROPOSAL_PALETTES)[number]) {
     setForm((f) => ({
       ...f,
@@ -128,72 +149,87 @@ export function ProposalBrandingForm({
 
   return (
     <div className="space-y-8">
-      {/* Live mini-preview ----------------------------------------------- */}
-      <section className="rounded-lg border border-line bg-paper p-5 shadow-soft">
-        <div className="flex items-center justify-between mb-3">
-          <p className="text-[10px] uppercase tracking-[0.22em] text-gold-deep">
-            Live preview
-          </p>
-          <span
-            className="text-[10px] uppercase tracking-[0.22em]"
-            style={{ color: accent }}
-          >
-            {THEME_INFO[form.theme].name}
+      {/* Live preview ---------------------------------------------------- */}
+      <section className="grid gap-5 rounded-2xl border border-line bg-paper p-4 shadow-soft sm:p-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center">
+        <button
+          type="button"
+          onClick={() => setPickerOpen(true)}
+          className="group relative block overflow-hidden rounded-xl border border-line text-left"
+          aria-label={`Open a full preview of ${def.name}`}
+        >
+          <TemplateThumb data={sample} template={form.theme} />
+          <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-[#0c1620]/80 px-3 py-1.5 text-xs font-medium text-white opacity-0 backdrop-blur transition group-hover:opacity-100 group-focus-visible:opacity-100">
+            <Expand className="h-3.5 w-3.5" /> Full preview
           </span>
+        </button>
+        <div>
+          <p className="text-[10px] uppercase tracking-[0.22em] text-gold-deep">Default design · sample trip</p>
+          <h2 className="mt-2 font-display text-3xl text-ink">{def.name}</h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted">{def.tagline}</p>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {def.bestFor.map((b) => (
+              <span key={b} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-muted">{b}</span>
+            ))}
+          </div>
+          <p className="mt-4 text-xs leading-relaxed text-muted">
+            New proposals start in this design. Any trip can switch to another
+            design from its own page, and the client link and PDF follow it.
+          </p>
+          <Button type="button" variant="outline" className="mt-4" onClick={() => setPickerOpen(true)}>
+            <Expand className="h-4 w-4" /> Compare all designs
+          </Button>
         </div>
-        <ThemePreview
-          theme={form.theme}
-          accent={accent}
-          surface={surface}
-          tint={tint}
-          tagline={form.tagline}
-          agencyName={agencyName}
-          lightLogo={logoLightUrl || logoUrl}
-          darkLogo={logoDarkUrl || logoUrl}
-        />
       </section>
 
-      {/* Theme picker --------------------------------------------------- */}
+      <TemplatePicker
+        data={sample}
+        value={form.theme}
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        onChoose={canEdit ? (id) => update("theme", id) : undefined}
+        chooseLabel={(name) => `Select ${name}`}
+        title="Proposal designs"
+        subtitle="A sample Bali honeymoon with your agency name and logo. Select one, then save."
+      />
+
+      {/* Template picker -------------------------------------------------- */}
       <section className="space-y-3">
         <SectionHeading
           icon={<Sparkles className="h-3.5 w-3.5" />}
-          title="Template"
-          hint="The overall look of the customer-facing proposal."
+          title="Design"
+          hint="Eight layouts. Five have their own artwork and colours; three use your brand colours."
         />
-        <div className="grid gap-3 sm:grid-cols-3">
-          {PROPOSAL_THEMES.map((t) => {
-            const info = THEME_INFO[t];
+        <div role="radiogroup" aria-label="Proposal design" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {TEMPLATE_ORDER.map((t) => {
+            const info = TEMPLATES[t];
             const active = form.theme === t;
             return (
               <button
                 key={t}
                 type="button"
+                role="radio"
+                aria-checked={active}
                 disabled={!canEdit}
                 onClick={() => update("theme", t)}
-                className={`relative text-left rounded-lg border p-4 transition-all ${
+                className={`relative rounded-xl border p-2 text-left transition-all ${
                   active
-                    ? "border-[var(--gold-line)] ring-2 ring-[rgba(200,169,106,0.22)] bg-paper shadow-soft"
-                    : "border-line bg-paper hover:border-[var(--gold-line)]/60 hover:shadow-soft"
+                    ? "border-gold bg-paper shadow-[0_0_0_3px_rgb(var(--c-gold)/0.2)]"
+                    : "border-line bg-paper hover:-translate-y-0.5 hover:border-[var(--gold-line)] hover:shadow-soft"
                 } disabled:opacity-60`}
               >
-                <div
-                  className="h-16 rounded-[8px] mb-3 overflow-hidden flex items-end p-2"
-                  style={{ backgroundColor: info.swatch.bg }}
-                >
-                  <span
-                    className="text-[9px] uppercase tracking-[0.22em]"
-                    style={{ color: info.swatch.accent }}
-                  >
-                    Travel proposal
-                  </span>
+                <TemplateThumb data={sample} template={t} className="rounded-lg" />
+                <div className="mt-2 flex items-center justify-between gap-2 px-1">
+                  <span className="font-medium text-ink">{info.name}</span>
+                  {info.usesAgencyColours ? (
+                    <span className="text-[10px] uppercase tracking-wider text-gold-deep">Your colours</span>
+                  ) : (
+                    <Swatches template={t} />
+                  )}
                 </div>
-                <p className="font-display text-lg text-ink">{info.name}</p>
-                <p className="mt-1 text-xs text-muted leading-relaxed">
-                  {info.tagline}
-                </p>
+                <p className="mt-0.5 px-1 text-xs leading-snug text-muted line-clamp-2">{info.tagline}</p>
                 {active && (
-                  <span className="absolute top-3 right-3 flex h-5 w-5 items-center justify-center rounded-[6px] bg-inkwash text-[var(--on-dark)]">
-                    <Check className="h-3 w-3" />
+                  <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-gold text-[#0c1620] shadow-soft">
+                    <Check className="h-3.5 w-3.5" />
                   </span>
                 )}
               </button>
@@ -202,8 +238,20 @@ export function ProposalBrandingForm({
         </div>
       </section>
 
+      {!legacy && (
+        <div className="flex items-start gap-3 rounded-xl border border-line bg-paper-2/60 p-4 text-sm text-muted">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-gold-deep" />
+          <p>
+            <span className="font-medium text-ink">{def.name}</span> has its own
+            colours and artwork, so the colour and cover options below only
+            apply when you use Signature, Editorial or Minimal. Your logo,
+            tagline and section choices apply to every design.
+          </p>
+        </div>
+      )}
+
       <section className="space-y-4">
-        <SectionHeading icon={<Palette className="h-3.5 w-3.5"/>} title="Ready-made designs" hint="Try a look, check the preview and save to apply it across your agency."/>
+        <SectionHeading icon={<Palette className="h-3.5 w-3.5"/>} title="Brand colour presets" hint="One-click colour and cover combinations. Choosing one switches to Signature, Editorial or Minimal."/>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {TRIP_STYLES.map(({id,name,...design}) => <button type="button" key={id} disabled={!canEdit}
             onClick={()=>setForm(previous=>({...previous,...design}))}
@@ -232,7 +280,7 @@ export function ProposalBrandingForm({
                 className={`group rounded-[10px] border p-2.5 text-left transition-all ${
                   active
                     ? "border-[var(--gold-line)] ring-2 ring-[rgba(200,169,106,0.22)] shadow-soft"
-                    : "border-line hover:border-[var(--gold-line)]/60"
+                    : "border-line hover:border-[var(--gold-line)]"
                 } disabled:opacity-60`}
               >
                 <div
@@ -301,7 +349,7 @@ export function ProposalBrandingForm({
                   className={`flex items-start justify-between gap-3 rounded-[10px] border px-3.5 py-2.5 text-left transition-colors ${
                     active
                       ? "border-[var(--gold-line)] bg-paper-2"
-                      : "border-line bg-paper hover:border-[var(--gold-line)]/60"
+                      : "border-line bg-paper hover:border-[var(--gold-line)]"
                   } disabled:opacity-60`}
                 >
                   <span>
@@ -470,7 +518,7 @@ function ToggleRow({
   return (
     <label
       className={`flex items-start gap-2.5 rounded-[10px] border border-line bg-paper px-3.5 py-2.5 cursor-pointer ${
-        disabled ? "opacity-60 cursor-not-allowed" : "hover:border-[var(--gold-line)]/60"
+        disabled ? "opacity-60 cursor-not-allowed" : "hover:border-[var(--gold-line)]"
       }`}
     >
       <input
@@ -543,129 +591,3 @@ function ColorField({
   );
 }
 
-// Logo mark for the live preview — picks the variant matching the background.
-function PreviewLogo({
-  logo,
-  agencyName,
-  onDark,
-}: {
-  logo: string | null;
-  agencyName: string;
-  onDark: boolean;
-}) {
-  if (logo) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={logo}
-        alt={agencyName}
-        className={`h-8 w-8 rounded-full object-cover border ${
-          onDark ? "border-white/20" : "border-line"
-        }`}
-      />
-    );
-  }
-  return (
-    <span
-      className={`h-8 w-8 rounded-full border ${
-        onDark ? "bg-white/10 border-white/20" : "bg-paper-2 border-line"
-      }`}
-    />
-  );
-}
-
-// Tiny inline mock of the proposal hero so the user sees their changes live.
-function ThemePreview({
-  theme,
-  accent,
-  surface,
-  tint,
-  tagline,
-  agencyName,
-  lightLogo,
-  darkLogo,
-}: {
-  theme: Theme;
-  accent: string;
-  surface: string;
-  tint: string;
-  tagline: string | null;
-  agencyName: string;
-  lightLogo: string | null;
-  darkLogo: string | null;
-}) {
-  const tag = tagline?.trim() || "Crafted travel";
-
-  if (theme === "minimal") {
-    return (
-      <div className="rounded-[10px] border border-line bg-paper p-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <PreviewLogo logo={darkLogo} agencyName={agencyName} onDark={false} />
-            <span className="text-xs text-ink font-medium">{agencyName}</span>
-          </div>
-          <span className="text-[9px] uppercase tracking-[0.22em]" style={{ color: accent }}>
-            Proposal
-          </span>
-        </div>
-        <p className="mt-4 font-display text-2xl text-ink leading-tight">
-          Bali · 7 days
-        </p>
-        <p className="mt-1 text-xs text-muted">{tag}</p>
-      </div>
-    );
-  }
-
-  if (theme === "editorial") {
-    return (
-      <div className="rounded-[10px] border border-line p-6" style={{ backgroundColor: tint }}>
-        <div className="flex items-center gap-2">
-          <PreviewLogo logo={darkLogo} agencyName={agencyName} onDark={false} />
-          <div>
-            <span className="block text-[10px] uppercase tracking-[0.22em]" style={{ color: accent }}>
-              {agencyName}
-            </span>
-            <span className="block text-[10px] text-muted">{tag}</span>
-          </div>
-        </div>
-        <p className="mt-6 font-display text-3xl text-ink leading-tight">
-          Bali — Seven days, two travellers
-        </p>
-        <div className="mt-3 h-px w-12" style={{ backgroundColor: accent }} />
-        <p className="mt-3 text-xs text-muted italic">
-          A curated journey through Ubud and Uluwatu.
-        </p>
-      </div>
-    );
-  }
-
-  // classic (default) — dark surface
-  return (
-    <div
-      className="rounded-[10px] text-[var(--on-dark)] p-6 overflow-hidden relative"
-      style={{ backgroundColor: surface }}
-    >
-      <div
-        className="absolute inset-0"
-        style={{
-          background: `radial-gradient(circle at top right, ${accent}2e, transparent 60%)`,
-        }}
-      />
-      <div className="relative flex items-center gap-2">
-        <PreviewLogo logo={lightLogo} agencyName={agencyName} onDark />
-        <div>
-          <span className="block text-[10px] uppercase tracking-[0.25em] text-white/90">
-            {agencyName}
-          </span>
-          <span className="block text-[10px] uppercase tracking-[0.2em]" style={{ color: accent }}>
-            {tag}
-          </span>
-        </div>
-      </div>
-      <p className="relative mt-6 font-display text-3xl leading-tight">Bali</p>
-      <p className="relative mt-2 text-xs text-[var(--on-dark)]/70">
-        7 days · 2 travellers · Luxury
-      </p>
-    </div>
-  );
-}

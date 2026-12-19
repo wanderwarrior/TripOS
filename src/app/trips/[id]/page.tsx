@@ -22,6 +22,8 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { prisma } from "@/lib/prisma";
+import { loadProposalData } from "@/server/services/proposal-data";
+import { TripDesignControl } from "@/components/proposals/trip-design-control";
 import { requireAgency } from "@/lib/session";
 import { getTripWorkflow } from "@/server/services/trip-workflow";
 import { isRazorpayConfiguredForAgency } from "@/server/services/integrations";
@@ -106,6 +108,8 @@ export default async function TripWorkspacePage(
   const itineraryContent = (trip.itineraries[0]?.content ?? null) as
     | ItineraryContent
     | null;
+  // The design picker shows this trip in every template, as the client sees it.
+  const proposal = itineraryContent ? await loadProposalData(trip.id, agencyId) : null;
 
   const quotes: QuoteData[] = trip.quotes.map((q) => ({
     id: q.id,
@@ -201,6 +205,9 @@ export default async function TripWorkspacePage(
               link={{ contactId: trip.contact.id, tripId: trip.id }}
             />
           ) : null}
+          {proposal && (
+            <TripDesignControl tripId={trip.id} data={proposal.data} value={proposal.template} canEdit={canEdit} />
+          )}
           <Link href={`/trips/${trip.id}/preview`}>
             <Button variant="accent" size="sm">
               <Eye className="h-3.5 w-3.5" />

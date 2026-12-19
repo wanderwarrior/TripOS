@@ -65,14 +65,14 @@ export function AcceptQuoteButton({
           transition={{ duration: 0.3 }}
           className="rounded-lg bg-inkwash text-[var(--on-dark)] p-6 md:p-8 text-center shadow-lift"
         >
-          <p className="text-[10px] uppercase tracking-[0.24em] text-[var(--on-dark)]/70 inline-flex items-center gap-1.5">
+          <p className="text-[10px] uppercase tracking-[0.24em] text-on-dark/70 inline-flex items-center gap-1.5">
             <Sparkles className="h-3 w-3" />
             Ready when you are
           </p>
           <h3 className="mt-2 font-display text-2xl md:text-3xl">
             Accept this proposal
           </h3>
-          <p className="mt-2 text-sm text-[var(--on-dark)]/80 max-w-md mx-auto">
+          <p className="mt-2 text-sm text-on-dark/80 max-w-md mx-auto">
             One tap and we'll lock in your dates. Your travel team will follow
             up over WhatsApp with payment and the booking confirmations.
           </p>

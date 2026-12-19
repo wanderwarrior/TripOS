@@ -19,6 +19,8 @@ import type { TravelSegment } from "@prisma/client";
 import { readDay, type ItineraryContent, type ItineraryDay } from "@/lib/ai";
 import type { ProposalPricing } from "@/types";
 import { addDays, formatINR } from "@/lib/utils";
+import { TemplateDocument } from "@/components/proposals/template-document";
+import { isLegacyTemplate, type TemplateId } from "@/lib/templates";
 import {
   formatJourneyDuration,
   formatSegmentDate,
@@ -193,6 +195,8 @@ export function PreviewRenderer({
   meta,
   branding,
   recipientName,
+  template,
+  coverOnly = false,
 }: {
   trip: Trip;
   itinerary: ItineraryContent | null;
@@ -203,7 +207,28 @@ export function PreviewRenderer({
   branding?: ProposalBranding | null;
   /** "Prepared for {name}" on the cover — optional. */
   recipientName?: string | null;
+  /** Design template. Classic/editorial/minimal use the agency colours. */
+  template?: TemplateId | null;
+  /** Render only the cover (gallery thumbnails). */
+  coverOnly?: boolean;
 }) {
+  if (template && !isLegacyTemplate(template)) {
+    return (
+      <TemplateDocument
+        template={template}
+        trip={trip}
+        itinerary={itinerary}
+        pricing={pricing}
+        segments={segments}
+        agency={agency}
+        recipientName={recipientName}
+        meta={meta}
+        options={branding ?? undefined}
+        coverOnly={coverOnly}
+      />
+    );
+  }
+  if (template) branding = { ...(branding ?? {}), theme: template };
   const normalized: ItineraryContent | null = itinerary
     ? { ...itinerary, days: itinerary.days.map((d) => readDay(d)) }
     : null;
@@ -224,7 +249,7 @@ export function PreviewRenderer({
   } as React.CSSProperties;
 
   return (
-    <div className="pp theme-light" data-theme={b.theme} style={themeStyle}>
+    <div className="pp theme-light" data-theme={b.theme} data-cover-only={coverOnly || undefined} style={themeStyle}>
       <Cover
         trip={trip}
         startDate={startDate}
@@ -237,6 +262,7 @@ export function PreviewRenderer({
         recipientName={recipientName ?? null}
       />
 
+      {!coverOnly && <>
       <Overview
         trip={trip}
         summary={normalized?.summary}
@@ -272,6 +298,7 @@ export function PreviewRenderer({
         signatureNote={b.signatureNote}
         showRegisteredFooter={b.showRegisteredFooter}
       />
+      </>}
     </div>
   );
 }

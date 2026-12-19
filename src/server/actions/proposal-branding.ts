@@ -1,5 +1,6 @@
 "use server";
 
+import { TEMPLATE_IDS } from "@/lib/templates";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { assertCan } from "@/lib/session";
@@ -7,10 +8,7 @@ import {
   getAgencySettings,
   upsertAgencySettings,
 } from "@/server/services/agency-settings";
-import {
-  COVER_STYLES,
-  PROPOSAL_THEMES,
-} from "@/lib/proposal-branding";
+import { COVER_STYLES } from "@/lib/proposal-branding";
 
 const optStr = (max: number) =>
   z
@@ -29,7 +27,7 @@ const hexColor = z
   .transform((v) => (v && v.trim() ? v.trim() : null));
 
 const schema = z.object({
-  theme: z.enum(PROPOSAL_THEMES).default("classic"),
+  theme: z.enum(TEMPLATE_IDS).default("classic"),
   accentColor: hexColor,
   surfaceColor: hexColor,
   tintColor: hexColor,

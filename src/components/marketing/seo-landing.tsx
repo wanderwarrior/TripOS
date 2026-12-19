@@ -151,7 +151,7 @@ function Render({ l }: { l: SeoLandingContent }) {
           <h2 className="font-display text-3xl md:text-4xl">
             Run your travel agency on one platform
           </h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-[var(--on-dark)]/75">
+          <p className="mx-auto mt-3 max-w-xl text-sm text-on-dark/75">
             Start your free trial today, or get a quick walkthrough on your own
             trips.
           </p>
