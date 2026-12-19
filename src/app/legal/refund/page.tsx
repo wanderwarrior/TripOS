@@ -6,7 +6,7 @@ export const metadata = { title: "Refund Policy · tripOS" };
 
 export default function RefundPage() {
   return (
-    <LegalDoc title="Refund &amp; Cancellation Policy" updated="May 2026">
+    <LegalDoc title="Refund &amp; Cancellation Policy" updated="December 2026">
       <p>
         This policy covers your tripOS subscription. It does not cover
         payments your agency collects from its own customers — those are
@@ -21,19 +21,17 @@ export default function RefundPage() {
 
       <h2>2. Cancellation</h2>
       <p>
-        You can cancel anytime from your billing settings. Cancellation stops
-        future renewals; your plan remains active until the end of the current
-        billing period, after which the account moves to limited access.
+        You can cancel a paid plan at any time by writing to us through the{" "}
+        <Link href="/contact">contact form</Link> from your registered email
+        address. Cancellation stops future billing; your plan stays active until
+        the end of the period you have paid for, after which your agency
+        continues with Starter features.
       </p>
 
       <h2>3. Refunds</h2>
       <ul>
         <li>
           Monthly plans are non-refundable for the current period once charged.
-        </li>
-        <li>
-          Annual plans may be eligible for a pro-rata refund of unused full
-          months if cancelled within the first 30 days — at our discretion.
         </li>
         <li>
           If you were charged in error or experienced a material service
