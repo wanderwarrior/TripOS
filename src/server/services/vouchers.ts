@@ -13,6 +13,9 @@ export type VoucherSnapshot = {
     phone: string;
     email: string;
     emergencyPhone: string;
+    // Mark for the dark voucher header: light variant → primary logo. Absent
+    // on vouchers generated before logos were added (filled in at render).
+    logoUrl?: string | null;
   };
 
   traveler: {
@@ -69,7 +72,14 @@ export async function agencyVoucherContact(
     select: {
       name: true,
       settings: {
-        select: { tradeName: true, legalName: true, phone: true, email: true },
+        select: {
+          tradeName: true,
+          legalName: true,
+          phone: true,
+          email: true,
+          logoUrl: true,
+          logoLightUrl: true,
+        },
       },
     },
   });
@@ -84,6 +94,7 @@ export async function agencyVoucherContact(
     phone,
     email: s?.email?.trim() || "",
     emergencyPhone: phone,
+    logoUrl: s?.logoLightUrl?.trim() || s?.logoUrl?.trim() || null,
   };
 }
 
@@ -100,15 +111,20 @@ function isLegacyPlaceholder(a: VoucherAgency | undefined): boolean {
 /**
  * The voucher snapshot to render. Old snapshots carrying placeholder agency
  * contacts get the agency's live details so travellers never see a fake
- * emergency number.
+ * emergency number; snapshots without a logo pick up the agency's current one.
  */
 export async function voucherSnapshotForRender(
   content: unknown,
   agencyId: string
 ): Promise<VoucherSnapshot> {
   const snap = content as VoucherSnapshot;
-  if (!isLegacyPlaceholder(snap.agency)) return snap;
-  return { ...snap, agency: await agencyVoucherContact(agencyId) };
+  const legacy = isLegacyPlaceholder(snap.agency);
+  if (!legacy && snap.agency.logoUrl) return snap;
+  const live = await agencyVoucherContact(agencyId);
+  return {
+    ...snap,
+    agency: legacy ? live : { ...snap.agency, logoUrl: live.logoUrl },
+  };
 }
 
 function newVoucherNumber(prefix: string) {

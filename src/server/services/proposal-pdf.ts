@@ -6,6 +6,7 @@ import "server-only";
 import type { Quote, QuoteItem, TravelSegment } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { readDay, type ItineraryContent } from "@/lib/ai";
+import { toAbsoluteUrl } from "@/lib/asset-url";
 import {
   buildProposalPricing,
   type LineItemCategory,
@@ -86,22 +87,6 @@ export type ProposalPdfSnapshot = {
     validityDays: number;
   };
 };
-
-// @react-pdf renders server-side and must *fetch* every <Image src>. Uploaded
-// images are stored relative (`/uploads/x.jpg`), which has no origin to
-// resolve against on the server — so the cover/logo would silently drop.
-// Promote relative paths to absolute using the app's public origin. Already-
-// absolute (http/https) or data: URLs pass through untouched.
-function toAbsoluteUrl(url: string | null | undefined): string | null {
-  if (!url) return null;
-  if (/^(https?:|data:)/i.test(url)) return url;
-  const base = (
-    process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.APP_URL ||
-    "http://localhost:3000"
-  ).replace(/\/$/, "");
-  return url.startsWith("/") ? `${base}${url}` : `${base}/${url}`;
-}
 
 function buildSnapshot(
   quote: Quote & {
