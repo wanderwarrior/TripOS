@@ -69,8 +69,8 @@ export default function TermsPage() {
 
       <h2>5. Third-party services</h2>
       <p>
-        The Service integrates third-party providers (e.g. WhatsApp Cloud API,
-        Razorpay, AI providers). Your use of those features is also subject to
+        The Service integrates third-party providers (e.g. Razorpay, Google,
+        WhatsApp and AI providers). Your use of those features is also subject to
         the respective providers&apos; terms. We are not responsible for outages
         or changes in third-party services.
       </p>
@@ -85,8 +85,10 @@ export default function TermsPage() {
 
       <h2>7. Termination</h2>
       <p>
-        You may cancel at any time from your billing settings. We may suspend or
-        terminate accounts that violate these Terms. On termination you may
+        You may cancel a paid plan at any time by writing to us through the{" "}
+        <Link href="/contact">contact form</Link>. Your plan stays active until
+        the end of the period you have paid for. We may suspend or terminate
+        accounts that violate these Terms. On termination you may
         export your data for a reasonable period before deletion.
       </p>
 
