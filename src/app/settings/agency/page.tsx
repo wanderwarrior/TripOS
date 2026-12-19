@@ -5,6 +5,7 @@ import { AgencySettingsForm } from "@/components/settings/agency-settings-form";
 import { OneTimeHint } from "@/components/ui/one-time-hint";
 import { getAgencySettings } from "@/server/services/agency-settings";
 import { requireAgency } from "@/lib/session";
+import { suggestInvoicePrefix } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -96,7 +97,10 @@ export default async function AgencySettingsPage() {
               }
             : // New agency: start from the name given at signup. The owner reviews
               // and saves it; nothing is created until they do.
-              { legalName: user.activeAgencyName }
+              {
+                legalName: user.activeAgencyName,
+                invoicePrefix: suggestInvoicePrefix(user.activeAgencyName),
+              }
         }
         isNew={!existing}
       />

@@ -16,7 +16,7 @@ export const MARKETING_FAQS: FaqItem[] = [
   },
   {
     q: "What happens when my free trial ends?",
-    a: "Nothing is deleted and nothing is charged. You keep working with Starter features and up to 3 team members; Reports and WhatsApp automations pause until you choose Pro.",
+    a: "Nothing is deleted and nothing is charged. You keep working with Starter features and up to 3 team members; Reports pause until you choose Pro.",
   },
   {
     q: "Do I need a demo or an onboarding call?",
@@ -52,6 +52,6 @@ export const MARKETING_FAQS: FaqItem[] = [
   },
   {
     q: "Can I send proposals and invoices on WhatsApp?",
-    a: "Yes. tripOS uses the official WhatsApp Cloud API to send branded proposals, GST invoices, payment links and reminders where your clients actually reply — with templates and, on Pro, automated follow-ups.",
+    a: "Yes. One tap opens WhatsApp with your branded proposal or GST invoice link and a ready-to-send message, straight to your client's number — no WhatsApp Business API setup needed. Sending directly from tripOS with templates and automations is available on custom plans.",
   },
 ];

@@ -1,5 +1,6 @@
 "use client";
 
+import { WHATSAPP_API_ENABLED } from "@/lib/features";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -73,7 +74,8 @@ export function IntegrationsForm({
           environment before saving credentials.
         </div>
       )}
-      <WhatsappCard data={whatsapp} />
+      {/* Custom-plan feature (WhatsApp Cloud API) — hidden on Starter/Pro. */}
+      {WHATSAPP_API_ENABLED ? <WhatsappCard data={whatsapp} /> : null}
       <RazorpayCard data={razorpay} />
       <EnrichmentCard data={enrichment} />
     </div>

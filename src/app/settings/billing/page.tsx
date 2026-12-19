@@ -90,7 +90,7 @@ export default async function BillingPage() {
                 <li>
                   • {plan.trialActive ? "When the trial ends, you" : "You"} keep
                   all trips, quotes and clients, with Starter features and up
-                  to 3 team members. Reports and WhatsApp automations need Pro.
+                  to 3 team members. Reports need Pro.
                 </li>
                 <li>
                   • Online checkout opens soon; you&apos;ll subscribe here

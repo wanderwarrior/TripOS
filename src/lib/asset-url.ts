@@ -57,6 +57,9 @@ export async function pdfImageSrc(
     } else {
       const res = await fetch(abs, {
         signal: AbortSignal.timeout(PDF_IMAGE_TIMEOUT_MS),
+        // Content-negotiating CDNs (imgix, Cloudinary…) serve WEBP/AVIF when
+        // asked; ask for formats the PDF renderer can decode.
+        headers: { Accept: "image/png,image/jpeg;q=0.9,*/*;q=0.1" },
       });
       if (!res.ok) return null;
       if (Number(res.headers.get("content-length") || 0) > PDF_IMAGE_MAX_BYTES) {

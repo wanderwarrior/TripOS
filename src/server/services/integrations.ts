@@ -93,6 +93,13 @@ export async function isWhatsappConfiguredForAgency(
   return (await getAgencyWhatsappConfig(agencyId)).configured;
 }
 
+function sharedRazorpayFallbackAllowed(): boolean {
+  return (
+    process.env.NODE_ENV !== "production" ||
+    process.env.RAZORPAY_SHARED_FALLBACK === "1"
+  );
+}
+
 export async function getAgencyRazorpayConfig(
   agencyId: string
 ): Promise<RazorpayConfig> {
@@ -121,7 +128,15 @@ export async function getAgencyRazorpayConfig(
     }
   }
 
-  if (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) {
+  // Server-wide keys are a single-agency convenience (local dev, or a custom
+  // deployment that opts in). In the multi-agency product every agency
+  // collects into its own Razorpay account — falling back to shared keys
+  // would route one agency's customer payments into someone else's account.
+  if (
+    sharedRazorpayFallbackAllowed() &&
+    process.env.RAZORPAY_KEY_ID &&
+    process.env.RAZORPAY_KEY_SECRET
+  ) {
     return {
       configured: true,
       source: "env",

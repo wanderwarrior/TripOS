@@ -3,6 +3,7 @@ import { ArrowRight, CheckCircle2, Circle, Sparkles } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireAgency } from "@/lib/session";
 import { isWhatsappConfiguredForAgency } from "@/server/services/integrations";
+import { WHATSAPP_API_ENABLED } from "@/lib/features";
 
 // Self-serve "Getting started" checklist on the dashboard. It walks a new
 // agency along the path that makes tripOS worth paying for (itinerary →
@@ -47,7 +48,7 @@ export async function OnboardingPanel() {
         select: { id: true },
       }),
       prisma.membership.count({ where: { agencyId } }),
-      isWhatsappConfiguredForAgency(agencyId),
+      WHATSAPP_API_ENABLED ? isWhatsappConfiguredForAgency(agencyId) : false,
     ]);
 
   const tripHref = latestTrip ? `/trips/${latestTrip.id}#quote-editor` : "/trips/new";
@@ -119,7 +120,7 @@ export async function OnboardingPanel() {
       cta: "Add GSTIN",
       done: Boolean(settings?.gstin),
     }] : []),
-    ...(isOwner ? [{
+    ...(isOwner && WHATSAPP_API_ENABLED ? [{
       key: "whatsapp",
       label: "Connect WhatsApp Business (optional)",
       hint: "Send from tripOS directly. Copied links work without it.",

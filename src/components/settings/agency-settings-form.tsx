@@ -72,7 +72,7 @@ export function AgencySettingsForm({
     website: initial?.website ?? "",
     authorizedSignatory: initial?.authorizedSignatory ?? "",
     signatoryDesignation: initial?.signatoryDesignation ?? "",
-    invoicePrefix: initial?.invoicePrefix ?? "TC",
+    invoicePrefix: initial?.invoicePrefix ?? "INV",
     defaultTaxScheme: initial?.defaultTaxScheme ?? "GST_5_NO_ITC",
     defaultTaxableBasis: initial?.defaultTaxableBasis ?? "FULL_AMOUNT",
     defaultSacCode: initial?.defaultSacCode ?? "998552",

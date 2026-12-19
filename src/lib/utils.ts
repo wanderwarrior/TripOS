@@ -62,6 +62,17 @@ export function dayNumberForDate(
 }
 
 /** Up to two initials for a monogram, e.g. "Coral Coast Holidays" → "CC". */
+/**
+ * Starting invoice prefix for a new agency, from its initials
+ * ("Harbour Lights Travel" → "HLT"). The owner can change it before the
+ * first invoice is issued.
+ */
+export function suggestInvoicePrefix(name: string | null | undefined): string {
+  const words = (name ?? "").trim().split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w));
+  const letters = words.slice(0, 3).map((w) => w.match(/[A-Za-z0-9]/)![0]).join("");
+  return letters.length >= 2 ? letters.toUpperCase() : "INV";
+}
+
 export function monogram(name: string): string {
   const words = name.trim().split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w));
   const letters = words.slice(0, 2).map((w) => w.match(/[A-Za-z0-9]/)![0]);

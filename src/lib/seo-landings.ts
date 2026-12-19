@@ -54,7 +54,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
           "**AI itinerary builder** — a detailed day-by-day plan in seconds.",
           "**White-labelled proposals** — your logo and brand; your cost and margin stay private.",
           "**Quotes, bookings & GST invoices** — versioned quotes that convert to bookings and compliant tax invoices.",
-          "**WhatsApp** — send proposals, invoices and reminders where clients reply.",
+          "**WhatsApp** — share proposals, invoices and payment links in one tap, where clients reply.",
           "**Online payments** — collect deposits and balances via Indian gateways.",
           "**CRM & operations** — leads, customers, vendors and the full trip lifecycle.",
         ],
@@ -122,7 +122,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
       },
       {
         h2: "Follow up where clients reply: WhatsApp",
-        body: "Send proposals, reminders and follow-ups over official WhatsApp, and track what was opened. On Pro, automate reminders so no payment or follow-up is forgotten.",
+        body: "Share proposals, invoices and payment links on WhatsApp in one tap from your own number, see when a proposal is opened, and set follow-up reminders so no lead goes cold.",
       },
       {
         h2: "More than a generic CRM",
@@ -243,7 +243,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
     faqs: [
       {
         q: "What is travel proposal software?",
-        a: "Travel proposal software helps agents build and send client trip proposals — itinerary, inclusions and pricing — quickly and professionally. tripOS adds AI itineraries, white-label branding and WhatsApp delivery.",
+        a: "Travel proposal software helps agents build and send client trip proposals — itinerary, inclusions and pricing — quickly and professionally. tripOS adds AI itineraries, white-label branding and one-tap WhatsApp sharing.",
       },
       {
         q: "How fast can I make a proposal?",
@@ -488,7 +488,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
     faqs: [
       {
         q: "Is there an Indian alternative to Travefy?",
-        a: `Yes — tripOS is built for India, adding GST-compliant invoicing, INR payments and WhatsApp delivery to AI itineraries and branded proposals, from ${standardStarterPrice}/month with a free trial.`,
+        a: `Yes — tripOS is built for India, adding GST-compliant invoicing, INR payments and one-tap WhatsApp sharing to AI itineraries and branded proposals, from ${standardStarterPrice}/month with a free trial.`,
       },
       {
         q: "How is tripOS different from Travefy?",

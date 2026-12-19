@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation";
+import { WHATSAPP_API_ENABLED } from "@/lib/features";
 import Link from "next/link";
 import { LineChart, MessageCircle, Sparkles } from "lucide-react";
 import type { Prisma, WhatsappDirection, WhatsappStatus } from "@prisma/client";
@@ -31,6 +33,8 @@ export default async function CommunicationsPage({
 }: {
   searchParams: SearchParams;
 }) {
+  // Custom-plan feature (WhatsApp Cloud API) — hidden on Starter/Pro.
+  if (!WHATSAPP_API_ENABLED) notFound();
   const { agencyId } = await requireAgency();
 
   const where: Prisma.WhatsappMessageWhereInput = { agencyId };

@@ -1,5 +1,6 @@
 "use server";
 
+import { WHATSAPP_API_ENABLED } from "@/lib/features";
 import { prisma } from "@/lib/prisma";
 import { requireAgency } from "@/lib/session";
 
@@ -30,7 +31,8 @@ export async function recentNotificationsAction(): Promise<NotificationItem[]> {
         createdAt: { gte: since },
       },
       orderBy: { createdAt: "desc" },
-      take: 15,
+      // Inbound replies only reach tripOS through the Cloud API (custom plans).
+      take: WHATSAPP_API_ENABLED ? 15 : 0,
       include: { contact: { select: { id: true, name: true } } },
     }),
     prisma.activity.findMany({

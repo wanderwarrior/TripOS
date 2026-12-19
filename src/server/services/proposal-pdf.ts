@@ -196,17 +196,33 @@ function buildSnapshot(
 }
 
 /**
- * Swap the agency logos for sources @react-pdf can draw. A WEBP/GIF/AVIF or
- * unreachable logo becomes null, so the document shows its monogram seal
- * instead of an empty box.
+ * Swap the agency logos and cover photo for sources @react-pdf can draw. A
+ * WEBP/GIF/AVIF or unreachable logo becomes null (the document shows its seal
+ * monogram); an undrawable cover photo is dropped (the plain cover shows)
+ * instead of leaving an empty box.
  */
-async function withPdfLogos(
+async function withPdfImages(
   snap: ProposalPdfSnapshot
 ): Promise<ProposalPdfSnapshot> {
   const { logoLight, logoDark } = snap.agency;
-  const light = await pdfImageSrc(logoLight);
-  const dark = logoDark === logoLight ? light : await pdfImageSrc(logoDark);
-  return { ...snap, agency: { ...snap.agency, logoLight: light, logoDark: dark } };
+  const cover =
+    snap.branding.coverStyle === "photo" ? snap.itinerary?.coverImageUrl : null;
+  const [light, dark, coverSrc] = await Promise.all([
+    pdfImageSrc(logoLight),
+    logoDark === logoLight ? null : pdfImageSrc(logoDark),
+    cover ? pdfImageSrc(cover) : null,
+  ]);
+  return {
+    ...snap,
+    agency: {
+      ...snap.agency,
+      logoLight: light,
+      logoDark: logoDark === logoLight ? light : dark,
+    },
+    itinerary: snap.itinerary
+      ? { ...snap.itinerary, coverImageUrl: coverSrc ?? undefined }
+      : null,
+  };
 }
 
 /** Fetch by public share token. Used by the customer-facing PDF endpoint. */
@@ -218,7 +234,7 @@ export async function getProposalSnapshotByToken(
     include: PROPOSAL_INCLUDE,
   });
   if (!quote) return null;
-  return withPdfLogos(buildSnapshot(quote));
+  return withPdfImages(buildSnapshot(quote));
 }
 
 /** Fetch by quoteId — caller is responsible for agency-tenancy auth. */
@@ -231,7 +247,7 @@ export async function getProposalSnapshotByQuoteId(
     include: PROPOSAL_INCLUDE,
   });
   if (!quote) return null;
-  return withPdfLogos(buildSnapshot(quote));
+  return withPdfImages(buildSnapshot(quote));
 }
 
 export function proposalPdfFilename(snap: ProposalPdfSnapshot): string {

@@ -54,6 +54,7 @@ const RELEASES: Release[] = [
       "Automated payment reminders over WhatsApp at configurable stages.",
       "Template editor for proposals, invoices and nudges.",
       "Auto-reconciliation of payment links against bookings.",
+      "Update: WhatsApp sending, templates and automations are now offered on custom plans; Starter and Pro share on WhatsApp with one tap.",
     ],
   },
 ];

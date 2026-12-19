@@ -88,7 +88,7 @@ export async function Landing({
 
 const TRUST_SIGNALS = [
   { icon: ShieldCheck, label: "GST-compliant invoicing" },
-  { icon: MessageCircle, label: "Official WhatsApp Cloud API" },
+  { icon: MessageCircle, label: "One-tap WhatsApp sharing" },
   { icon: CreditCard, label: "INR pricing & payments" },
   { icon: Zap, label: "Set up in minutes" },
 ];
@@ -270,7 +270,6 @@ const COMPETITOR_ROWS: { label: string; marks: Mark[] }[] = [
   { label: "AI-generated itineraries", marks: ["y", "p", "p", "p", "n"] },
   { label: "Enquiry → proposal → booking → GST invoice, in one flow", marks: ["y", "p", "p", "n", "n"] },
   { label: "Built for India (GST-compliant invoicing + INR)", marks: ["y", "y", "y", "n", "p"] },
-  { label: "WhatsApp messaging built in", marks: ["y", "p", "p", "n", "p"] },
   { label: "Premium, white-labelled proposals", marks: ["y", "p", "p", "y", "n"] },
   { label: "Self-serve setup + free trial, no sales cycle", marks: ["y", "n", "n", "y", "y"] },
   { label: `Standard plans from ${formatPlanPrice(standardMonthly("STARTER"))}/mo`, marks: ["y", "p", "p", "p", "y"] },
@@ -394,11 +393,11 @@ function CompetitorComparison() {
 // --- integrations ---------------------------------------------------------
 
 const INTEGRATIONS = [
-  { icon: MessageCircle, label: "WhatsApp Cloud API" },
-  { icon: CreditCard, label: "Razorpay & Stripe" },
+  { icon: MessageCircle, label: "WhatsApp share links" },
+  { icon: CreditCard, label: "Razorpay payments" },
   { icon: FileText, label: "GST tax invoicing" },
   { icon: Calendar, label: "Itinerary & vouchers" },
-  { icon: Globe, label: "Custom domains" },
+  { icon: Globe, label: "Gmail & Google Drive" },
   { icon: Users, label: "Team roles & access" },
 ];
 

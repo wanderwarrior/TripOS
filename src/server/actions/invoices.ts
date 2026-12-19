@@ -1,8 +1,11 @@
 "use server";
 
+import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { assertCan } from "@/lib/session";
+import { prisma } from "@/lib/prisma";
+import { siteUrl } from "@/lib/structured-data";
 import {
   createOrRefreshDraftInvoice,
   issueInvoice,
@@ -104,4 +107,55 @@ export async function updateDraftInvoiceAction(
   revalidatePath(`/invoices/${invoice.id}`);
   revalidatePath("/invoices");
   return { ok: true as const, grandTotal: invoice.grandTotal };
+}
+
+/**
+ * Click-to-chat share for an issued invoice: makes sure the invoice has a
+ * public link and returns the recipient phone plus a ready-to-send message.
+ * Doesn't send anything — the agent sends it from their own WhatsApp.
+ */
+export async function getInvoiceShareMessageAction(invoiceId: string) {
+  const user = await assertCan("invoice:share");
+  const invoice = await prisma.invoice.findFirst({
+    where: { id: invoiceId, agencyId: user.activeAgencyId },
+    select: {
+      id: true,
+      status: true,
+      shareToken: true,
+      invoiceNumber: true,
+      grandTotal: true,
+      booking: {
+        select: { trip: { select: { contact: { select: { name: true, phone: true } } } } },
+      },
+      agency: {
+        select: { name: true, settings: { select: { tradeName: true, legalName: true } } },
+      },
+    },
+  });
+  if (!invoice) throw new Error("Invoice not found");
+  if (invoice.status !== "ISSUED") throw new Error("Issue the invoice before sharing it");
+
+  let token = invoice.shareToken;
+  if (!token) {
+    token = randomBytes(18).toString("base64url");
+    await prisma.invoice.update({ where: { id: invoice.id }, data: { shareToken: token } });
+  }
+
+  const url = `${siteUrl()}/api/invoices/${invoice.id}/pdf?token=${token}`;
+  const contact = invoice.booking?.trip?.contact;
+  const first = contact?.name?.trim().split(/\s+/)[0] || "there";
+  const agency =
+    invoice.agency.settings?.tradeName ||
+    invoice.agency.settings?.legalName ||
+    invoice.agency.name;
+  const amount = new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(invoice.grandTotal);
+  const message =
+    `Hi ${first}, here is your invoice ${invoice.invoiceNumber ?? ""} from ${agency} for ${amount}.`.replace(/\s+\./, ".") +
+    `\n\nView or download: ${url}`;
+
+  return { phone: contact?.phone ?? null, message };
 }

@@ -80,8 +80,8 @@ const STAGES: Stage[] = [
     label: "Grow",
     icon: BarChart3,
     title: "See exactly what makes you money",
-    desc: "Reports on your funnel, margins and ROI by agent and source — plus WhatsApp automations that follow up for you.",
-    bullets: ["Funnel & margin reports", "Agent & source ROI", "WhatsApp automations"],
+    desc: "Reports on your funnel, margins and ROI by agent and source — plus follow-up reminders so no lead goes cold.",
+    bullets: ["Funnel & margin reports", "Agent & source ROI", "Follow-up reminders"],
   },
 ];
 

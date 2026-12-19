@@ -5,6 +5,26 @@ const nextConfig = {
       bodySizeLimit: "2mb",
     },
   },
+  async redirects() {
+    // WhatsApp Cloud API sending is a custom-plan feature (src/lib/features.ts).
+    // Without it, the setup article is replaced by the click-to-chat one and
+    // old Communications links go to the dashboard.
+    // Temporary (307): both come back when the flag is on.
+    if (process.env.NEXT_PUBLIC_ENABLE_WHATSAPP_API === "1") return [];
+    return [
+      {
+        source: "/help/connect-whatsapp",
+        destination: "/help/share-on-whatsapp",
+        permanent: false,
+      },
+      // Communications (WhatsApp inbox, templates, automations) is hidden too.
+      {
+        source: "/communications/:path*",
+        destination: "/dashboard",
+        permanent: false,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

@@ -8,6 +8,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { runDueWhatsappAutomations } from "@/server/jobs/whatsapp-automation";
+import { WHATSAPP_API_ENABLED } from "@/lib/features";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,6 +23,10 @@ function authorize(req: NextRequest) {
 export async function GET(req: NextRequest) {
   if (!authorize(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  // Automations are a custom-plan feature; nothing runs when it's off.
+  if (!WHATSAPP_API_ENABLED) {
+    return NextResponse.json({ ok: true, skipped: "whatsapp-api-disabled" });
   }
   try {
     const result = await runDueWhatsappAutomations();

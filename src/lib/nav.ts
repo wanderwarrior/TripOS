@@ -3,6 +3,7 @@
 // and the mobile drawer ([mobile-nav.tsx](src/components/mobile-nav.tsx)) so
 // the two never drift apart.
 
+import { WHATSAPP_API_ENABLED } from "@/lib/features";
 import {
   BarChart3,
   Building2,
@@ -108,12 +109,17 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Engage",
     items: [
-      {
-        href: "/communications",
-        label: "Communications",
-        icon: MessageCircle,
-        desc: "WhatsApp threads, templates and message history.",
-      },
+      // Custom-plan feature (WhatsApp Cloud API) — hidden on Starter/Pro.
+      ...(WHATSAPP_API_ENABLED
+        ? [
+            {
+              href: "/communications",
+              label: "Communications",
+              icon: MessageCircle,
+              desc: "WhatsApp threads, templates and message history.",
+            },
+          ]
+        : []),
       {
         href: "/follow-ups",
         label: "Follow-ups",
