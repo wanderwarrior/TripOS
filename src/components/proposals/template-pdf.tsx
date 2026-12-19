@@ -120,6 +120,8 @@ type Ctx = {
   start: Date | null;
   stops: RouteStop[];
   summary: string;
+  /** Cover photo as a data: URL (proposal-pdf pre-fetches it), or null. */
+  cover: string | null;
 };
 
 function makeStyles(p: TemplatePalette, f: Fonts, accentInk: string) {
@@ -204,18 +206,63 @@ function SecHead({ c, kicker, title }: { c: Ctx; kicker: string; title: string }
 
 // ------------------------------------------------------------------ covers
 
+/** Full-bleed photo with a flat tint over it. Opacity, not rgba: rgba renders wrong. */
+function PhotoLayer({ src, tint, strength, height }: { src: string; tint: string; strength: number; height?: number }) {
+  // Full page: pin all four edges (like the frame lines) so padded pages don't overflow.
+  const box = height
+    ? { position: "absolute" as const, top: 0, left: 0, width: W, height }
+    : { position: "absolute" as const, top: 0, left: 0, right: 0, bottom: 0 };
+  return (
+    <>
+      <Image src={src} style={{ ...box, objectFit: "cover" }} />
+      <View style={{ ...box, backgroundColor: tint, opacity: strength }} />
+    </>
+  );
+}
+
+/**
+ * A tint that fades in over `height` points, for photo edges. react-pdf
+ * ignores stop-opacity in SVG gradients, so this stacks layers that each run
+ * to the solid end: every layer edge is a small step, never a seam line.
+ * `up` fades towards the top instead (solid at `top`).
+ */
+export function Fade({ color, top, height, max = 1, up = false }: { color: string; top: number; height: number; max?: number; up?: boolean }) {
+  const steps = 28;
+  const coverage = (k: number) => max * (k / steps) ** 1.4;
+  const layers = [];
+  for (let k = 1; k <= steps; k++) {
+    // Opacity this layer needs so the stack reaches coverage(k).
+    const a = 1 - (1 - coverage(k)) / (1 - coverage(k - 1));
+    const start = (height * (k - 1)) / steps;
+    layers.push(
+      <View
+        key={k}
+        style={{ position: "absolute", left: 0, width: W, backgroundColor: color, opacity: a, ...(up ? { top, height: height - start } : { top: top + start, height: height - start }) }}
+      />
+    );
+  }
+  return <>{layers}</>;
+}
+
 function JourneyCover({ c }: { c: Ctx }) {
-  const mw = W - PAD * 2, mh = 250;
+  const mw = W - PAD * 2, mh = c.cover ? 190 : 250;
   const { points, path } = routeLayout(c.stops.length, mw, mh, hashSeed(c.snap.trip.destination + c.stops.map((s) => s.city).join()));
   const dots: ReactNode[] = [];
   for (let x = 6; x < mw; x += 20) for (let y = 6; y < mh; y += 20) dots.push(<Circle key={`${x}-${y}`} cx={x} cy={y} r={0.8} fill={alpha(c.p.onSurface, 0.18, c.p.surface)} />);
   return (
     <Page size="A4" style={c.s.cover}>
+      {c.cover && (
+        <>
+          <PhotoLayer src={c.cover} tint={c.p.surface} strength={0.3} height={290} />
+          <Fade color={c.p.surface} top={0} height={110} max={0.55} up />
+          <Fade color={c.p.surface} top={130} height={161} />
+        </>
+      )}
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
         <Brand c={c} onDark color={c.p.onSurface} />
         <Text style={{ fontSize: 7.5, letterSpacing: 1.5, textTransform: "uppercase", opacity: 0.75 }}>Itinerary · v{c.snap.meta.version}</Text>
       </View>
-      <View style={{ marginTop: 52 }}>
+      <View style={{ marginTop: c.cover ? 118 : 52 }}>
         <Text style={c.s.eyebrow}>{c.snap.trip.travelType} journey</Text>
         <Text style={{ fontFamily: c.f.display, fontSize: 56, marginTop: 8, marginBottom: 10 }}>{safe(c.snap.trip.destination)}</Text>
         <Text style={{ fontSize: 10.5, lineHeight: 1.55, opacity: 0.88, maxWidth: 420 }}>{c.summary}</Text>
@@ -283,6 +330,7 @@ function PostcardCover({ c }: { c: Ctx }) {
         <Text style={{ fontSize: 7.5, letterSpacing: 1.5, textTransform: "uppercase", color: c.p.muted }}>Travel proposal · v{c.snap.meta.version}</Text>
       </View>
       <View style={{ marginTop: 34, backgroundColor: "#FFFDF9", borderRadius: 4, padding: 28, borderWidth: 0.5, borderColor: alpha(c.p.ink, 0.12, c.p.paper) }}>
+        {c.cover && <Image src={c.cover} style={{ height: 200, objectFit: "cover", borderRadius: 3, marginBottom: 20 }} />}
         <Text style={{ fontFamily: "Times-Italic", fontSize: 22, color: c.p.accent }}>Greetings from</Text>
         <Text style={{ fontFamily: c.f.display, fontSize: 58, marginTop: 4, color: c.p.ink }}>{safe(c.snap.trip.destination)}</Text>
         <Text style={{ fontSize: 7.5, letterSpacing: 1.4, textTransform: "uppercase", color: c.p.muted, marginTop: 6 }}>
@@ -302,6 +350,12 @@ function PostcardCover({ c }: { c: Ctx }) {
                 {holes.map((h, i) => <Circle key={i} cx={h.x} cy={h.y} r={3} fill={c.p.surface} />)}
                 <Rect x="7" y="7" width={sw - 14} height={sh - 14} fill={c.p.accent} />
               </Svg>
+              {c.cover && (
+                <>
+                  <Image src={c.cover} style={{ position: "absolute", top: 11, left: 11, width: sw - 14, height: sh - 14, objectFit: "cover" }} />
+                  <View style={{ position: "absolute", top: 11, left: 11, width: sw - 14, height: sh - 14, backgroundColor: "#000000", opacity: 0.3 }} />
+                </>
+              )}
               <Text style={{ position: "absolute", top: 18, left: 0, width: sw + 8, textAlign: "center", fontSize: 6, letterSpacing: 1.4, color: "#FFFDF9", fontFamily: c.f.bold }}>{c.snap.trip.travelType.toUpperCase().slice(0, 14)}</Text>
               <Text style={{ position: "absolute", top: 38, left: 0, width: sw + 8, textAlign: "center", fontSize: 34, color: "#FFFDF9", fontFamily: "Times-Roman" }}>{placeInitials(c.snap.trip.destination)}</Text>
               <Text style={{ position: "absolute", top: 90, left: 0, width: sw + 8, textAlign: "center", fontSize: 6, letterSpacing: 1.4, color: "#FFFDF9", fontFamily: c.f.bold }}>{c.snap.trip.days} DAYS</Text>
@@ -341,6 +395,7 @@ function NoirCover({ c }: { c: Ctx }) {
   };
   return (
     <Page size="A4" style={[c.s.cover, { alignItems: "center", justifyContent: "space-between", paddingVertical: 70, textAlign: "center" }]}>
+      {c.cover && <PhotoLayer src={c.cover} tint={c.p.surface} strength={0.64} />}
       <View style={{ position: "absolute", top: 22, left: 22, right: 22, bottom: 22, borderWidth: 0.7, borderColor: c.p.accent }} />
       <View style={{ position: "absolute", top: 27, left: 27, right: 27, bottom: 27, borderWidth: 0.4, borderColor: alpha(c.p.accent, 0.6, c.p.surface) }} />
       {(["tl", "tr", "bl", "br"] as const).map(corner)}
@@ -375,6 +430,7 @@ function ExpeditionCover({ c }: { c: Ctx }) {
   const exp = c.days.reduce((n, d) => n + (d.activities?.length ?? 0), 0);
   return (
     <Page size="A4" style={[c.s.cover, { padding: 0 }]}>
+      {c.cover && <PhotoLayer src={c.cover} tint={c.p.surface} strength={0.74} />}
       <View style={{ position: "absolute", top: 0, left: 0 }}>
         <Svg width={595} height={841}>
           {paths.map((d, i) => <Path key={i} d={d} stroke={c.p.accent} strokeWidth={0.8} strokeOpacity={0.22} fill="none" />)}
@@ -422,6 +478,9 @@ function AgendaCover({ c }: { c: Ctx }) {
             </View>
           ))}
         </View>
+        {c.cover && c.days.length <= 10 && (
+          <Image src={c.cover} style={{ marginTop: 20, height: 150, objectFit: "cover", borderRadius: 6 }} />
+        )}
         {c.snap.branding.showAtAGlance && c.days.length > 0 && (
           <View style={{ marginTop: 24, borderRadius: 6, borderWidth: 0.6, borderColor: alpha(c.p.ink, 0.12, c.p.paper) }}>
             <View style={{ flexDirection: "row", backgroundColor: c.p.surface, paddingVertical: 6, paddingHorizontal: 8 }}>
@@ -780,6 +839,7 @@ export function TemplatePdfDocument({ snapshot, template }: { snapshot: Proposal
     start: snapshot.trip.startDate ? new Date(snapshot.trip.startDate) : null,
     stops: routeStops(days, snapshot.trip.destination),
     summary: safe(snapshot.itinerary?.summary) || `A ${snapshot.trip.days}-day ${snapshot.trip.travelType.toLowerCase()} journey through ${safe(snapshot.trip.destination)}, planned day by day.`,
+    cover: snapshot.branding.coverStyle === "photo" ? snapshot.itinerary?.coverImageUrl || null : null,
   };
   const Cover = COVERS[template];
   const Days = DAYS[template];

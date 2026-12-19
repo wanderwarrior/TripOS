@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createElement } from "react";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { describe, expect, it } from "vitest";
 import { TemplatePdfDocument } from "./template-pdf";
-import { ProposalDocument } from "./proposal-document";
+import { ProposalDocument, themeStyles } from "./proposal-document";
 import type { ProposalPdfSnapshot } from "@/server/services/proposal-pdf";
 import { SAMPLE_ITINERARY, SAMPLE_PRICING } from "@/lib/sample-proposal";
 import { TEMPLATE_IDS, isLegacyTemplate, resolveTemplate, type DesignTemplateId } from "@/lib/templates";
@@ -66,6 +68,58 @@ describe("design template PDFs", () => {
     });
     const buf = await renderToBuffer(createElement(TemplatePdfDocument, { snapshot: snap, template }));
     expect(buf.length).toBeGreaterThan(1000);
+  }, 30000);
+
+  // proposal-pdf hands the renderer a pre-fetched data: URL; use the real sample cover.
+  const PHOTO = `data:image/jpeg;base64,${readFileSync(join(process.cwd(), "public/samples/bali/cover.jpg")).toString("base64")}`;
+  const pageCount = (buf: Buffer) => buf.toString("latin1").match(/\/Type \/Page\b/g)?.length ?? 0;
+
+  it.each(DESIGNS)("%s draws the cover photo without adding pages", async (template) => {
+    const withPhoto = snapshot({
+      template,
+      itinerary: { ...SAMPLE_ITINERARY, coverImageUrl: PHOTO },
+      branding: { ...snapshot().branding, coverStyle: "photo" },
+    });
+    const photo = await renderToBuffer(createElement(TemplatePdfDocument, { snapshot: withPhoto, template }));
+    const plain = await renderToBuffer(createElement(TemplatePdfDocument, { snapshot: snapshot({ template }), template }));
+    expect(photo.toString("latin1")).toContain("/Subtype /Image");
+    expect(plain.toString("latin1")).not.toContain("/Subtype /Image");
+    expect(pageCount(photo)).toBe(pageCount(plain));
+  }, 30000);
+
+  it.each(["classic", "editorial"] as const)("%s keeps the cover text on the photo page", async (theme) => {
+    const make = (coverStyle: "photo" | "gradient") =>
+      snapshot({
+        template: theme,
+        itinerary: { ...SAMPLE_ITINERARY, coverImageUrl: PHOTO },
+        branding: { ...snapshot().branding, theme, coverStyle },
+      });
+    const photo = await renderToBuffer(createElement(ProposalDocument, { snapshot: make("photo") }));
+    const plain = await renderToBuffer(createElement(ProposalDocument, { snapshot: make("gradient") }));
+    expect(photo.toString("latin1")).toContain("/Subtype /Image");
+    expect(pageCount(photo)).toBe(pageCount(plain));
+  }, 30000);
+
+  it("gives Signature, Editorial and Minimal different type", async () => {
+    const fonts = async (theme: "classic" | "editorial" | "minimal") => {
+      const buf = await renderToBuffer(
+        createElement(ProposalDocument, {
+          snapshot: snapshot({ template: theme, branding: { ...snapshot().branding, theme } }),
+        }),
+      );
+      return [...new Set(buf.toString("latin1").match(/\/BaseFont \/[A-Za-z-]+/g) ?? [])].sort().join(",");
+    };
+    const [signature, minimal] = await Promise.all([fonts("classic"), fonts("minimal")]);
+    expect(signature).toContain("Times-Roman");
+    expect(minimal).not.toContain("Times-Roman");
+
+    const base = { coverTitle: { fontFamily: "Times-Roman", fontSize: 60 }, coverSub: { fontFamily: "Times-Italic", fontSize: 14 } };
+    const styled = (theme: "classic" | "editorial" | "minimal") =>
+      themeStyles(base as never, theme) as unknown as typeof base;
+    expect(styled("classic").coverTitle.fontFamily).toBe("Times-Roman");
+    expect(styled("editorial").coverTitle.fontFamily).toBe("Times-Italic");
+    expect(styled("minimal").coverTitle.fontFamily).toBe("Helvetica-Bold");
+    expect(styled("minimal").coverSub.fontFamily).toBe("Helvetica");
   }, 30000);
 
   it("ProposalDocument routes design templates to the new renderer", async () => {

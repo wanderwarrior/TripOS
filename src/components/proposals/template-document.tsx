@@ -70,6 +70,8 @@ export type TemplateOptions = {
   showRegisteredFooter?: boolean;
   signatureNote?: string | null;
   tagline?: string | null;
+  /** Agency cover style. Only "photo" (the default) shows the cover photo. */
+  coverStyle?: "photo" | "gradient" | "solid" | null;
 };
 
 type Ctx = {
@@ -84,7 +86,9 @@ type Ctx = {
   version?: number;
   preparedAt?: string | null;
   validityDays: number;
-  opts: Required<Omit<TemplateOptions, "signatureNote" | "tagline">> & {
+  /** Cover photo, when the trip has one and the agency uses photo covers. */
+  cover: string | null;
+  opts: Required<Omit<TemplateOptions, "signatureNote" | "tagline" | "coverStyle">> & {
     signatureNote: string | null;
     tagline: string;
   };
@@ -196,9 +200,33 @@ function RouteMap({ c, width = 640, height = 400 }: { c: Ctx; width?: number; he
   );
 }
 
+// ---------------------------------------------------------------- photos
+
+/** Full-bleed cover photo; each design tints it in CSS. */
+function CoverPhoto({ src }: { src: string | null }) {
+  if (!src) return null;
+  return (
+    <div className="tp-cover-photo" aria-hidden>
+      {/* eslint-disable-next-line @next/next/no-img-element -- agency uploads and samples; no fixed hosts */}
+      <img src={src} alt="" decoding="async" />
+    </div>
+  );
+}
+
+function DayPhoto({ d, className }: { d: ItineraryDay; className: string }) {
+  if (!d.imageUrl) return null;
+  return (
+    <div className={className}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- agency uploads and samples; no fixed hosts */}
+      <img src={d.imageUrl} alt={cleanTitle(d.title)} loading="lazy" decoding="async" />
+    </div>
+  );
+}
+
 function JourneyCover({ c }: { c: Ctx }) {
   return (
-    <header className="tp-cover">
+    <header className="tp-cover" data-photo={c.cover ? "" : undefined}>
+      <CoverPhoto src={c.cover} />
       <div className="tp-cover-top">
         <Brand c={c} onDark />
         <div className="tp-ref">Itinerary{c.version ? ` · v${c.version}` : ""}</div>
@@ -240,7 +268,8 @@ function JourneyDays({ c }: { c: Ctx }) {
             <article key={i} className="tp-tl-day">
               {moved && <div className="tp-tl-move">On to {d.city}</div>}
               <div className="tp-tl-node">{i + 1}</div>
-              <div className="tp-tl-card">
+              <div className={`tp-tl-card${d.imageUrl ? " has-photo" : ""}`}>
+                <div className="tp-tl-body">
                 <div className="tp-meta-line">
                   Day {String(i + 1).padStart(2, "0")}
                   {date && <> · {fmt(date, { weekday: "short", day: "numeric", month: "short" })}</>}
@@ -252,6 +281,8 @@ function JourneyDays({ c }: { c: Ctx }) {
                   <ul className="tp-pills">{d.activities!.map((a, k) => <li key={k}>{a}</li>)}</ul>
                 )}
                 <DayExtras d={d} />
+                </div>
+                <DayPhoto d={d} className="tp-tl-photo" />
               </div>
             </article>
           );
@@ -270,6 +301,12 @@ function Stamp({ c }: { c: Ctx }) {
       <rect x="0" y="0" width={w} height={h} className="tp-stamp-paper" />
       {perforation(w, h, 10).map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="4.2" className="tp-stamp-hole" />)}
       <rect x="10" y="10" width={w - 20} height={h - 20} className="tp-stamp-face" />
+      {c.cover && (
+        <>
+          <image href={c.cover} x="10" y="10" width={w - 20} height={h - 20} preserveAspectRatio="xMidYMid slice" />
+          <rect x="10" y="10" width={w - 20} height={h - 20} className="tp-stamp-shade" />
+        </>
+      )}
       <text x={w / 2} y={h / 2 + 8} textAnchor="middle" className="tp-stamp-ini">{placeInitials(c.trip.destination)}</text>
       <text x={w / 2} y={h - 24} textAnchor="middle" className="tp-stamp-sub">{c.trip.days} DAYS</text>
       <text x={w / 2} y={30} textAnchor="middle" className="tp-stamp-sub">{c.trip.travelType.toUpperCase().slice(0, 14)}</text>
@@ -300,7 +337,8 @@ function PostcardCover({ c }: { c: Ctx }) {
         <div className="tp-ref">Travel proposal{c.version ? ` · v${c.version}` : ""}</div>
       </div>
       <div className="tp-card-pc">
-        <div className="tp-pc-left">
+        <div className={`tp-pc-left${c.cover ? " has-photo" : ""}`}>
+          <CoverPhoto src={c.cover} />
           <div className="tp-script">Greetings from</div>
           <h1 className="tp-title">{c.trip.destination}</h1>
           <div className="tp-pc-meta">{rangeLabel(c.start, c.trip.days)} · {nightsLabel(c.trip.days)} · {c.trip.travelers} travellers</div>
@@ -331,6 +369,7 @@ function PostcardDays({ c }: { c: Ctx }) {
           const date = dayDate(c.start, i);
           return (
             <article key={i} className="tp-pc-day">
+              <DayPhoto d={d} className="tp-pc-photo" />
               <div className="tp-pc-day-head">
                 <span className="tp-pc-badge">Day {i + 1}</span>
                 <span className="tp-pc-where">{d.city || c.trip.destination}</span>
@@ -371,7 +410,8 @@ function DecoCorner({ pos }: { pos: "tl" | "tr" | "bl" | "br" }) {
 
 function NoirCover({ c }: { c: Ctx }) {
   return (
-    <header className="tp-cover">
+    <header className="tp-cover" data-photo={c.cover ? "" : undefined}>
+      <CoverPhoto src={c.cover} />
       <DecoFrame />
       {(["tl", "tr", "bl", "br"] as const).map((p) => <DecoCorner key={p} pos={p} />)}
       <div className="tp-noir-inner">
@@ -411,6 +451,7 @@ function NoirDays({ c }: { c: Ctx }) {
                 {[d.city, date && fmt(date, { weekday: "long", day: "numeric", month: "long" })].filter(Boolean).join(" · ") || `Day ${i + 1}`}
               </div>
               <h3 className="tp-day-title">{cleanTitle(d.title)}</h3>
+              <DayPhoto d={d} className="tp-noir-photo" />
               {d.summary && <p className="tp-day-text">{d.summary}</p>}
               {(d.activities?.length ?? 0) > 0 && (
                 <ul className="tp-dashes">{d.activities!.map((a, k) => <li key={k}>{a}</li>)}</ul>
@@ -444,7 +485,8 @@ function ExpeditionCover({ c }: { c: Ctx }) {
     ["Experiences", String(experiences).padStart(2, "0")],
   ];
   return (
-    <header className="tp-cover">
+    <header className="tp-cover" data-photo={c.cover ? "" : undefined}>
+      <CoverPhoto src={c.cover} />
       <Contours c={c} />
       <div className="tp-cover-top">
         <Brand c={c} onDark />
@@ -471,7 +513,8 @@ function ExpeditionDays({ c }: { c: Ctx }) {
           const date = dayDate(c.start, i);
           return (
             <article key={i} className="tp-stage">
-              <aside className="tp-stage-side">
+              <aside className={`tp-stage-side${d.imageUrl ? " has-photo" : ""}`}>
+                <DayPhoto d={d} className="tp-stage-photo" />
                 <div className="tp-stage-no">Stage {String(i + 1).padStart(2, "0")}</div>
                 <div className="tp-stage-city">{d.city || c.trip.destination}</div>
                 {date && <div className="tp-stage-date">{fmt(date, { weekday: "short", day: "numeric", month: "short" })}</div>}
@@ -515,6 +558,12 @@ function AgendaCover({ c }: { c: Ctx }) {
           {c.recipient && <div><dt>Prepared for</dt><dd>{c.recipient}</dd></div>}
         </dl>
       </div>
+      {c.cover && (
+        <div className="tp-agenda-photo" aria-hidden>
+          {/* eslint-disable-next-line @next/next/no-img-element -- agency uploads and samples; no fixed hosts */}
+          <img src={c.cover} alt="" decoding="async" />
+        </div>
+      )}
       {c.opts.showAtAGlance && c.days.length > 0 && (
         <div className="tp-table-wrap">
           <table className="tp-table">
@@ -561,10 +610,15 @@ function AgendaDays({ c }: { c: Ctx }) {
               <span>{date ? fmt(date, { weekday: "long", day: "numeric", month: "long" }) : ""}</span>
               <span>{d.city || ""}</span>
             </div>
-            <h3 className="tp-day-title">{cleanTitle(d.title)}</h3>
-            <dl className="tp-rows">
-              {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-            </dl>
+            <div className={`tp-agenda-body${d.imageUrl ? " has-photo" : ""}`}>
+              <div>
+                <h3 className="tp-day-title">{cleanTitle(d.title)}</h3>
+                <dl className="tp-rows">
+                  {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+                </dl>
+              </div>
+              <DayPhoto d={d} className="tp-agenda-dayphoto" />
+            </div>
           </article>
         );
       })}
@@ -758,6 +812,10 @@ export function TemplateDocument({
     version: meta?.version,
     preparedAt: meta?.preparedAt ?? null,
     validityDays: meta?.validityDays ?? 14,
+    cover:
+      (options?.coverStyle ?? "photo") === "photo"
+        ? itinerary?.coverImageUrl?.trim() || null
+        : null,
     opts: {
       showAtAGlance: options?.showAtAGlance ?? true,
       showInclusions: options?.showInclusions ?? true,

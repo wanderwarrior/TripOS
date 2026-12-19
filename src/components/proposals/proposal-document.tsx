@@ -24,7 +24,7 @@ import {
   formatStopSummary,
 } from "@/lib/segment-format";
 import { isLegacyTemplate } from "@/lib/templates";
-import { TemplatePdfDocument } from "./template-pdf";
+import { Fade, TemplatePdfDocument } from "./template-pdf";
 
 // --- design tokens --------------------------------------------------------
 
@@ -142,6 +142,17 @@ function alpha(hex: string, a: number): string {
   return `rgba(${r}, ${g}, ${b}, ${a})`;
 }
 
+// Solid colour for `fg` laid over `bg` at opacity `a`. Use this for borders:
+// react-pdf draws rgba() border colours wrongly (they came out green/blue).
+function blend(fg: string, bg: string, a: number): string {
+  const ch = (hex: string, i: number) => parseInt(hex.replace("#", "").slice(i, i + 2), 16);
+  const mixed = (i: number) =>
+    Math.round(ch(fg, i) * a + ch(bg, i) * (1 - a))
+      .toString(16)
+      .padStart(2, "0");
+  return `#${mixed(0)}${mixed(2)}${mixed(4)}`;
+}
+
 // Slightly deeper shade of a light tint — used for callout / terms panels that
 // need to sit a touch darker than the page. @react-pdf has no color-mix, so we
 // scale each channel toward black by `amt`.
@@ -163,6 +174,8 @@ function Seal({
   size,
   accent,
   onDark,
+  ground,
+  font = "Times-Roman",
 }: {
   // Caller resolves which variant (light/dark) to pass for this surface.
   logoUrl: string | null;
@@ -170,7 +183,12 @@ function Seal({
   size: number;
   accent: string;
   onDark?: boolean;
+  /** Colour the seal sits on, for the ring blends. Defaults by onDark. */
+  ground?: string;
+  /** Monogram font; follows the design (sans in Minimal). */
+  font?: string;
 }) {
+  const base = ground ?? (onDark ? "#1A2238" : PAPER);
   // Logo wins if present. Render at its natural aspect ratio (height fixed,
   // width derived) with objectFit "contain" so the full mark shows — never
   // cropped into a circle the way a square cover crop would.
@@ -194,7 +212,7 @@ function Seal({
         height: size,
         borderRadius: size / 2,
         borderWidth: 1,
-        borderColor: alpha(accent, 0.65),
+        borderColor: blend(accent, base, 0.65),
         backgroundColor: onDark ? "rgba(255,255,255,0.05)" : PAPER,
         alignItems: "center",
         justifyContent: "center",
@@ -209,12 +227,12 @@ function Seal({
           bottom: inset,
           borderRadius: (size - inset * 2) / 2,
           borderWidth: 1,
-          borderColor: alpha(accent, 0.3),
+          borderColor: blend(accent, base, 0.3),
         }}
       />
       <Text
         style={{
-          fontFamily: "Times-Roman",
+          fontFamily: font,
           color: accent,
           fontSize: size * 0.42,
         }}
@@ -236,7 +254,10 @@ export function ProposalDocument({
     return <TemplatePdfDocument snapshot={snapshot} template={snapshot.template} />;
   }
   const accent = snapshot.branding.accent;
-  const styles = makeStyles(accent, snapshot.branding.surface, snapshot.branding.tint);
+  const styles = themeStyles(
+    makeStyles(accent, snapshot.branding.surface, snapshot.branding.tint),
+    snapshot.branding.theme,
+  );
   const { included, excluded } = collectInclusions(snapshot);
   const hasInclusions =
     snapshot.branding.showInclusions &&
@@ -310,6 +331,8 @@ function CoverPage({
 
   const showPhoto =
     branding.coverStyle === "photo" && !!snapshot.itinerary?.coverImageUrl;
+  // Minimal prints a light, flat cover (see themeStyles).
+  const lightCover = branding.theme === "minimal";
 
   const days = snapshot.itinerary?.days ?? [];
   const showIndex = branding.showAtAGlance && days.length > 0;
@@ -321,17 +344,21 @@ function CoverPage({
         <Image src={snapshot.itinerary!.coverImageUrl!} style={styles.coverImage} />
       )}
       <View style={styles.coverScrim} />
+      {/* Deepen the lower half, where the meta and day index sit. */}
+      {showPhoto && <Fade color={branding.surface} top={380} height={461} max={0.5} />}
 
       <View style={styles.coverInner}>
         {/* top: brand + version */}
         <View style={styles.coverTop}>
           <View style={styles.coverBrand}>
             <Seal
-              logoUrl={agency.logoLight}
+              font={styles.sealLetter.fontFamily}
+              logoUrl={lightCover ? agency.logoDark : agency.logoLight}
               agencyName={agency.name}
               size={52}
               accent={accent}
-              onDark
+              onDark={!lightCover}
+              ground={lightCover ? PAPER : branding.surface}
             />
             <View>
               <Text style={styles.coverWord}>{agency.name.toUpperCase()}</Text>
@@ -441,6 +468,7 @@ function RunningHeader({
   return (
     <View style={styles.runningHeader} fixed>
       <Seal
+        font={styles.sealLetter.fontFamily}
         logoUrl={snapshot.agency.logoDark}
         agencyName={snapshot.agency.name}
         size={30}
@@ -829,11 +857,13 @@ function ClosingPage({
       <View style={[styles.closingGlow, { backgroundColor: alpha(accent, 0.14) }]} />
       <View style={styles.closingInner}>
         <Seal
+          font={styles.sealLetter.fontFamily}
           logoUrl={agency.logoLight}
           agencyName={agency.name}
           size={78}
           accent={accent}
           onDark
+          ground={branding.surface}
         />
         <Text style={styles.closingSig}>
           {branding.signatureNote ??
@@ -868,6 +898,57 @@ function ClosingPage({
 
 type Styles = ReturnType<typeof makeStyles>;
 
+/**
+ * Signature uses the base styles as they are. Editorial and Minimal restyle
+ * them so the three classic designs look different in the PDF as well as on
+ * the web: Editorial sets its headings in italic serif, Minimal swaps the
+ * serif for a clean sans and prints a light, flat cover.
+ */
+export function themeStyles(
+  base: Styles,
+  theme: "classic" | "editorial" | "minimal",
+): Styles {
+  if (theme === "classic") return base;
+  const out: Record<string, Record<string, unknown>> = {};
+  for (const [key, value] of Object.entries(base)) {
+    const style: Record<string, unknown> = { ...value };
+    const font = style.fontFamily;
+    const size = typeof style.fontSize === "number" ? style.fontSize : 0;
+    if (theme === "editorial" && font === "Times-Roman" && size >= 19) {
+      style.fontFamily = "Times-Italic";
+    }
+    if (theme === "minimal" && typeof font === "string" && font.startsWith("Times")) {
+      style.fontFamily =
+        font === "Times-Roman" && size >= 13 ? "Helvetica-Bold" : "Helvetica";
+    }
+    out[key] = style;
+  }
+  const set = (key: keyof Styles, patch: Record<string, unknown>) => {
+    out[key] = { ...out[key], ...patch };
+  };
+  if (theme === "editorial") {
+    set("coverTitle", { fontSize: 68, lineHeight: 1 });
+    set("coverKicker", { letterSpacing: 6 });
+    set("dayTitle", { fontSize: 24 });
+  } else {
+    set("coverPage", { backgroundColor: PAPER, color: INK });
+    set("coverScrim", { opacity: 0 });
+    set("coverWord", { color: INK });
+    set("coverVLabel", { color: MUTED });
+    set("coverVValue", { color: INK });
+    set("coverTitle", { color: INK, fontSize: 54, letterSpacing: -1.5, lineHeight: 1 });
+    set("coverSub", { color: INK2 });
+    set("coverMetaRow", { borderTopColor: LINE });
+    set("heroIndexWrap", { borderTopColor: LINE });
+    set("heroIndexTitle", { color: INK });
+    set("heroIndexStay", { color: MUTED });
+    set("metaValue", { color: INK });
+    set("coverFooterText", { color: FAINT });
+    set("dayTitle", { letterSpacing: -0.4 });
+  }
+  return out as Styles;
+}
+
 function makeStyles(accent: string, surface: string, tint: string) {
   // Local aliases so the style map below reads the same as before — `surface`
   // replaces the old hardcoded navy, `tint` the ivory, `IVORY2` a deeper paper.
@@ -877,23 +958,28 @@ function makeStyles(accent: string, surface: string, tint: string) {
   return StyleSheet.create({
     // cover ----------------------------------------------------------------
     coverPage: { backgroundColor: NAVY, color: ON_DARK, padding: 0 },
+    // Monogram letter in the agency seal (themeStyles swaps it for Minimal).
+    sealLetter: { fontFamily: "Times-Roman" },
+    // Explicit size, a point short of the page: a 100%-height (or edge-
+    // pinned) image is measured as taller than the page and pushed the cover
+    // text onto a second page whenever a photo was set.
     coverImage: {
       position: "absolute",
       top: 0,
       left: 0,
-      width: "100%",
-      height: "100%",
+      width: 595.28,
+      height: 841,
       objectFit: "cover",
-      opacity: 0.5,
     },
     coverScrim: {
       position: "absolute",
       top: 0,
       left: 0,
-      width: "100%",
-      height: "100%",
+      right: 0,
+      bottom: 0,
       backgroundColor: NAVY,
-      opacity: 0.72,
+      // Lets the cover photo show (about 40%) while white text stays legible.
+      opacity: 0.6,
     },
     coverInner: {
       padding: 50,
@@ -957,7 +1043,7 @@ function makeStyles(accent: string, surface: string, tint: string) {
       marginTop: 26,
       paddingTop: 20,
       borderTopWidth: 0.5,
-      borderTopColor: "rgba(255,255,255,0.2)",
+      borderTopColor: blend("#ffffff", NAVY, 0.2),
     },
 
     // hero "at a glance" index (over the cover image) ----------------------
@@ -965,7 +1051,7 @@ function makeStyles(accent: string, surface: string, tint: string) {
       marginTop: 24,
       paddingTop: 20,
       borderTopWidth: 0.5,
-      borderTopColor: "rgba(255,255,255,0.2)",
+      borderTopColor: blend("#ffffff", NAVY, 0.2),
     },
     heroIndexEyebrow: {
       fontSize: 8,
