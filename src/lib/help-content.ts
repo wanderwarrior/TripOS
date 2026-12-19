@@ -322,6 +322,20 @@ export const HELP_ARTICLES: HelpArticle[] = [
     ],
   },
 
+  // --- Operations & vendors ---
+  {
+    slug: "build-your-vendor-list",
+    categoryId: "operations",
+    title: "Build your vendor list",
+    summary:
+      "Keep every hotel, cab operator, guide and DMC you book in one place, ready to assign to trips.",
+    steps: [
+      { heading: "Add a vendor", body: "Vendors → New vendor. Enter the name, type (Hotel, Transport, Driver, Guide, Activity, DMC), phone, email, city, GSTIN and payment terms." },
+      { heading: "Import your supplier list", body: "Vendors → Import CSV. Save your Excel or Google Sheets list as CSV with a Name column. Type, Phone, WhatsApp, Email, City, GSTIN, Payment terms and Notes are optional; without a Type column, tripOS guesses it from the name (\"Seaview Resort\" becomes Hotel). Vendors already in tripOS with the same phone, email, or name and city are skipped, so importing the same sheet twice is safe." },
+      { heading: "Mark favourites", body: "Click the star on a vendor to mark it preferred. Preferred vendors show first when you assign suppliers to a trip." },
+      { heading: "Assign to trips", body: "In Operations, assign vendors to a booking to track confirmations, vouchers and what you owe each supplier." },
+    ],
+  },
   // --- Bookings & payments ---
   {
     slug: "accept-quote-booking",

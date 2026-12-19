@@ -1,19 +1,23 @@
 import { Building2 } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { VendorFormDialog } from "@/components/vendors/vendor-form-dialog";
+import { ImportVendorsDialog } from "@/components/vendors/import-vendors-dialog";
 import { VendorList } from "@/components/vendors/vendor-list";
 import { VendorStatTile } from "@/components/vendors/vendor-stat-tile";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageGuide } from "@/components/ui/page-guide";
 import { listVendors, getVendorStats } from "@/server/services/vendors";
+import { requireAgency } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export default async function VendorsPage() {
-  const [vendors, stats] = await Promise.all([
+  const [vendors, stats, { user }] = await Promise.all([
     listVendors(),
     getVendorStats(),
+    requireAgency(),
   ]);
+  const canEdit = user.activeAgencyRole !== "VIEWER";
 
   const fmtINR = (n: number) =>
     "₹ " + Math.round(n).toLocaleString("en-IN");
@@ -28,7 +32,10 @@ export default async function VendorsPage() {
             Hotels, transport, drivers, guides — your supplier roster.
           </p>
         </div>
-        <VendorFormDialog />
+        <div className="flex flex-wrap items-center gap-2">
+          {canEdit && vendors.length > 0 && <ImportVendorsDialog />}
+          {canEdit && <VendorFormDialog />}
+        </div>
       </header>
 
       <PageGuide
@@ -69,8 +76,15 @@ export default async function VendorsPage() {
         <EmptyState
           icon={<Building2 className="h-5 w-5" />}
           title="Build your supplier roster"
-          body="Hotels, drivers, guides, DMCs — anyone you book on behalf of travelers. Mark your favourites preferred and they'll surface first when assigning."
-          action={<VendorFormDialog />}
+          body="Hotels, drivers, guides, DMCs — anyone you book on behalf of travelers. Add them one by one, or bring your supplier list over from Excel or Google Sheets. Mark your favourites preferred and they'll surface first when assigning."
+          action={
+            canEdit ? (
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <VendorFormDialog />
+                <ImportVendorsDialog />
+              </div>
+            ) : undefined
+          }
           hint="You can also add a vendor mid-trip from the Operations tab"
         />
       ) : (
