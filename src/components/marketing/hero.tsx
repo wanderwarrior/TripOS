@@ -177,7 +177,7 @@ export function Hero({
                 href="/signup"
                 className="font-medium text-white underline-offset-4 hover:underline"
               >
-                Start your free itinerary preview
+                Build your first itinerary free
               </Link>
               <span className="mx-2 text-white/30">·</span>
               <Link href="/pricing" className="hover:text-white">

@@ -120,7 +120,7 @@ export function TripBriefForm({
           <p className="mt-6 text-sm text-bad animate-fade-in">{error}</p>
         )}
 
-        {preview && <p className="mt-5 text-sm font-medium text-ink">One free itinerary per agency. Review your brief before generating. Sharing and PDFs require a subscription.</p>}
+        {preview && <p className="mt-5 text-sm font-medium text-ink">Your first itinerary is free. Review your brief before generating.</p>}
         <div className="mt-6 flex items-center justify-end">
           <Button
             variant="accent"
@@ -136,7 +136,7 @@ export function TripBriefForm({
             ) : (
               <>
                 <Sparkles className="h-4 w-4" />
-                {preview ? "Create my free preview" : "Generate from brief"}
+                {preview ? "Create my free itinerary" : "Generate from brief"}
               </>
             )}
           </Button>

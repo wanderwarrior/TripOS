@@ -143,12 +143,12 @@ export function HeroTripGenerator() {
               onClick={() => { rememberBrief(sampleBrief); capture("sample_to_signup"); }}
               className="group inline-flex items-center gap-2 rounded-[10px] bg-[#e3c98f] px-6 py-3 text-sm font-semibold text-[#1a1205] transition-all hover:bg-[#ecd6a4]"
             >
-              Build my free itinerary preview
+              Build my first itinerary free
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </div>
           <p className="mt-2 text-center text-xs text-white/50">
-            No card required. Sharing and PDF export require a paid plan.
+            Free to build. Open and send it with a 7-day free trial: ₹0 today, cancel anytime.
           </p>
         </div>
       ) : null}

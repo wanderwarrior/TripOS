@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export async function GET(_req: NextRequest, props: { params: Promise<{ quoteId: string }> }) {
   const params = await props.params;
   const { agencyId } = await requireAgency();
-  if ((await getEffectivePlan(agencyId)).needsUpgrade) return NextResponse.json({error:"Subscribe to export PDFs."},{status:402});
+  if ((await getEffectivePlan(agencyId)).locked) return NextResponse.json({error:"Subscribe to export PDFs."},{status:402});
   const rendered = await renderProposalPdf(params.quoteId, agencyId);
   if (!rendered) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });

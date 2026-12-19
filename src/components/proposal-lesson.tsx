@@ -19,7 +19,7 @@ export function ProposalLesson({signedIn = false}:{signedIn?:boolean}) {
   return <section id="practice" className="mx-auto my-12 max-w-5xl px-4 scroll-mt-24 text-ink">
     <p className="tc-eyebrow gold">Interactive guide · Sample trip</p>
     <h2 className="mt-3 font-display text-3xl md:text-4xl">Practise your first proposal</h2>
-    <p className="mt-2 text-sm text-muted">Try each step here. Nothing is sent or saved, and your free preview stays available.</p>
+    <p className="mt-2 text-sm text-muted">Try each step here. Nothing is sent or saved, and your free itinerary stays available.</p>
     <div className="mt-6 rounded-2xl border bg-paper overflow-hidden shadow-sm">
       <div className="grid grid-cols-4 border-b">{lessons.map((label,i) =>
         <button key={label} type="button" aria-current={step===i?"step":undefined} onClick={()=>next(i)}
@@ -45,7 +45,7 @@ export function ProposalLesson({signedIn = false}:{signedIn?:boolean}) {
               <li>Check the proposal preview. Use Share link to copy the URL into WhatsApp or download the PDF.</li>
             </ol><p className="text-sm text-muted">A copied link works without a WhatsApp integration.</p></div>}
           {step<3 ? <button className="self-start rounded-lg bg-ink px-5 py-3 text-white text-sm" type="button" onClick={()=>next(step+1)}>Next · {lessons[step+1]} →</button> :
-            <Link className="self-start rounded-lg bg-ink px-5 py-3 text-white text-sm" href={signedIn?"/dashboard":"/signup"}>{signedIn?"Open my dashboard":"Create my free preview"} →</Link>}
+            <Link className="self-start rounded-lg bg-ink px-5 py-3 text-white text-sm" href={signedIn?"/dashboard":"/signup"}>{signedIn?"Open my dashboard":"Build my free itinerary"} →</Link>}
         </div>
         <div className="m-4 rounded-xl overflow-hidden self-center" style={{background:style.tintColor}}>
           <div className={`p-6 ${style.theme==="editorial"?"text-center":""}`} style={{background:style.surfaceColor,color:style.accentColor}}>
@@ -61,6 +61,6 @@ export function ProposalLesson({signedIn = false}:{signedIn?:boolean}) {
         </div>
       </div>
     </div>
-    <p className="text-center mt-4 text-sm text-muted">One free itinerary preview. Sharing and PDFs start at {standardStarterPrice}/month per agency.</p>
+    <p className="text-center mt-4 text-sm text-muted">Your first itinerary is free, then a 7-day free trial. Plans from {standardStarterPrice}/month per agency.</p>
   </section>;
 }

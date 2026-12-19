@@ -73,13 +73,13 @@ function Render({ l }: { l: SeoLandingContent }) {
             href="/signup"
             className="inline-flex items-center gap-2 rounded-[8px] bg-inkwash px-6 py-3 text-sm font-medium text-[var(--on-dark)] hover:bg-inkwash/90 transition-colors"
           >
-            Start free preview
+            Start free trial
             <ArrowRight className="h-4 w-4" />
           </Link>
           <Link href="/#practice" className="inline-flex items-center gap-2 rounded-[8px] border border-line px-6 py-3 text-sm font-medium text-ink hover:bg-paper-2 transition-colors">Try the interactive guide</Link>
         </div>
         <p className="mt-3 text-xs text-muted">
-          free itinerary preview · no card required
+          7-day free trial · ₹0 today · cancel anytime
         </p>
       </section>
 
@@ -152,7 +152,7 @@ function Render({ l }: { l: SeoLandingContent }) {
             Run your travel agency on one platform
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-sm text-[var(--on-dark)]/75">
-            Start your free preview today, or get a quick walkthrough on your own
+            Start your free trial today, or get a quick walkthrough on your own
             trips.
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
@@ -160,7 +160,7 @@ function Render({ l }: { l: SeoLandingContent }) {
               href="/signup"
               className="inline-flex items-center gap-2 rounded-[8px] bg-paper px-6 py-3 text-sm font-medium text-ink hover:bg-paper-2 transition-colors"
             >
-              Create your free preview
+              Start your free trial
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link href="/#practice" className="inline-flex items-center gap-2 rounded-[8px] border border-white/30 px-6 py-3 text-sm font-medium text-white hover:bg-white/10 transition-colors">Try the interactive guide</Link>

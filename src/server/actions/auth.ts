@@ -104,7 +104,7 @@ export async function signupAction(input: SignupInput) {
       data: { userId: user.id, agencyId: agency.id, role: "OWNER" },
     });
 
-    // Every new agency starts on one itinerary preview.
+    // Every new agency starts with one free itinerary, then the 7-day autopay trial.
     await tx.subscription.create({
       data: {
         agencyId: agency.id,

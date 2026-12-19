@@ -12,8 +12,10 @@ type Preview = {
   itinerary: ItineraryContent | null;
 };
 
-export function TripStyles({tripId, initial, preview, editable = true}: {
+export function TripStyles({tripId, initial, preview, editable = true, locked = false}: {
   tripId:string; initial:string | null; preview?:Preview; editable?:boolean;
+  /** Paywall: day 1 stays readable, the rest is blurred until a trial starts. */
+  locked?:boolean;
 }) {
   const [selection, select] = useState(initial);
   const [error, setError] = useState(false);
@@ -64,7 +66,8 @@ export function TripStyles({tripId, initial, preview, editable = true}: {
         <p className="mt-5 text-white/85 leading-relaxed">{preview.itinerary?.summary}</p>
       </header>
       <ol className="divide-y px-6 md:px-10">
-        {preview.itinerary?.days.map((day,i) => <li key={i} className={`py-6 ${editorial ? "md:grid md:grid-cols-[100px_1fr]" : ""}`}>
+        {preview.itinerary?.days.map((day,i) => <li key={i} aria-hidden={locked && i > 0 ? true : undefined}
+          className={`py-6 ${editorial ? "md:grid md:grid-cols-[100px_1fr]" : ""} ${locked && i > 0 ? "pointer-events-none select-none blur-[6px]" : ""}`}>
           <p className="text-xs uppercase tracking-widest pt-1">Day {String(i+1).padStart(2,"0")}</p>
           <div><h2 className={`my-2 text-2xl ${simple ? "font-medium":"font-display"}`}>{day.title}</h2>
           {day.city && <p className="text-sm mb-2 font-medium">{day.city}</p>}
@@ -73,11 +76,13 @@ export function TripStyles({tripId, initial, preview, editable = true}: {
         </li>)}
       </ol>
     </div>
-    <form action={openPlans} className="sticky bottom-2 mt-4 rounded-xl border bg-white p-4 shadow-lg flex flex-wrap items-center justify-between gap-3">
+    {locked && (preview.itinerary?.days.length ?? 0) > 1 && <p className="mt-3 text-center text-sm text-muted">
+      Days 2 to {preview.itinerary!.days.length} open when your free trial starts.</p>}
+    {!locked && <form action={openPlans} className="sticky bottom-2 mt-4 rounded-xl border bg-white p-4 shadow-lg flex flex-wrap items-center justify-between gap-3">
       <div><p className="text-xs text-muted">03 / 03 · Itinerary saved</p><h2 className="font-medium">Ready to share a link or PDF?</h2></div>
       <button disabled={pending} className="inline-flex gap-2 items-center text-sm rounded-lg bg-ink text-white px-4 py-3 disabled:opacity-50">
         See plans from {standardStarterPrice}/month <ArrowRight size={16}/>
       </button>
-    </form>
+    </form>}
   </article>;
 }

@@ -6,6 +6,11 @@ import type { PlanTier } from "@prisma/client";
 
 export const TRIAL_DAYS = 14;
 
+/** New agencies: free days after the owner approves the autopay mandate. */
+export const TRIAL_MANDATE_DAYS = 7;
+/** Courtesy reminder this many days before the first charge. */
+export const TRIAL_REMINDER_DAYS_BEFORE = 2;
+
 export type PlanFeatures = {
   /** Analytics dashboard (/reports). */
   reports: boolean;
@@ -42,7 +47,7 @@ export const PLANS: Record<PlanTier, PlanDef> = {
     features: { reports: true, automations: false },
     highlights: [
       "Everything in Pro",
-      `${TRIAL_DAYS} days, no card required`,
+      `${TRIAL_DAYS} days free`,
     ],
   },
   STARTER: {

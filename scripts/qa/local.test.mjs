@@ -177,7 +177,7 @@ it('preview returns failed credits and accepts exactly one concurrent request',a
  const results=await Promise.allSettled([1,2].map(()=>withGeneration('qa',async()=>42)))
  expect(results.filter(r=>r.status==='fulfilled')).toHaveLength(1)
  expect((await current()).previewUsedAt).toBeTruthy()
- await expect(createTripAction({destination:'Delhi',travelers:2,days:1,travelType:'Family'})).rejects.toThrow('preview')
+ await expect(createTripAction({destination:'Delhi',travelers:2,days:1,travelType:'Family'})).rejects.toThrow('free itinerary')
 })
 it('preview refuses sharing and operator PDF even with a known quote',async()=>{
  await expect(generateShareTokenAction(quoteId)).rejects.toThrow('Billing')
@@ -197,6 +197,7 @@ it('wrong price blocks checkout, double-click creates one mandate only',async()=
  for (const [k,v] of Object.entries({KEY_ID:'rzp_test_qa',KEY_SECRET:'fixture',WEBHOOK_SECRET:'fixture2',STARTER_PLAN_ID:'plan_one',PRO_PLAN_ID:'plan_two'})) vi.stubEnv('TRIPOS_RAZORPAY_'+k,v)
  vi.stubGlobal('fetch',vi.fn(async(url,opts)=>{
   requests.push([url,opts.body])
+  if(url.endsWith('/subscriptions'))remote.start_at=JSON.parse(opts.body).start_at
   return Response.json(url.includes('/plans/')?plan:remote)
  }))
  plan.item.amount=999900
@@ -206,6 +207,9 @@ it('wrong price blocks checkout, double-click creates one mandate only',async()=
  expect(results.filter(r=>r.value===remote.short_url)).toHaveLength(1)
  expect(requests.filter(([u])=>u.endsWith('/subscriptions'))).toHaveLength(1)
  expect((await current()).providerSubId).toBe(remote.id)
+ const sent=JSON.parse(requests.find(([u])=>u.endsWith('/subscriptions'))[1])
+ expect(Math.abs(sent.start_at*1000-Date.now()-7*86400000)).toBeLessThan(60000)
+ expect(sent.expire_by).toBeLessThanOrEqual(sent.start_at)
  await syncSubscription(remote.id)
  await expect(requireDelivery('qa')).rejects.toThrow()
 })
@@ -220,6 +224,10 @@ it('unsigned, wrong agency and authorized-only callbacks never activate',async()
  expect((await hook()).status).toBe(503)
  remote.notes.agencyId='qa'
  remote.status='authenticated'
+ delete remote.start_at
+ expect((await hook()).status).toBe(204)
+ await expect(requireDelivery('qa')).rejects.toThrow()
+ remote.start_at=Math.floor(Date.now()/1000)-60
  expect((await hook()).status).toBe(204)
  await expect(requireDelivery('qa')).rejects.toThrow()
 })
@@ -264,7 +272,7 @@ it('detailed brief and wizard share a single credit, even after deletion',async(
  await createTripAction({destination:'Udaipur',travelers:2,days:1,travelType:'Family'})
  const created=await db.trip.findFirstOrThrow({where:{agencyId:'qa',destination:'Udaipur'}})
  await deleteTripAction(created.id)
- await expect(createTripFromBriefAction({brief:'Udaipur trip with two nights and a lake cruise'})).rejects.toThrow('preview')
+ await expect(createTripFromBriefAction({brief:'Udaipur trip with two nights and a lake cruise'})).rejects.toThrow('free itinerary')
 })
 it('billing control requires an active owner membership, even for an owner session',async()=>{
  const {manageBilling}=await import('@/server/actions/agency-billing')

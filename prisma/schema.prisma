@@ -490,6 +490,10 @@ model Subscription {
   renewalStoppedAt   DateTime?
   generationMonth    String?
   generationCount    Int @default(0)
+  // Autopay trial: tier the mandate converts to, and the one-off emails.
+  pendingPlan        PlanTier?
+  trialReminderAt    DateTime?
+  billingNoticeAt    DateTime?
   providerSubId      String? @unique
   providerCustomerId String?
 

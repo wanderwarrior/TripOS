@@ -1,15 +1,28 @@
 import "server-only";
 import { randomUUID, createHmac, timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
-import { PLANS } from "@/lib/plans";
-import { getOrCreateSubscription, getEffectivePlan } from "./subscription";
+import { PLANS, TRIAL_MANDATE_DAYS } from "@/lib/plans";
+import type { Subscription } from "@prisma/client";
+import { getOrCreateSubscription, getEffectivePlan, isPreview } from "./subscription";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 type Tier = "STARTER" | "PRO";
 type Remote = {
   id: string; status: string; plan_id: string; quantity: number;
   notes: { agencyId: string }; short_url?: string; current_end?: number;
   paid_count: number; customer_id?: string; has_scheduled_changes?: boolean;
+  start_at?: number;
 };
+
+/**
+ * A new agency's first mandate starts a free trial: the first charge is
+ * scheduled TRIAL_MANDATE_DAYS after checkout. One trial per agency; agencies
+ * that already had a dated trial or a paid plan are charged at checkout.
+ */
+export function trialEligible(sub: Subscription) {
+  return isPreview(sub) && !sub.firstPaidAt;
+}
 
 function config() {
   const env = process.env;
@@ -69,8 +82,16 @@ function checkoutUrl(remote: Remote) {
 export async function startCheckout(agencyId: string, tier: Tier) {
   const sub = await getOrCreateSubscription(agencyId);
   const access = await getEffectivePlan(agencyId);
-  if (!billingReady() || sub.providerSubId || !access.needsUpgrade) throw new Error("Already subscribed or unavailable");
+  // A dated trial without a mandate (a legacy trial, or one whose mandate was
+  // cancelled) may subscribe early: the first charge stays at the trial's end.
+  const keepTrial = access.trialActive && !!sub.trialEndsAt && !sub.firstPaidAt;
+  if (!billingReady() || sub.providerSubId || !(access.needsUpgrade || keepTrial)) throw new Error("Already subscribed or unavailable");
   const plan_id = await verifyPlan(tier);
+  const now = Date.now();
+  let startAt = trialEligible(sub) ? now + TRIAL_MANDATE_DAYS * DAY_MS
+    : keepTrial ? sub.trialEndsAt!.getTime() : null;
+  if (startAt && startAt - now < 15 * 60 * 1000) startAt = null; // trial all but over
+  const startSec = startAt ? Math.floor(startAt / 1000) : null;
   // Serialize owner clicks. Leave uncertain POST outcomes locked until
   // reconciled in the merchant dashboard instead of creating two mandates.
   const claim = "creating_" + randomUUID();
@@ -81,7 +102,9 @@ export async function startCheckout(agencyId: string, tier: Tier) {
   if (!lock.count) throw new Error("Checkout already started");
   const remote = await api<Remote>("subscriptions", {
     plan_id, quantity: 1, total_count: 60, customer_notify: 1,
-    expire_by: Math.floor(Date.now()/1000) + 86400, notes: { agencyId, reference: claim },
+    expire_by: Math.min(Math.floor(now/1000) + 86400, startSec ?? Infinity),
+    ...(startSec ? { start_at: startSec } : {}),
+    notes: { agencyId, reference: claim },
   }).catch(async error => {
     if (error instanceof RejectedRequest) {
       await prisma.subscription.updateMany({where:{agencyId,providerSubId:claim},data:{providerSubId:null}});
@@ -89,13 +112,16 @@ export async function startCheckout(agencyId: string, tier: Tier) {
     throw error;
   });
   if (!/^sub_[a-zA-Z0-9]+$/.test(remote.id) || remote.plan_id !== plan_id ||
-      remote.notes?.agencyId !== agencyId || remote.quantity !== 1) throw new Error("Incorrect subscription");
-  await prisma.subscription.update({where:{agencyId,providerSubId:claim},data:{providerSubId:remote.id,cancelAtPeriodEnd:false,checkoutStartedAt:sub.checkoutStartedAt ?? new Date()}});
+      remote.notes?.agencyId !== agencyId || remote.quantity !== 1 ||
+      (startSec !== null && remote.start_at !== startSec)) throw new Error("Incorrect subscription");
+  await prisma.subscription.update({where:{agencyId,providerSubId:claim},data:{providerSubId:remote.id,cancelAtPeriodEnd:false,pendingPlan:tier,checkoutStartedAt:sub.checkoutStartedAt ?? new Date()}});
   return checkoutUrl(remote);
 }
 
-// Re-fetch on every webhook. Never grant on the checkout return, a signed
-// stale event, a mandate authorization alone or a future unpaid period.
+// Re-fetch on every webhook. Never grant paid access on the checkout return,
+// a signed stale event, a mandate authorization alone or a future unpaid
+// period. An approved mandate whose first charge is in the future grants the
+// free trial only, capped at the trial length.
 export async function syncSubscription(id: string, action: "refresh" | "cancel" | "resume" = "refresh") {
   if (!/^sub_[a-zA-Z0-9]+$/.test(id)) throw new Error("Checkout reconciliation required");
   const sub = await prisma.subscription.findUnique({where:{providerSubId:id}});
@@ -113,7 +139,7 @@ export async function syncSubscription(id: string, action: "refresh" | "cancel" 
   const state = remote.status;
   if (["expired","cancelled","completed"].includes(state)) {
     const paidThrough = sub.currentPeriodEnd && sub.currentPeriodEnd.getTime() > Date.now() && sub.status === "ACTIVE";
-    await write({providerSubId:null, providerCustomerId:null, cancelAtPeriodEnd:false,
+    await write({providerSubId:null, providerCustomerId:null, cancelAtPeriodEnd:false, pendingPlan:null,
       ...(state === "cancelled" && sub.firstPaidAt && !sub.cancelAtPeriodEnd ? {renewalStoppedAt:new Date()} : {}),
       ...(sub.plan === "TRIAL" ? {status:"TRIALING"} : {status:paidThrough ? "ACTIVE" : "CANCELLED", cancelAtPeriodEnd:!!paidThrough})});
     return;
@@ -131,12 +157,22 @@ export async function syncSubscription(id: string, action: "refresh" | "cancel" 
       await verifyPlan(tier);
       return checkoutUrl(remote);
     }
+    const startAt = (remote.start_at ?? 0) * 1000;
+    if (state === "authenticated" && startAt > Date.now() &&
+        sub.status === "TRIALING" && sub.plan === "TRIAL" && !sub.firstPaidAt) {
+      const limit = sub.trialEndsAt ? sub.trialEndsAt.getTime() + 60_000
+        : Date.now() + (TRIAL_MANDATE_DAYS + 1) * DAY_MS;
+      if (startAt > limit) throw new Error("Unexpected trial length");
+      const ends = sub.trialEndsAt ?? new Date(startAt);
+      if (sub.trialEndsAt?.getTime() === ends.getTime() && sub.pendingPlan === tier) return;
+      await write({trialEndsAt:ends, pendingPlan:tier});
+    }
     return;
   }
   const end = new Date((remote.current_end || 0)*1000);
   if (state === "active" && remote.paid_count > 0 && end.getTime() > Date.now()) {
     await verifyPlan(tier);
-    await write({plan:tier,status:"ACTIVE",trialEndsAt:null,currentPeriodEnd:end,
+    await write({plan:tier,status:"ACTIVE",trialEndsAt:null,currentPeriodEnd:end,pendingPlan:null,
       firstPaidAt:sub.firstPaidAt ?? new Date(), providerCustomerId:remote.customer_id || null});
   } else if (["pending","halted","paused"].includes(state)) {
     if (!sub.currentPeriodEnd || sub.currentPeriodEnd.getTime() <= Date.now()) await write({status:"PAST_DUE"});

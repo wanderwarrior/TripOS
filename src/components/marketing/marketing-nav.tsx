@@ -140,7 +140,7 @@ export function MarketingNav({ isAuthed }: { isAuthed: boolean }) {
               </Link>
               <Link href="/#practice" className={cn(BTN_BASE,"hidden sm:inline-flex border",solid ? "border-line text-ink" : "border-white/30 text-white")}>Try the demo</Link>
               <Link href="/signup" className={btnPrimary}>
-                <span className="sm:hidden">Try free</span><span className="hidden sm:inline">Start free preview</span>
+                <span className="sm:hidden">Try free</span><span className="hidden sm:inline">Start free trial</span>
               </Link>
             </>
           )}

@@ -123,7 +123,7 @@ const STATS = [
   { to: 10, suffix: " min", label: "From enquiry to a sent proposal", icon: Clock },
   { to: 100, suffix: "%", label: "GST-compliant tax invoices", icon: ShieldCheck },
   { to: standardMonthly("STARTER"), prefix: "₹", suffix: "/mo", label: "Simple per-agency pricing", icon: TrendingUp },
-  { to: 1, suffix: "", label: "Free itinerary preview per agency", icon: Sparkles },
+  { to: 7, suffix: " days", label: "Free trial, ₹0 today", icon: Sparkles },
 ];
 
 function StatsBand() {
@@ -271,7 +271,7 @@ const COMPETITOR_ROWS: { label: string; marks: Mark[] }[] = [
   { label: "Enquiry → proposal → booking → GST invoice, in one flow", marks: ["y", "p", "p", "n", "n"] },
   { label: "Built for India (GST-compliant invoicing + INR)", marks: ["y", "y", "y", "n", "p"] },
   { label: "Premium, white-labelled proposals", marks: ["y", "p", "p", "y", "n"] },
-  { label: "Self-serve setup + free preview, no sales cycle", marks: ["y", "n", "n", "y", "y"] },
+  { label: "Self-serve setup + free trial, no sales cycle", marks: ["y", "n", "n", "y", "y"] },
   { label: `Standard plans from ${formatPlanPrice(standardMonthly("STARTER"))}/mo`, marks: ["y", "p", "p", "p", "y"] },
   { label: "Made for small, owner-led agencies", marks: ["y", "p", "n", "y", "p"] },
 ];
@@ -449,7 +449,7 @@ function PricingTeaser({ status, signedIn }: { status: FoundingStatus; signedIn:
           Plans that grow with you
         </h2>
         <p className="mt-3 text-sm text-muted">
-          Preview one itinerary free. Subscribe to share or export.{" "}
+          Build your first itinerary free, then try everything for 7 days.{" "}
           {founding ? (
             <span className="text-ink">
               Founding {FOUNDING_DISCOUNT_PCT}% off is locked for life —{" "}
@@ -524,7 +524,7 @@ function PricingTeaser({ status, signedIn }: { status: FoundingStatus; signedIn:
                       : "border border-line text-ink hover:border-line-2")
                   }
                 >
-                  {signedIn ? "View " + def.name + " in Billing" : "Start free preview"}
+                  {signedIn ? "View " + def.name + " in Billing" : "Start 7-day free trial"}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
@@ -573,20 +573,20 @@ function ClosingCta() {
               Ready to craft better trips?
             </h2>
             <p className="mt-4 text-[var(--on-dark)]/75 max-w-xl mx-auto">
-              Preview one itinerary for free. Choose a monthly plan when you’re ready to send it to a client.
+              Build your first itinerary free. Then try everything for 7 days: ₹0 today, and cancel before day 7 to pay nothing.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/signup"
                 className="inline-flex items-center gap-2 rounded-[8px] bg-paper px-6 py-3 text-sm font-medium text-ink hover:bg-paper-2 transition-colors"
               >
-                Create your free preview
+                Build your first itinerary free
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link href="#practice" className="rounded-lg border border-white/30 px-6 py-3 text-sm text-white">Try the interactive guide</Link>
             </div>
             <p className="mt-4 text-xs text-[var(--on-dark)]/55">
-              No card required · Set up in minutes · Cancel anytime
+              7-day free trial · ₹0 today · Cancel anytime
             </p>
           </div>
         </div>

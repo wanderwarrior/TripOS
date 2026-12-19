@@ -66,7 +66,7 @@ export async function MarketingShell({
               { label: "Pricing", href: "/pricing" },
               { label: "Changelog", href: "/changelog" },
               { label: "Security", href: "/security" },
-              { label: "Start free preview", href: "/signup" },
+              { label: "Start free trial", href: "/signup" },
             ]}
           />
           <FooterCol

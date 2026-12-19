@@ -62,7 +62,7 @@ it('single use draft handoff restores text only on preview onboarding',async()=>
  const el=await render(()=>React.createElement(TripBriefForm,{preview:true}))
  expect(el.querySelector('textarea').value).toBe(draft)
  expect(takeBrief()).toBe('')
- expect(el.textContent).toContain('One free itinerary')
+ expect(el.textContent).toContain('Your first itinerary is free')
 })
 it('stale enquiry expires without entering the first trip',()=>{
  vi.useFakeTimers()

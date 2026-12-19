@@ -45,10 +45,10 @@ export function StickyCta({
                 <span className="font-mono tabular-nums text-[#e3c98f]">
                   {spotsLeft}
                 </span>{" "}
-                founding spots left · free itinerary preview, no card
+                founding spots left · 7-day free trial, ₹0 today
               </>
             ) : (
-              <>free itinerary preview · no card required</>
+              <>7-day free trial · ₹0 today · cancel anytime</>
             )}
           </p>
         </div>

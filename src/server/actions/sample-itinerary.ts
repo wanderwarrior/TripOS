@@ -31,7 +31,7 @@ export async function generateSampleItineraryAction(
     return {
       ok: false,
       error:
-        "You've reached the demo limit for now — sign up for one itinerary preview.",
+        "You've reached the demo limit for now — sign up to build your first itinerary free.",
     };
   }
 

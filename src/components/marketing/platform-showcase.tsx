@@ -216,7 +216,7 @@ export function PlatformShowcase() {
             href="/signup"
             className="group inline-flex items-center gap-2 rounded-[10px] bg-inkwash px-6 py-3 text-sm font-medium text-[var(--on-dark)] transition-colors hover:bg-inkwash/90"
           >
-            Start your free preview
+            Start your free trial
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
           <Link

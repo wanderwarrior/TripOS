@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 const work = 'scripts/qa/dist'
 mkdirSync(work,{recursive:true})
 const schema = readFileSync('prisma/schema.prisma','utf8')
-const previous = schema.replace(/^  (proposalStyle|previewSignupAt|previewReadyAt|upgradeOpenedAt|checkoutStartedAt|firstPaidAt|renewalStoppedAt|previewUsedAt|generationMonth|generationCount) .*\n/gm,'').replace('invoiceNumber   String?', 'invoiceNumber   String? @unique')
+const previous = schema.replace(/^  (proposalStyle|previewSignupAt|previewReadyAt|upgradeOpenedAt|checkoutStartedAt|firstPaidAt|renewalStoppedAt|previewUsedAt|generationMonth|generationCount|pendingPlan|trialReminderAt|billingNoticeAt) .*\n/gm,'').replace('invoiceNumber   String?', 'invoiceNumber   String? @unique')
   .replace('  @@unique([agencyId, invoiceNumber])','')
 if (previous === schema) throw Error('Invoice schema changed. Review migration fixture.')
 const run = (bin,args) => execFileSync(resolve('node_modules/.bin',bin), args, {

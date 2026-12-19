@@ -23,7 +23,7 @@ export default async function NewTripPage(
   const { agencyId } = await requireAgency();
   const sub = await getOrCreateSubscription(agencyId);
   const preview = isPreview(sub);
-  if ((await getEffectivePlan(agencyId)).needsUpgrade && (!preview || sub.previewUsedAt)) {
+  if ((await getEffectivePlan(agencyId)).locked && (!preview || sub.previewUsedAt)) {
     const saved = await prisma.trip.findFirst({ where: { agencyId, deletedAt: null }, orderBy: { createdAt: "desc" } });
     return <PageShell><section className="mx-auto max-w-lg rounded-2xl border bg-white p-8">
       <p className="tc-eyebrow gold">Agency workspace</p>
@@ -77,7 +77,7 @@ export default async function NewTripPage(
           when you already know the day-by-day.
         </p>
       </div>
-      {preview && <p className="mb-5 text-center text-sm text-muted">One free itinerary preview per agency. Sharing, PDF export and additional trips require a paid plan.</p>}
+      {preview && <p className="mb-5 text-center text-sm text-muted">Your first itinerary is free. Open it in full, share it and create more trips with a 7-day free trial.</p>}
       <NewTripTabs prefill={prefill} />
     </PageShell>
   );

@@ -20,7 +20,7 @@ export const metadata = {
   alternates: { canonical: "/pricing" },
   title: "Pricing",
   description:
-    `Simple per-agency pricing for tripOS — the operating system for Indian travel agencies. From ${standardStarterPrice}/month, billed per agency (not per seat). Start with a free itinerary preview, no card required.`,
+    `Simple per-agency pricing for tripOS — the operating system for Indian travel agencies. From ${standardStarterPrice}/month, billed per agency (not per seat). Build your first itinerary free, then try everything for 7 days.`,
 };
 
 const COMPARISON: { label: string; key: "starter" | "pro-only" }[] = [
@@ -36,8 +36,8 @@ const COMPARISON: { label: string; key: "starter" | "pro-only" }[] = [
 
 const FAQ = [
   {
-    q: "Do I need a credit card to start?",
-    a: `No. Preview one itinerary without a card. Sharing, PDF export and additional itineraries require a subscription.`,
+    q: "Do I pay anything to try tripOS?",
+    a: `Not to start: your first itinerary is free to build. To open it in full, share it or export a PDF, pick Starter or Pro and approve autopay on Razorpay. Nothing is charged for 7 days, though your bank may place a small verification charge and refund it. Cancel in Billing before day 7 and you pay nothing.`,
   },
   {
     q: "What counts as a 'seat'?",
@@ -56,8 +56,8 @@ const FAQ = [
     a: "Cancel renewal in Billing, then choose a new plan after your paid period ends.",
   },
   {
-    q: "What happens after my preview?",
-    a: "Your preview stays saved. You can subscribe when you are ready to send it.",
+    q: "What happens when my free trial ends?",
+    a: "On day 7 the plan you picked starts and the first month is charged through the autopay you approved. We email you two days before, and your bank sends its own notice before the debit. If you cancel before then, nothing is charged and your trips stay saved.",
   },
 ];
 
@@ -81,7 +81,7 @@ export default async function PricingPage() {
           One price per agency. No surprises.
         </h1>
         <p className="mt-4 max-w-xl mx-auto text-base text-ink/75">
-          One free itinerary preview per agency. Subscribe to send a client link, export a PDF or create more trips.
+          Build your first itinerary free, then try everything for 7 days. ₹0 today, cancel anytime before day 7 and you pay nothing.
         </p>
         {isFounding && (
           <p className="mt-5 inline-flex items-center gap-2 rounded-full border border-[var(--gold-line)] bg-gold-soft px-4 py-1.5 text-xs font-semibold text-gold-deep">
@@ -165,7 +165,7 @@ export default async function PricingPage() {
                     : "border border-line text-ink hover:border-line-2")
                 }
               >
-                {signedIn ? "View " + def.name + " in Billing" : "Start free itinerary preview"}
+                {signedIn ? "View " + def.name + " in Billing" : "Start 7-day free trial"}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -236,7 +236,7 @@ export default async function PricingPage() {
             href={signedIn ? "/settings/billing" : "/signup"}
             className="inline-flex items-center gap-2 rounded-[8px] bg-inkwash px-6 py-3 text-sm font-medium text-[var(--on-dark)] hover:bg-inkwash/90 transition-colors"
           >
-            {signedIn ? "Manage billing" : "Start your free preview"}
+            {signedIn ? "Manage billing" : "Start your free trial"}
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

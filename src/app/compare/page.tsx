@@ -137,14 +137,14 @@ export default function ComparePage() {
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-sm text-[var(--on-dark)]/75">
             Run tripOS on your next real enquiry — build a proposal, raise a GST
-            invoice — in about 10 minutes. One free itinerary preview, no card required.
+            invoice — in about 10 minutes. Your first itinerary is free, then a 7-day free trial.
           </p>
           <div className="mt-7">
             <Link
               href="/signup"
               className="inline-flex items-center gap-2 rounded-[8px] bg-paper px-6 py-3 text-sm font-medium text-ink transition-colors hover:bg-paper-2"
             >
-              Start your free preview
+              Start your free trial
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>

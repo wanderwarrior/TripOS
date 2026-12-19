@@ -17,6 +17,8 @@ export async function manageBilling(form: FormData) {
   try {
     if (action === "STARTER" || action === "PRO") {
       if (form.get("consent") !== "on") throw new Error("Confirm monthly billing");
+      // Funnel step: the owner picked a plan (first time only).
+      await prisma.subscription.updateMany({where:{agencyId,upgradeOpenedAt:null},data:{upgradeOpenedAt:new Date()}}).catch(() => {});
       destination = await startCheckout(agencyId,action);
     } else if (action === "refresh" || action === "resume" || action === "cancel") {
       const sub = await prisma.subscription.findUniqueOrThrow({where:{agencyId}});

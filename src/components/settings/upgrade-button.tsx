@@ -6,7 +6,7 @@ import { useFormStatus } from "react-dom";
 export function UpgradeButton({label}:{label:string}) {
   const {pending} = useFormStatus();
   return <button type="submit" disabled={pending}
-    className="rounded-lg bg-ink px-4 py-3 text-white text-sm font-medium disabled:opacity-60">
+    className="rounded-full bg-gold px-5 py-3 text-sm font-medium text-[#0c1620] shadow-soft transition hover:brightness-105 disabled:opacity-60">
     {pending ? "Checking…" : label}
   </button>;
 }

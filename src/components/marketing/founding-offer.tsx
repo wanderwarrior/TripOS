@@ -69,11 +69,11 @@ export function FoundingOffer({ status }: { status: FoundingStatus }) {
           href="/signup"
           className="mt-8 inline-flex items-center gap-2 rounded-[10px] bg-[#e3c98f] px-7 py-3.5 text-sm font-semibold text-[#1a1205] shadow-[0_8px_30px_-8px_rgba(200,169,106,0.6)] transition-all hover:bg-[#ecd6a4]"
         >
-          {isOpen ? "Claim your founding spot" : "Start your free preview"}
+          {isOpen ? "Claim your founding spot" : "Start your free trial"}
           <ArrowRight className="h-4 w-4" />
         </Link>
         <p className="mt-3 text-xs text-[var(--on-dark)]/55">
-          free itinerary preview · no card required · cancel anytime
+          7-day free trial · ₹0 today · cancel anytime
         </p>
       </div>
     </div>

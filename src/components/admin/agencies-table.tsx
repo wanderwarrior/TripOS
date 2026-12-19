@@ -159,7 +159,7 @@ function AgencyRow({ a }: { a: Row }) {
     a.status === "TRIALING"
       ? a.trialEndsAt
         ? `Trial ends ${formatDate(a.trialEndsAt)}`
-        : "One free preview"
+        : "Free itinerary, no trial yet"
       : a.currentPeriodEnd
         ? `Period ends ${formatDate(a.currentPeriodEnd)}`
         : "—";

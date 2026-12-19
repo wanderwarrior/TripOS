@@ -8,6 +8,8 @@ import { prisma } from "@/lib/prisma";
 import { PLANS, type PlanFeatures } from "@/lib/plans";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+// How long after a trial ends we wait for the first autopay charge to land.
+const CHARGE_WINDOW_MS = 36 * 60 * 60 * 1000;
 
 export type EffectivePlan = {
   /** The stored plan tier. */
@@ -23,7 +25,33 @@ export type EffectivePlan = {
   features: PlanFeatures;
   /** Resolved seat allowance. */
   seats: number;
+  /**
+   * Delivery is blocked (PDFs, client links, new trips). Differs from
+   * needsUpgrade only during the launch grace window for existing agencies.
+   */
+  locked: boolean;
+  /** Existing agency inside the BILLING_GRACE_UNTIL window. */
+  graceUntil: Date | null;
+  /** The trial is backed by an approved autopay mandate (first charge at trial end). */
+  mandate: boolean;
+  /** Tier the mandate converts to at the end of the trial. */
+  pendingPlan: PlanTier | null;
 };
+
+type BasePlan = Omit<EffectivePlan, "locked" | "graceUntil" | "mandate" | "pendingPlan">;
+
+/**
+ * Launch grace for agencies that existed before paid plans: until this date
+ * (founder sets BILLING_GRACE_UNTIL at go-live, e.g. launch + 7 days) a lapsed
+ * agency keeps delivering while it is told to pick a plan. New signups
+ * (previews) never get it.
+ */
+export function billingGraceUntil(): Date | null {
+  const raw = process.env.BILLING_GRACE_UNTIL;
+  if (!raw) return null;
+  const date = new Date(raw);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
 
 /**
  * Returns the agency's subscription, lazily creating a fresh TRIAL the
@@ -47,7 +75,7 @@ export async function getOrCreateSubscription(
   });
 }
 
-function resolve(sub: Subscription): EffectivePlan {
+function resolveBase(sub: Subscription): BasePlan {
   const now = Date.now();
 
   if (sub.status === "ACTIVE" && ((!sub.providerSubId && !sub.cancelAtPeriodEnd) || (sub.currentPeriodEnd && sub.currentPeriodEnd.getTime() > now))) {
@@ -112,6 +140,27 @@ function resolve(sub: Subscription): EffectivePlan {
   };
 }
 
+function resolve(sub: Subscription): EffectivePlan {
+  const base = resolveBase(sub);
+  const grace = billingGraceUntil();
+  const now = Date.now();
+  const inGrace =
+    base.needsUpgrade && !isPreview(sub) && !!grace && grace.getTime() > now;
+  // The first autopay charge runs at the trial's end and its webhook can take
+  // a few hours: don't lock the agency out while that charge is in flight. A
+  // failed charge moves the subscription to PAST_DUE, which locks as usual.
+  const chargePending =
+    sub.status === "TRIALING" && !!sub.pendingPlan && !!sub.providerSubId?.startsWith("sub_") &&
+    !!sub.trialEndsAt && sub.trialEndsAt.getTime() <= now && now < sub.trialEndsAt.getTime() + CHARGE_WINDOW_MS;
+  return {
+    ...base,
+    locked: base.needsUpgrade && !inGrace && !chargePending,
+    graceUntil: inGrace ? grace : null,
+    mandate: base.trialActive && !!sub.providerSubId?.startsWith("sub_"),
+    pendingPlan: sub.pendingPlan ?? null,
+  };
+}
+
 export async function getEffectivePlan(
   agencyId: string
 ): Promise<EffectivePlan> {
@@ -164,7 +213,7 @@ export function isPreview(sub: Subscription) {
 }
 
 export async function requireDelivery(agencyId: string) {
-  if ((await getEffectivePlan(agencyId)).needsUpgrade) {
+  if ((await getEffectivePlan(agencyId)).locked) {
     throw new Error("Choose a plan in Billing to edit, share or export proposals.");
   }
 }
@@ -175,8 +224,12 @@ export async function withGeneration<T>(agencyId: string, run: () => Promise<T>)
   const sub = await getOrCreateSubscription(agencyId);
   const plan = resolve(sub);
   const preview = isPreview(sub);
-  if (!preview && plan.needsUpgrade) throw new Error("Choose a plan to create another trip.");
-  const limit = PLANS[plan.tier].aiItinerariesPerMonth;
+  if (!preview && plan.locked) throw new Error("Choose a plan to create another trip.");
+  // Free trials started under the autopay model (previewSignupAt) are capped at
+  // Starter's allowance so a ₹0 mandate can't buy unlimited AI. Legacy dated
+  // trials keep their unlimited allowance.
+  const trialCap = plan.trialActive && sub.previewSignupAt ? PLANS.STARTER.aiItinerariesPerMonth : null;
+  const limit = trialCap ?? PLANS[plan.tier].aiItinerariesPerMonth;
   if (!preview && limit === null) return run();
   const now = new Date();
   const month = new Date(now.getTime() + 330 * 60000).toISOString().slice(0, 7);
@@ -192,7 +245,7 @@ export async function withGeneration<T>(agencyId: string, run: () => Promise<T>)
       : { ...base, generationMonth: month, generationCount: { lt: limit! } },
     data: preview ? { previewUsedAt: now } : { generationCount: { increment: 1 } },
   });
-  if (!reserved.count) throw new Error(preview ? "Your preview is already in use. Visit Billing to unlock more trips." : "Monthly itinerary limit reached.");
+  if (!reserved.count) throw new Error(preview ? "Your free itinerary is already in use. Start your free trial in Billing to create more trips." : "Monthly itinerary limit reached.");
   try {
     const result = await run();
     if (preview) {

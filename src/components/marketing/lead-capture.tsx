@@ -110,7 +110,7 @@ export function LeadCapture() {
                 href="/signup"
                 className="mt-5 inline-flex items-center gap-2 rounded-[10px] bg-[#e3c98f] px-6 py-3 text-sm font-semibold text-[#1a1205] transition-all hover:bg-[#ecd6a4]"
               >
-                Start your free preview now
+                Start your free trial now
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </>
@@ -150,9 +150,9 @@ export function LeadCapture() {
                 <p className="mt-3 text-xs text-[var(--on-dark)]/50">
                   Or{" "}
                   <Link href="/signup" className="underline hover:text-white">
-                    start the free itinerary preview
+                    build your first itinerary free
                   </Link>{" "}
-                  — no card required.
+                  — then 7 days free, ₹0 today.
                 </p>
               )}
             </>

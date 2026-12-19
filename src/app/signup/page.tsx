@@ -27,8 +27,8 @@ export default async function SignupPage() {
         Create your agency account
       </h1>
       <p className="mt-1.5 mb-7 text-sm text-muted">
-        No card or sales call required. Preview one trip, then subscribe to
-        share a link or PDF.
+        Build your first itinerary free, no sales call. Then open, edit and
+        send it with a 7-day free trial: ₹0 today, cancel anytime.
       </p>
       {googleEnabled ? (
         <div className="mb-5">
