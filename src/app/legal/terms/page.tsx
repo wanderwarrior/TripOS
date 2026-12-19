@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { LegalDoc } from "@/components/marketing/legal-doc";
+import { PLANS, TRIAL_DAYS } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Terms of Service · tripOS" };
 
 export default function TermsPage() {
   return (
-    <LegalDoc title="Terms of Service" updated="May 2026">
+    <LegalDoc title="Terms of Service" updated="December 2026">
       <p>
         These Terms of Service (&quot;Terms&quot;) govern your access to and use
         of tripOS (the &quot;Service&quot;), operated by tripOS. By
@@ -52,11 +53,18 @@ export default function TermsPage() {
 
       <h2>4. Subscriptions &amp; billing</h2>
       <p>
-        Paid plans are billed in advance on a recurring basis. Trials convert to
-        the selected plan unless cancelled. Fees are exclusive of applicable
-        taxes (including GST), which will be added where required. Refunds, where
-        applicable, are governed by our{" "}
-        <Link href="/legal/refund">Refund Policy</Link>.
+        Every new agency starts with a {TRIAL_DAYS}-day free trial. No payment
+        card is needed, and the trial never turns into a paid plan or charges
+        you automatically. When the trial ends, nothing is deleted: your agency
+        keeps working with Starter features and up to {PLANS.STARTER.seats} team
+        members until the agency owner chooses a paid plan.
+      </p>
+      <p>
+        Paid plans are billed in advance for each billing period. Billing
+        starts only after the agency owner chooses a plan and authorizes
+        payment. Fees are exclusive of applicable taxes (including GST), which
+        will be added where required. Refunds, where applicable, are governed by
+        our <Link href="/legal/refund">Refund Policy</Link>.
       </p>
 
       <h2>5. Third-party services</h2>
