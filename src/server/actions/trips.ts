@@ -26,10 +26,10 @@ const dayPlanSchema = z.object({
 
 const tripSchema = z.object({
   destination: z.string().min(2, "Destination is required").max(80),
-  days: z.coerce.number().int().min(1).max(30),
-  travelers: z.coerce.number().int().min(1).max(40),
+  days: z.coerce.number<number>().int().min(1).max(30),
+  travelers: z.coerce.number<number>().int().min(1).max(40),
   startDate: z.string().optional().nullable(),
-  budget: z.coerce.number().int().min(0).optional().nullable(),
+  budget: z.coerce.number<number>().int().min(0).optional().nullable(),
   travelType: z.enum(["Luxury", "Budget", "Family", "Honeymoon"]),
   pace: z.enum(["Relaxed", "Moderate", "Packed"]).default("Moderate"),
   hotelType: z

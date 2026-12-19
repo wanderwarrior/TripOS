@@ -21,7 +21,7 @@ const baseSchema = z
   .object({
     tripId: z.string(),
     type: z.enum(["FLIGHT", "TRAIN"]),
-    dayNumber: z.coerce.number().int().min(1).max(60).default(1),
+    dayNumber: z.coerce.number<number>().int().min(1).max(60).default(1),
     from: z.string().min(1, "From is required").max(80),
     to: z.string().min(1, "To is required").max(80),
     departureTime: z.string().min(1, "Departure time is required"),
@@ -122,7 +122,7 @@ export async function createTravelSegmentAction(input: CreateSegmentInput) {
 const updateSchema = z.object({
   tripId: z.string().optional(),
   type: z.enum(["FLIGHT", "TRAIN"]).optional(),
-  dayNumber: z.coerce.number().int().min(1).max(60).optional(),
+  dayNumber: z.coerce.number<number>().int().min(1).max(60).optional(),
   from: z.string().min(1).max(80).optional(),
   to: z.string().min(1).max(80).optional(),
   departureTime: z.string().optional(),

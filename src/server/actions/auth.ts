@@ -23,7 +23,7 @@ function publicBase(): string {
 
 const signupSchema = z.object({
   name: z.string().trim().min(2, "Enter at least two characters.").max(120),
-  email: z.string().email(),
+  email: z.string().trim().email("Enter a valid email"),
   password: z.string().min(8, "Use at least 8 characters"),
   agencyName: z.string().trim().min(2, "Enter at least two characters.").max(160),
   // Required so the platform admin can vet + contact the trial requester.
@@ -130,7 +130,7 @@ export async function signupAction(input: SignupInput) {
 }
 
 const loginSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().email("Enter a valid email"),
   password: z.string().min(1),
 });
 

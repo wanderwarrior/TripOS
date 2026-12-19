@@ -357,7 +357,7 @@ const upsertRuleSchema = z.object({
   trigger: z.enum(AUTOMATION_TRIGGERS),
   templateRowId: z.string(),
   enabled: z.boolean(),
-  delayMinutes: z.coerce.number().int().min(0).max(60 * 24 * 7).default(0),
+  delayMinutes: z.coerce.number<number>().int().min(0).max(60 * 24 * 7).default(0),
 });
 
 export async function upsertAutomationRuleAction(input: z.infer<typeof upsertRuleSchema>) {

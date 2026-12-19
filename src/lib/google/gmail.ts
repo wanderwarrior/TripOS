@@ -32,7 +32,6 @@ export type SendGmailArgs = {
 // as RFC 2047 base64, and strip newlines defensively.
 function encodeHeader(value: string): string {
   const clean = value.replace(/[\r\n]+/g, " ").trim();
-  // eslint-disable-next-line no-control-regex
   if (/^[\x00-\x7F]*$/.test(clean)) return clean;
   return `=?UTF-8?B?${Buffer.from(clean, "utf8").toString("base64")}?=`;
 }

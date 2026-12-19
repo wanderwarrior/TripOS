@@ -67,10 +67,10 @@ export async function cancelInvoiceAction(input: z.infer<typeof cancelSchema>) {
 const lineSchema = z.object({
   description: z.string().min(1).max(400),
   sacCode: z.string().min(2).max(10),
-  quantity: z.coerce.number().min(0),
-  unitPrice: z.coerce.number().min(0),
-  cost: z.coerce.number().min(0).optional().nullable(),
-  position: z.coerce.number().int().min(0).optional(),
+  quantity: z.coerce.number<number>().min(0),
+  unitPrice: z.coerce.number<number>().min(0),
+  cost: z.coerce.number<number>().min(0).optional().nullable(),
+  position: z.coerce.number<number>().int().min(0).optional(),
 });
 
 const updateSchema = z.object({

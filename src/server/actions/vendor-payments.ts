@@ -12,7 +12,7 @@ const createSchema = z.object({
   vendorId: z.string(),
   tripId: z.string().optional().nullable(),
   bookingId: z.string().optional().nullable(),
-  amount: z.coerce.number().positive("Amount must be > 0"),
+  amount: z.coerce.number<number>().positive("Amount must be > 0"),
   paymentDate: z.string(),
   mode: z.enum(MODES).default("BANK"),
   reference: z.string().max(120).optional().nullable(),

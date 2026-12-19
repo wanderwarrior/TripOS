@@ -12,7 +12,7 @@ import { getAgencyRazorpayConfig } from "@/server/services/integrations";
 
 const createSchema = z.object({
   bookingId: z.string(),
-  amount: z.coerce.number().positive("Amount must be greater than zero"),
+  amount: z.coerce.number<number>().positive("Amount must be greater than zero"),
   description: z.string().max(200).optional().nullable(),
 });
 

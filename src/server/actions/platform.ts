@@ -165,7 +165,7 @@ export async function setAgencyPlanAction(input: {
 
 const extendSchema = z.object({
   agencyId: z.string(),
-  days: z.coerce.number().int().min(1).max(365),
+  days: z.coerce.number<number>().int().min(1).max(365),
 });
 
 /** Extend (or restart) an agency's trial by N days from the later of now/end. */
