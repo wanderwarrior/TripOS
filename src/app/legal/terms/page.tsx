@@ -47,7 +47,7 @@ export default function TermsPage() {
         lawful basis to store and process the personal data of your customers,
         including passport and payment details, and for complying with
         applicable data-protection law. Our handling of data is described in our{" "}
-        <a href="/legal/privacy">Privacy Policy</a>.
+        <Link href="/legal/privacy">Privacy Policy</Link>.
       </p>
 
       <h2>4. Subscriptions &amp; billing</h2>
@@ -56,7 +56,7 @@ export default function TermsPage() {
         the selected plan unless cancelled. Fees are exclusive of applicable
         taxes (including GST), which will be added where required. Refunds, where
         applicable, are governed by our{" "}
-        <a href="/legal/refund">Refund Policy</a>.
+        <Link href="/legal/refund">Refund Policy</Link>.
       </p>
 
       <h2>5. Third-party services</h2>

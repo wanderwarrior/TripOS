@@ -171,13 +171,13 @@ export default async function HelpPage() {
           Can&apos;t find what you&apos;re looking for? Our team is one message
           away.
         </p>
-        <a
+        <Link
           href="/contact"
           className="mt-5 inline-flex items-center gap-2 rounded-[8px] bg-paper px-5 py-2.5 text-sm font-medium text-ink hover:bg-paper-2 transition-colors"
         >
           <MessageCircle className="h-4 w-4" />
           Contact support
-        </a>
+        </Link>
       </section>
     </HelpShell>
   );
