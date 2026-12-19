@@ -129,7 +129,16 @@ export default async function PublicVoucherPage({
         >
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <Seal initials={monogram(s.agency.name)} />
+              {s.agency.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={s.agency.logoUrl}
+                  alt={s.agency.name}
+                  className="h-[38px] w-auto max-w-[140px] shrink-0 object-contain"
+                />
+              ) : (
+                <Seal initials={monogram(s.agency.name)} />
+              )}
               <div>
                 <div className="text-[13px] font-bold uppercase tracking-[0.2em]">
                   {s.agency.name}

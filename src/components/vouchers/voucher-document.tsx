@@ -76,6 +76,8 @@ const styles = StyleSheet.create({
   issued: { color: SAND_TINT, fontSize: 8, marginTop: 4 },
 
   // Seal
+  // Agency logo in place of the seal: fixed height, natural aspect ratio.
+  logo: { height: 34, maxWidth: 120, objectFit: "contain" },
   seal: {
     width: 40,
     height: 40,
@@ -474,10 +476,14 @@ export function VoucherDocument({
         <View style={styles.hero}>
           <View style={styles.heroTop}>
             <View style={styles.brandRow}>
-              <View style={styles.seal}>
-                <View style={styles.sealInner} />
-                <Text style={styles.sealText}>{monogram(s.agency.name)}</Text>
-              </View>
+              {s.agency.logoUrl ? (
+                <Image src={s.agency.logoUrl} style={styles.logo} />
+              ) : (
+                <View style={styles.seal}>
+                  <View style={styles.sealInner} />
+                  <Text style={styles.sealText}>{monogram(s.agency.name)}</Text>
+                </View>
+              )}
               <View style={styles.brandText}>
                 <Text style={styles.wordmark}>{s.agency.name.toUpperCase()}</Text>
                 <Text style={styles.tagline}>Voucher of service</Text>
