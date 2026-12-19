@@ -27,11 +27,12 @@ const FILTERS = [
   })),
 ];
 
-export default async function BookingsPage({
-  searchParams,
-}: {
-  searchParams: { status?: string; view?: string };
-}) {
+export default async function BookingsPage(
+  props: {
+    searchParams: Promise<{ status?: string; view?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const { agencyId } = await requireAgency();
   const filter = (searchParams.status ?? "active").toLowerCase();
   const view = searchParams.view === "table" ? "table" : "cards";

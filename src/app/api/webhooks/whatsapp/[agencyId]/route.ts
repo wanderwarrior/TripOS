@@ -20,10 +20,8 @@ import { getAgencyWhatsappConfig } from "@/server/services/integrations";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { agencyId: string } }
-) {
+export async function GET(req: NextRequest, props: { params: Promise<{ agencyId: string }> }) {
+  const params = await props.params;
   const cfg = await getAgencyWhatsappConfig(params.agencyId);
   const sp = req.nextUrl.searchParams;
   const result = verifyChallenge(
@@ -41,10 +39,8 @@ export async function GET(
   });
 }
 
-export async function POST(
-  req: NextRequest,
-  { params }: { params: { agencyId: string } }
-) {
+export async function POST(req: NextRequest, props: { params: Promise<{ agencyId: string }> }) {
+  const params = await props.params;
   const raw = await req.text();
   const sig = req.headers.get("x-hub-signature-256");
   const cfg = await getAgencyWhatsappConfig(params.agencyId);

@@ -12,11 +12,12 @@ function daysBetween(start: Date | null, end: Date | null) {
   return Math.max(1, Math.round(ms / (1000 * 60 * 60 * 24)));
 }
 
-export default async function NewTripPage({
-  searchParams,
-}: {
-  searchParams: { contactId?: string };
-}) {
+export default async function NewTripPage(
+  props: {
+    searchParams: Promise<{ contactId?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const { agencyId } = await requireAgency();
   let prefill = undefined;
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Clock, Loader2, RefreshCw, XCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -48,9 +49,9 @@ export function PendingApproval({
         <p className="mt-2 text-sm text-muted">
           We weren&apos;t able to approve this trial. If you think this is a
           mistake, reach us through our{" "}
-          <a href="/contact" className="text-ink underline">
+          <Link href="/contact" className="text-ink underline">
             contact form
-          </a>
+          </Link>
           .
         </p>
         <SignOutLink />
@@ -176,9 +177,9 @@ function ContactLine({ supportWhatsapp }: { supportWhatsapp: string | null }) {
           Message us on WhatsApp
         </a>
       ) : (
-        <a href="/contact" className="text-ink underline underline-offset-2">
+        <Link href="/contact" className="text-ink underline underline-offset-2">
           Contact us
-        </a>
+        </Link>
       )}
     </p>
   );

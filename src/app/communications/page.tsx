@@ -28,11 +28,12 @@ type SearchParams = {
   cursor?: string;
 };
 
-export default async function CommunicationsPage({
-  searchParams,
-}: {
-  searchParams: SearchParams;
-}) {
+export default async function CommunicationsPage(
+  props: {
+    searchParams: Promise<SearchParams>;
+  }
+) {
+  const searchParams = await props.searchParams;
   // Custom-plan feature (WhatsApp Cloud API) — hidden on Starter/Pro.
   if (!WHATSAPP_API_ENABLED) notFound();
   const { agencyId } = await requireAgency();

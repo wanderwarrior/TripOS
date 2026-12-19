@@ -76,11 +76,12 @@ function heroStats(s: VoucherSnapshot): { k: string; v: string }[] {
   return out;
 }
 
-export default async function PublicVoucherPage({
-  params,
-}: {
-  params: { token: string };
-}) {
+export default async function PublicVoucherPage(
+  props: {
+    params: Promise<{ token: string }>;
+  }
+) {
+  const params = await props.params;
   const voucher = await getVoucherByToken(params.token);
   if (!voucher) notFound();
 

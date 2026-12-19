@@ -112,6 +112,8 @@ export function GoogleIntegrationCard({ data }: { data: GoogleProps }) {
 
         {!data.connected ? (
           <Button asChild disabled={!data.configured || !data.canEncrypt}>
+            {/* Full page load on purpose: the API route redirects to Google. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a href="/api/integrations/google/connect">
               <Mail className="h-4 w-4" />
               Connect Google account
@@ -143,6 +145,7 @@ export function GoogleIntegrationCard({ data }: { data: GoogleProps }) {
               <div className="rounded-lg border border-amber-300/50 bg-amber-50 px-4 py-3 text-sm text-amber-800">
                 New permissions are available. Reconnect to enable the latest
                 features.{" "}
+                {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
                 <a
                   className="font-medium underline"
                   href="/api/integrations/google/connect"

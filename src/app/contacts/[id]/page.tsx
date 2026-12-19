@@ -42,11 +42,12 @@ import { formatDate, formatINR } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-export default async function LeadDetailPage({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default async function LeadDetailPage(
+  props: {
+    params: Promise<{ id: string }>;
+  }
+) {
+  const params = await props.params;
   const { agencyId, user } = await requireAgency();
   const canEdit = user.activeAgencyRole !== "VIEWER";
 

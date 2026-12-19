@@ -24,10 +24,8 @@ type RazorpayEvent = {
   };
 };
 
-export async function POST(
-  req: NextRequest,
-  { params }: { params: { agencyId: string } }
-) {
+export async function POST(req: NextRequest, props: { params: Promise<{ agencyId: string }> }) {
+  const params = await props.params;
   const raw = await req.text();
   const sig = req.headers.get("x-razorpay-signature");
   const rzp = await getAgencyRazorpayConfig(params.agencyId);

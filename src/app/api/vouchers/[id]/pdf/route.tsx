@@ -25,10 +25,8 @@ import { pdfImageSrc } from "@/lib/asset-url";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const voucher = await prisma.voucher.findUnique({
     where: { id: params.id },
     include: {

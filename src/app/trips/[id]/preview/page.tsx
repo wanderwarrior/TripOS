@@ -16,11 +16,12 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default async function PreviewPage({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default async function PreviewPage(
+  props: {
+    params: Promise<{ id: string }>;
+  }
+) {
+  const params = await props.params;
   const { agencyId } = await requireAgency();
   const trip = await prisma.trip.findFirst({
     // Tenant-scoped: a trip id from another agency resolves to notFound().

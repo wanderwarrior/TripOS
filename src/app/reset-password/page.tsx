@@ -8,11 +8,12 @@ export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Set new password · tripOS" };
 
-export default async function ResetPasswordPage({
-  searchParams,
-}: {
-  searchParams: { token?: string };
-}) {
+export default async function ResetPasswordPage(
+  props: {
+    searchParams: Promise<{ token?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const u = await getSessionUser();
   if (u) redirect("/dashboard");
 

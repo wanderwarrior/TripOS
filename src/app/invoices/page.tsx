@@ -28,11 +28,12 @@ const TONE: Record<InvoiceStatus, "outline" | "success" | "danger"> = {
   CANCELLED: "danger",
 };
 
-export default async function InvoicesPage({
-  searchParams,
-}: {
-  searchParams: { status?: string; fy?: string; view?: string };
-}) {
+export default async function InvoicesPage(
+  props: {
+    searchParams: Promise<{ status?: string; fy?: string; view?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const { agencyId } = await requireAgency();
   const filter = (searchParams.status ?? "all").toLowerCase();
   const selected = FILTERS.find((f) => f.key === filter);

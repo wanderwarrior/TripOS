@@ -30,11 +30,12 @@ import { TRIP_STATUS_LABEL, TRIP_STATUS_TONE } from "@/lib/crm";
 
 export const dynamic = "force-dynamic";
 
-export default async function TripWorkspacePage({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default async function TripWorkspacePage(
+  props: {
+    params: Promise<{ id: string }>;
+  }
+) {
+  const params = await props.params;
   const { agencyId, user } = await requireAgency();
   const canEdit = user.activeAgencyRole !== "VIEWER";
   const paymentsConfigured = await isRazorpayConfiguredForAgency(agencyId);

@@ -15,11 +15,12 @@ import { listAgencyMembers, requireAgency } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-export default async function LeadsPage({
-  searchParams,
-}: {
-  searchParams: { view?: string; due?: string };
-}) {
+export default async function LeadsPage(
+  props: {
+    searchParams: Promise<{ view?: string; due?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const { agencyId, user } = await requireAgency();
   const view = searchParams.view === "table" ? "table" : "board";
   const canEdit = user.activeAgencyRole !== "VIEWER";

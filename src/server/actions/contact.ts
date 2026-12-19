@@ -25,7 +25,7 @@ export async function submitContactAction(
   input: z.infer<typeof schema>
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   // Throttle: 5 submissions per 10 minutes per IP.
-  const ip = clientIpFrom(headers());
+  const ip = clientIpFrom(await headers());
   const rl = rateLimit(`contact:${ip}`, 5, 10 * 60_000);
   if (!rl.ok) {
     return {

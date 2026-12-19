@@ -12,7 +12,7 @@ export async function generateSampleItineraryAction(
 ): Promise<
   { ok: true; itinerary: SampleItinerary } | { ok: false; error: string }
 > {
-  const ip = clientIpFrom(headers());
+  const ip = clientIpFrom(await headers());
   const rl = rateLimit(`sample:${ip}`, 5, 30 * 60_000);
   if (!rl.ok) {
     return {

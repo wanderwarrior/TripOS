@@ -8,11 +8,12 @@ export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Accept invite · tripOS" };
 
-export default async function AcceptInvitePage({
-  params,
-}: {
-  params: { token: string };
-}) {
+export default async function AcceptInvitePage(
+  props: {
+    params: Promise<{ token: string }>;
+  }
+) {
+  const params = await props.params;
   const invite = await prisma.invite.findUnique({
     where: { token: params.token },
     include: { agency: { select: { name: true } }, invitedBy: { select: { name: true } } },

@@ -31,11 +31,12 @@ export const dynamic = "force-dynamic";
 
 const RANGES: AnalyticsRange[] = ["30d", "90d", "365d", "all"];
 
-export default async function ReportsPage({
-  searchParams,
-}: {
-  searchParams: { range?: string };
-}) {
+export default async function ReportsPage(
+  props: {
+    searchParams: Promise<{ range?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const { agencyId } = await requireAgency();
 
   // Reports is a Pro feature — gate it before doing the analytics work.

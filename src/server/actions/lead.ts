@@ -26,7 +26,7 @@ export type LeadInput = z.infer<typeof schema>;
 export async function captureLeadAction(
   input: LeadInput
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const ip = clientIpFrom(headers());
+  const ip = clientIpFrom(await headers());
   const rl = rateLimit(`lead:${ip}`, 8, 10 * 60_000);
   if (!rl.ok) {
     return {
