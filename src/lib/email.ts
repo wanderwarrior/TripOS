@@ -52,6 +52,40 @@ export async function sendEmail(args: SendArgs): Promise<{ ok: boolean }> {
   }
 }
 
+const ROLE_NAME: Record<"OWNER" | "STAFF" | "VIEWER", string> = {
+  OWNER: "an Owner",
+  STAFF: "Staff",
+  VIEWER: "a Viewer (read-only)",
+};
+
+/** Team invite: who invited them, to which agency, and the accept link. */
+export function teamInviteEmail(opts: {
+  agencyName: string;
+  inviterName: string | null;
+  role: "OWNER" | "STAFF" | "VIEWER";
+  url: string;
+}): { subject: string; html: string; text: string } {
+  const agency = opts.agencyName.trim() || "a travel agency";
+  const inviter = opts.inviterName?.trim() || null;
+  const lead = `${inviter ? `${inviter} has invited you` : "You've been invited"} to join ${agency} on tripOS as ${ROLE_NAME[opts.role]}.`;
+  return {
+    subject: inviter
+      ? `${inviter} invited you to join ${agency} on tripOS`
+      : `You're invited to join ${agency} on tripOS`,
+    text:
+      `${lead}\n\nAccept the invite and set your password here (valid for 14 days):\n${opts.url}\n\n` +
+      `If you weren't expecting this, you can ignore this email.`,
+    html: brandedEmail({
+      heading: `Join ${esc(agency)} on tripOS`,
+      bodyHtml:
+        `<p>${esc(lead)}</p>` +
+        `<p>tripOS is where the team builds itineraries, sends proposals and tracks bookings. Accept the invite to set your password and get started.</p>` +
+        `<p style="color:#9A9A9A;font-size:12px">The link is valid for 14 days. If you weren't expecting this, you can ignore this email.</p>`,
+      cta: { label: "Accept invite", url: opts.url },
+    }),
+  };
+}
+
 /** Branded wrapper for transactional emails — navy header, ivory body. */
 export function brandedEmail(opts: {
   heading: string;

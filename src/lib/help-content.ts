@@ -195,7 +195,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       },
       {
         heading: "Send an invite",
-        body: "Enter the person's email and pick a role. They get an invite link to set their password and join.",
+        body: "Enter the person's email and pick a role. We email them a link to set their password and join (valid for 14 days). Under Pending invites you can resend the email, or copy the link and share it on WhatsApp.",
       },
       {
         heading: "Understand the roles",
