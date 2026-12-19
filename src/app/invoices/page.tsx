@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, FileText, Plus } from "lucide-react";
 import type { InvoiceStatus, Prisma } from "@prisma/client";
@@ -255,3 +256,5 @@ export default async function InvoicesPage(
     </PageShell>
   );
 }
+
+export const metadata: Metadata = { title: "Invoices" };

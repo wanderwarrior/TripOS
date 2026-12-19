@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarDays, Clock, Eye, User, Users } from "lucide-react";
@@ -331,3 +332,5 @@ export default async function TripWorkspacePage(
     </PageShell>
   );
 }
+
+export const metadata: Metadata = { title: "Trip" };

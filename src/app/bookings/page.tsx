@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, Wallet } from "lucide-react";
 import type { BookingStatus } from "@prisma/client";
@@ -277,3 +278,5 @@ export default async function BookingsPage(
     </PageShell>
   );
 }
+
+export const metadata: Metadata = { title: "Bookings" };

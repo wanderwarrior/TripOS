@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { WHATSAPP_API_ENABLED } from "@/lib/features";
 import { headers } from "next/headers";
 import { Plug } from "lucide-react";
@@ -122,3 +123,5 @@ export default async function IntegrationsSettingsPage() {
     </PageShell>
   );
 }
+
+export const metadata: Metadata = { title: "Integrations" };

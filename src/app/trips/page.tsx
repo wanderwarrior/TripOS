@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus, Compass } from "lucide-react";
 import type { TripStatus } from "@prisma/client";
@@ -205,3 +206,5 @@ export default async function TripsIndexPage(
     </PageShell>
   );
 }
+
+export const metadata: Metadata = { title: "Trips" };

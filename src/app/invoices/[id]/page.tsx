@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, AlertTriangle, Lock } from "lucide-react";
@@ -197,3 +198,5 @@ export default async function InvoiceDetailPage(
     </PageShell>
   );
 }
+
+export const metadata: Metadata = { title: "Invoice" };
