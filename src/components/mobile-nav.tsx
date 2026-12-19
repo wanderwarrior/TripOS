@@ -69,27 +69,24 @@ export function MobileNav() {
           }}
         >
           <div
-            className="absolute inset-0 bg-sidebar/50 backdrop-blur-md"
+            className="absolute inset-0 bg-ink/30 backdrop-blur-sm"
             aria-hidden
           />
           <aside
             role="dialog"
             aria-label="Menu"
-            className="absolute left-0 top-0 h-full w-[82vw] max-w-xs bg-sidebar text-[var(--on-dark)] shadow-lift flex flex-col"
+            className="absolute left-0 top-0 h-full w-[82vw] max-w-xs bg-paper text-ink shadow-pop flex flex-col"
           >
             <header
               className="flex items-center justify-between px-4"
-              style={{
-                height: "var(--top-h)",
-                borderBottom: "1px solid rgba(255,255,255,.07)",
-              }}
+              style={{ height: "var(--top-h)" }}
             >
-              <Logo size={30} wordClassName="text-lg text-white" className="text-white" />
+              <Logo size={28} wordClassName="text-lg text-ink" />
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close menu"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--on-dark-mut)] hover:text-white hover:bg-white/5"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-ink/[0.05] hover:text-ink"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -98,7 +95,7 @@ export function MobileNav() {
             <button
               type="button"
               onClick={fireSearch}
-              className="m-4 flex items-center gap-2 rounded-[9px] border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-[var(--on-dark-mut)] hover:text-white"
+              className="mx-4 mb-3 flex items-center gap-2 rounded-[12px] border border-line bg-canvas px-4 py-2.5 text-sm text-muted hover:text-ink"
             >
               <Search className="h-4 w-4" />
               Search everything
@@ -108,7 +105,7 @@ export function MobileNav() {
               {NAV_GROUPS.map((group, gi) => (
                 <div key={group.label ?? `g${gi}`}>
                   {group.label ? (
-                    <p className="px-2.5 mb-1.5 text-[9.5px] font-semibold uppercase tracking-[0.24em] text-[rgba(157,176,190,.55)]">
+                    <p className="px-2.5 mb-1 text-[12px] font-medium text-muted">
                       {group.label}
                     </p>
                   ) : null}
@@ -121,16 +118,16 @@ export function MobileNav() {
                           <Link
                             href={item.href}
                             className={cn(
-                              "flex items-center gap-[11px] rounded-[9px] px-2.5 py-2.5 text-[13px] transition-colors",
+                              "flex items-center gap-3 rounded-[10px] px-2.5 py-2.5 text-[14.5px] transition-colors",
                               active
-                                ? "bg-white/[0.08] text-white font-medium"
-                                : "text-[var(--on-dark-mut)] hover:bg-white/5 hover:text-white"
+                                ? "bg-ink/[0.065] text-ink font-medium"
+                                : "text-ink-2 hover:bg-ink/[0.04] hover:text-ink"
                             )}
                           >
                             <Icon
                               className={cn(
-                                "h-4 w-4",
-                                active ? "text-gold" : "text-[rgba(157,176,190,.7)]"
+                                "h-[18px] w-[18px]",
+                                active ? "text-gold-deep" : "text-muted"
                               )}
                             />
                             {item.label}
@@ -143,12 +140,6 @@ export function MobileNav() {
               ))}
             </nav>
 
-            <footer
-              className="px-4 py-3 text-[11px] text-[var(--on-dark-mut)]"
-              style={{ borderTop: "1px solid rgba(255,255,255,.07)" }}
-            >
-              tripOS · Crafted for premium travel
-            </footer>
           </aside>
         </div>,
             document.body

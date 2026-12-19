@@ -47,41 +47,27 @@ export function OneTimeHint({
 
   if (!mounted || dismissed) return null;
 
+  // Same slim look as PageGuide: one quiet line, a gold bulb, easy to dismiss.
   return (
     <aside
       className={cn(
-        "relative flex items-start gap-3 rounded-lg border p-4 shadow-soft",
-        variant === "accent"
-          ? "border-[var(--gold-line)] bg-gold-soft/50"
-          : "border-line bg-paper",
+        "relative flex items-start gap-3 rounded-[14px] border border-line bg-paper/80 py-3 pl-3 pr-10 text-sm shadow-soft",
+        variant === "accent" && "border-[var(--gold-line)]",
         className
       )}
     >
-      <span
-        className={cn(
-          "flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border",
-          variant === "accent"
-            ? "border-[var(--gold-line)] bg-paper text-gold-deep"
-            : "border-line bg-paper-2 text-gold-deep"
-        )}
-      >
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gold-soft text-gold-deep">
         <Lightbulb className="h-3.5 w-3.5" />
       </span>
-      <div className="min-w-0 flex-1 pr-6">
-        {title ? (
-          <p className="text-sm font-medium text-ink">{title}</p>
-        ) : null}
-        <div
-          className={cn("text-xs text-muted", title ? "mt-0.5" : "")}
-        >
-          {children}
-        </div>
+      <div className="min-w-0 flex-1 self-center leading-relaxed text-ink-2">
+        {title ? <span className="font-medium text-ink">{title}. </span> : null}
+        <span className="text-muted">{children}</span>
       </div>
       <button
         type="button"
         onClick={dismiss}
         aria-label="Dismiss"
-        className="absolute top-2 right-2 inline-flex h-6 w-6 items-center justify-center rounded-[8px] text-muted hover:text-ink hover:bg-paper-2"
+        className="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-ink/[0.05] hover:text-ink"
       >
         <X className="h-3.5 w-3.5" />
       </button>

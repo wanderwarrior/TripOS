@@ -1,0 +1,173 @@
+{
+  "licence": "Pexels licence (https://www.pexels.com/license/): free for commercial use, no attribution required. Files are cropped to 16:10; <slug>-sm.jpg is a 640x400 thumbnail.",
+  "photos": [
+    {
+      "slug": "bali",
+      "pexelsId": "2166559",
+      "pageUrl": "https://www.pexels.com/photo/2166559/",
+      "what": "Ulun Danu Beratan temple on Lake Bratan"
+    },
+    {
+      "slug": "maldives",
+      "pexelsId": 9482140,
+      "pageUrl": "https://www.pexels.com/photo/aerial-photography-of-a-beautiful-villa-near-blue-water-of-the-sea-9482140/",
+      "what": "Overwater villa with pool in turquoise lagoon"
+    },
+    {
+      "slug": "dubai",
+      "pexelsId": 13736456,
+      "pageUrl": "https://www.pexels.com/photo/night-shot-of-dubai-emirates-13736456/",
+      "what": "Burj Khalifa skyline lit up at night"
+    },
+    {
+      "slug": "thailand",
+      "pexelsId": 4070511,
+      "pageUrl": "https://www.pexels.com/photo/photo-of-brown-boat-on-seashore-4070511/",
+      "what": "Longtail boats beneath a Krabi limestone karst"
+    },
+    {
+      "slug": "singapore",
+      "pexelsId": 11777894,
+      "pageUrl": "https://www.pexels.com/photo/marina-bay-sands-in-singapore-11777894/",
+      "what": "Marina Bay Sands and ArtScience Museum from above"
+    },
+    {
+      "slug": "vietnam",
+      "pexelsId": 6348785,
+      "pageUrl": "https://www.pexels.com/photo/cruise-ship-in-the-ha-long-bay-in-vietnam-6348785/",
+      "what": "Cruise ship among Ha Long Bay karsts"
+    },
+    {
+      "slug": "kerala",
+      "pexelsId": 962464,
+      "pageUrl": "https://www.pexels.com/photo/houseboat-on-river-among-exotic-nature-962464/",
+      "what": "Kettuvallam houseboat on Alleppey backwaters"
+    },
+    {
+      "slug": "goa",
+      "pexelsId": 32262464,
+      "pageUrl": "https://www.pexels.com/photo/sunset-over-palolem-beach-with-palm-trees-in-goa-32262464/",
+      "what": "Palm-fringed Goan beach at golden hour"
+    },
+    {
+      "slug": "rajasthan",
+      "pexelsId": 19149591,
+      "pageUrl": "https://www.pexels.com/photo/hawa-mahal-in-jaipur-19149591/",
+      "what": "Hawa Mahal facade under blue sky"
+    },
+    {
+      "slug": "kashmir",
+      "pexelsId": 12750077,
+      "pageUrl": "https://www.pexels.com/photo/tourists-on-a-shikara-boat-12750077/",
+      "what": "Shikara and houseboats on Dal Lake"
+    },
+    {
+      "slug": "ladakh",
+      "pexelsId": 14477905,
+      "pageUrl": "https://www.pexels.com/photo/a-lake-near-the-mountains-under-the-blue-sky-and-white-clouds-14477905/",
+      "what": "Pangong Tso reflecting barren Himalayan peaks"
+    },
+    {
+      "slug": "himachal",
+      "pexelsId": 11538476,
+      "pageUrl": "https://www.pexels.com/photo/snow-covered-mountains-under-the-blue-sky-11538476/",
+      "what": "Snow-covered Manali peaks above pine forest"
+    },
+    {
+      "slug": "andaman",
+      "pexelsId": 37949751,
+      "pageUrl": "https://www.pexels.com/photo/aerial-view-of-turquoise-beach-in-andaman-islands-37949751/",
+      "what": "Turquoise bay and jetty, Andaman Islands"
+    },
+    {
+      "slug": "sri-lanka",
+      "pexelsId": 2403209,
+      "pageUrl": "https://www.pexels.com/photo/brown-train-rail-surrounded-of-green-leaf-tree-2403209/",
+      "what": "Train crossing Nine Arch Bridge, Ella"
+    },
+    {
+      "slug": "switzerland",
+      "pexelsId": 33442724,
+      "pageUrl": "https://www.pexels.com/photo/stunning-view-of-matterhorn-from-zermatt-33442724/",
+      "what": "Matterhorn above alpine meadows and chalets"
+    },
+    {
+      "slug": "paris",
+      "pexelsId": 10330682,
+      "pageUrl": "https://www.pexels.com/photo/eiffel-tower-during-daytime-10330682/",
+      "what": "Eiffel Tower over the Seine, blue sky"
+    },
+    {
+      "slug": "london",
+      "pexelsId": 26568607,
+      "pageUrl": "https://www.pexels.com/photo/palace-of-westminster-and-the-big-ben-seen-from-across-the-thames-london-england-uk-26568607/",
+      "what": "Big Ben and Westminster across the Thames"
+    },
+    {
+      "slug": "japan",
+      "pexelsId": 4336279,
+      "pageUrl": "https://www.pexels.com/photo/pagoda-and-mount-fuji-in-spring-4336279/",
+      "what": "Chureito Pagoda, Mt Fuji and cherry blossoms"
+    },
+    {
+      "slug": "bhutan",
+      "pexelsId": 5011707,
+      "pageUrl": "https://www.pexels.com/photo/a-temple-in-mountains-5011707/",
+      "what": "Tiger's Nest monastery on cliff face"
+    },
+    {
+      "slug": "nepal",
+      "pexelsId": 14989387,
+      "pageUrl": "https://www.pexels.com/photo/annapurna-massif-with-the-machapuchare-mountain-and-their-reflection-in-phewa-lake-14989387/",
+      "what": "Machapuchare and Annapurna above Phewa Lake"
+    },
+    {
+      "slug": "malaysia",
+      "pexelsId": 4239545,
+      "pageUrl": "https://www.pexels.com/photo/the-famous-petronas-twin-towers-in-malaysia-4239545/",
+      "what": "Petronas Towers at sunrise from infinity pool"
+    },
+    {
+      "slug": "mauritius",
+      "pexelsId": 17937827,
+      "pageUrl": "https://www.pexels.com/photo/scenic-photo-of-le-morne-brabant-in-mauritius-17937827/",
+      "what": "Le Morne Brabant above turquoise lagoon"
+    },
+    {
+      "slug": "turkey",
+      "pexelsId": 2668314,
+      "pageUrl": "https://www.pexels.com/photo/photo-of-hot-air-balloons-on-flight-2668314/",
+      "what": "Hot-air balloons over Cappadocia fairy chimneys"
+    },
+    {
+      "slug": "egypt",
+      "pexelsId": 28682219,
+      "pageUrl": "https://www.pexels.com/photo/majestic-view-of-the-great-pyramids-of-giza-28682219/",
+      "what": "Great Pyramids of Giza in desert"
+    },
+    {
+      "slug": "australia",
+      "pexelsId": 31789415,
+      "pageUrl": "https://www.pexels.com/photo/iconic-sydney-harbour-bridge-and-opera-house-31789415/",
+      "what": "Sydney Opera House and Harbour Bridge"
+    },
+    {
+      "slug": "uttarakhand",
+      "pexelsId": 38044214,
+      "pageUrl": "https://www.pexels.com/photo/serene-riverside-view-of-rishikesh-at-sunset-38044214/",
+      "what": "Ganga winding through Rishikesh valley at dusk"
+    },
+    {
+      "slug": "sikkim",
+      "pexelsId": 30778935,
+      "pageUrl": "https://www.pexels.com/photo/sunrise-over-kanchenjunga-mountain-range-30778935/",
+      "what": "Kanchenjunga range glowing at sunrise"
+    },
+    {
+      "slug": "europe",
+      "pexelsId": 15592114,
+      "pageUrl": "https://www.pexels.com/photo/photo-of-the-damrak-in-amsterdam-netherlands-15592114/",
+      "what": "Colourful Amsterdam canal houses on Damrak"
+    }
+  ]
+}

@@ -10,6 +10,7 @@ import { readDay, type ItineraryContent, type ItineraryDay } from "@/lib/ai";
 import type { ProposalPricing } from "@/types";
 import { TEMPLATES, type DesignTemplateId } from "@/lib/templates";
 import { templateFontVars } from "@/lib/template-fonts";
+import { destinationPhoto } from "@/lib/destination-photos";
 import {
   contourPaths,
   hashSeed,
@@ -814,7 +815,7 @@ export function TemplateDocument({
     validityDays: meta?.validityDays ?? 14,
     cover:
       (options?.coverStyle ?? "photo") === "photo"
-        ? itinerary?.coverImageUrl?.trim() || null
+        ? itinerary?.coverImageUrl?.trim() || destinationPhoto(trip.destination)
         : null,
     opts: {
       showAtAGlance: options?.showAtAGlance ?? true,

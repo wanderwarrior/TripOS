@@ -537,7 +537,7 @@ export function AgencySettingsForm({
         </div>
       </Card>
 
-      <div className="sticky bottom-4 flex items-center justify-end gap-3">
+      <div className="sticky bottom-[84px] z-10 flex items-center justify-end gap-3 md:bottom-4">
         {dirty ? (
           <span className="rounded-[6px] border border-[var(--gold-line)] bg-gold-soft px-3 py-1.5 text-[10px] uppercase tracking-[0.16em] text-gold-deep shadow-soft">
             Unsaved changes

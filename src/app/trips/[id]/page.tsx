@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarDays, Eye, MapPin, Users } from "lucide-react";
+import { ArrowLeft, CalendarDays, Clock, Eye, User, Users } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { PageShell } from "@/components/page-shell";
 import { FirstTripCelebration } from "@/components/onboarding/first-trip-celebration";
@@ -11,7 +11,6 @@ import { PlanEditorTabs } from "@/components/operations/plan-editor-tabs";
 import { TripWorkflowStepper } from "@/components/operations/trip-workflow-stepper";
 import { LinkLeadControl } from "@/components/crm/link-contact-control";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { OneTimeHint } from "@/components/ui/one-time-hint";
 import { WhatsappBadge } from "@/components/whatsapp/whatsapp-badge";
 import { WhatsappComposer } from "@/components/whatsapp/whatsapp-composer";
@@ -29,7 +28,9 @@ import { getTripWorkflow } from "@/server/services/trip-workflow";
 import { isRazorpayConfiguredForAgency } from "@/server/services/integrations";
 import type { ItineraryContent } from "@/lib/ai";
 import type { LineItemCategory, PricingItem } from "@/types";
-import { TRIP_STATUS_LABEL, TRIP_STATUS_TONE } from "@/lib/crm";
+import { TRIP_STATUS_LABEL } from "@/lib/crm";
+import { destinationGradient, destinationPhoto } from "@/lib/destination-photos";
+import { TRIP_NEXT_STEP, TRIP_STATUS_DOT } from "@/lib/trip-progress";
 
 export const dynamic = "force-dynamic";
 
@@ -128,6 +129,10 @@ export default async function TripWorkspacePage(
     })) as PricingItem[],
   }));
 
+  const headerPhoto =
+    (itineraryContent as { coverImageUrl?: string | null } | null)?.coverImageUrl?.trim() ||
+    destinationPhoto(trip.destination);
+
   // Guidance stays until this trip's proposal has gone out, then gets out of the way.
   const quoteShared = quotes.some((q) => q.shareToken || q.status !== "DRAFT");
 
@@ -135,7 +140,7 @@ export default async function TripWorkspacePage(
     <PageShell>
       <Link
         href="/trips"
-        className="tc-btn tc-btn-ghost tc-btn-sm mb-3.5 inline-flex w-fit"
+        className="tc-btn tc-btn-ghost tc-btn-sm mb-3.5 inline-flex w-fit md:hidden"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         Trips
@@ -157,63 +162,88 @@ export default async function TripWorkspacePage(
           <Link href="/help/first-proposal">Step-by-step guide</Link>
         </div>
       </section>}
-      <div
-        id="trip-header"
-        className="mb-5 flex flex-wrap items-start justify-between gap-4 scroll-mt-24"
-      >
-        <div className="min-w-0">
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <Badge variant={TRIP_STATUS_TONE[trip.status]}>
-              {TRIP_STATUS_LABEL[trip.status]}
-            </Badge>
-            {trip.travelType ? (
-              <Badge variant="muted">{trip.travelType}</Badge>
-            ) : null}
-            <WhatsappBadge scope={{ tripId: trip.id }} href="/communications" />
-          </div>
-          <h1 className="tc-page-title">{trip.destination}</h1>
-          <div className="mt-3 flex flex-wrap items-center gap-x-[18px] gap-y-2 text-[13px] text-ink-2">
-            <span className="flex items-center gap-1.5">
-              <CalendarDays className="h-[15px] w-[15px] text-gold-deep" />
-              {trip.startDate ? formatDate(trip.startDate) : "Dates TBD"}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="font-mono tabular-nums">{trip.days}</span> days
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Users className="h-[15px] w-[15px] text-gold-deep" />
-              <span className="font-mono tabular-nums">{trip.travelers}</span>{" "}
-              travelers
-            </span>
-            <span className="flex items-center gap-1.5">
-              <MapPin className="h-[15px] w-[15px] text-gold-deep" />
-              {trip.destination}
-            </span>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <LinkLeadControl
-            tripId={trip.id}
-            contact={trip.contact ? { id: trip.contact.id, name: trip.contact.name } : null}
-            leads={leadOptions}
-            canEdit={canEdit}
-          />
-          {trip.contact?.phone ? (
-            <WhatsappComposer
-              defaultPhone={trip.contact.phone}
-              recipientName={trip.contact.name}
-              link={{ contactId: trip.contact.id, tripId: trip.id }}
+      {/* Trip header: the destination as a photo banner, the facts on it, and
+          the trip's actions underneath. The agent's own cover photo wins; then
+          our destination library; then a warm gradient. */}
+      <div id="trip-header" className="mb-5 scroll-mt-24">
+        <div
+          className="relative overflow-hidden rounded-[20px] shadow-soft"
+          style={{ background: destinationGradient(trip.destination) }}
+        >
+          {headerPhoto ? (
+            // eslint-disable-next-line @next/next/no-img-element -- decorative banner
+            <img
+              src={headerPhoto}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover"
             />
           ) : null}
-          {proposal && (
-            <TripDesignControl tripId={trip.id} data={proposal.data} value={proposal.template} canEdit={canEdit} />
-          )}
-          <Link href={`/trips/${trip.id}/preview`}>
-            <Button variant="accent" size="sm">
-              <Eye className="h-3.5 w-3.5" />
-              Preview proposal
-            </Button>
-          </Link>
+          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/5" />
+          <div className="relative flex min-h-[200px] flex-col justify-end gap-3 p-5 text-white md:min-h-[236px] md:p-7">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-[12px] font-medium text-[#16191d]">
+                <span className="h-1.5 w-1.5 rounded-full" style={{ background: TRIP_STATUS_DOT[trip.status] }} />
+                {TRIP_STATUS_LABEL[trip.status]}
+              </span>
+              {trip.travelType ? (
+                <span className="rounded-full bg-black/40 px-2.5 py-1 text-[12px] font-medium text-white backdrop-blur">
+                  {trip.travelType}
+                </span>
+              ) : null}
+              <WhatsappBadge scope={{ tripId: trip.id }} href="/communications" />
+            </div>
+            <h1 className="keep-serif font-display text-[40px] leading-[1.02] tracking-[-0.01em] [text-shadow:0_2px_18px_rgba(0,0,0,.35)] md:text-[52px]">
+              {trip.destination}
+            </h1>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13.5px] text-white/90">
+              <span className="flex items-center gap-1.5">
+                <CalendarDays className="h-[15px] w-[15px] text-white/70" />
+                {trip.startDate ? formatDate(trip.startDate) : "Dates not set"}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Clock className="h-[15px] w-[15px] text-white/70" />
+                {trip.days} {trip.days === 1 ? "day" : "days"}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Users className="h-[15px] w-[15px] text-white/70" />
+                {trip.travelers} {trip.travelers === 1 ? "traveller" : "travellers"}
+              </span>
+              {trip.contact ? (
+                <span className="flex items-center gap-1.5">
+                  <User className="h-[15px] w-[15px] text-white/70" />
+                  {trip.contact.name}
+                </span>
+              ) : null}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[13px] text-muted">{TRIP_NEXT_STEP[trip.status]}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <LinkLeadControl
+              tripId={trip.id}
+              contact={trip.contact ? { id: trip.contact.id, name: trip.contact.name } : null}
+              leads={leadOptions}
+              canEdit={canEdit}
+            />
+            {trip.contact?.phone ? (
+              <WhatsappComposer
+                defaultPhone={trip.contact.phone}
+                recipientName={trip.contact.name}
+                link={{ contactId: trip.contact.id, tripId: trip.id }}
+              />
+            ) : null}
+            {proposal && (
+              <TripDesignControl tripId={trip.id} data={proposal.data} value={proposal.template} canEdit={canEdit} />
+            )}
+            <Link href={`/trips/${trip.id}/preview`}>
+              <Button variant="accent" size="sm">
+                <Eye className="h-3.5 w-3.5" />
+                Preview proposal
+              </Button>
+            </Link>
+          </div>
         </div>
       </div>
 

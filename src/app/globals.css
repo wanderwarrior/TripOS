@@ -1066,8 +1066,8 @@ html.dark body:has([data-app-shell]),
   background: linear-gradient(
     180deg,
     rgba(8, 16, 24, 0.72) 0%,
-    rgba(8, 16, 24, 0.3) 32%,
-    rgba(8, 16, 24, 0.46) 60%,
+    rgba(8, 16, 24, 0.34) 30%,
+    rgba(8, 16, 24, 0.58) 58%,
     rgba(8, 16, 24, 0.93) 100%
   );
 }
@@ -2815,7 +2815,7 @@ body:has(.welcome-root) {
 .pp[data-theme="minimal"] .cover-meta .l { color: var(--muted); }
 .pp[data-theme="minimal"] .cmeta .v small { color: var(--muted); }
 /* Signature: keep the cover kicker legible over bright photos. */
-.pp .cover-kicker { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 18px rgba(0, 0, 0, 0.45); }
+.pp .cover-kicker { font-weight: 600; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), 0 0 14px rgba(0, 0, 0, 0.55), 0 0 28px rgba(0, 0, 0, 0.4); }
 .pp[data-theme="minimal"] .cover-kicker { text-shadow: none; }
 .pp[data-theme="minimal"] .cover-contact { color: var(--muted); }
 .pp[data-theme="minimal"] .sec-h { font-weight: 600; letter-spacing: -0.035em; font-size: 34px; color: var(--ink); }
@@ -2850,3 +2850,124 @@ body:has(.welcome-root) {
   .pp[data-theme="minimal"] .day-body { grid-template-columns: minmax(0, 1fr) 96px; column-gap: 16px; }
   .pp[data-theme="minimal"] .day-body > .day-img { height: 80px; }
 }
+
+/* ============================================================
+   SIGNED-IN APP — calm, modern layer (2026 redesign)
+   Clear sans type for the tool itself; the serif stays for travel content
+   (destinations, proposals). Small, widely-spaced capitals read as noise,
+   so inside the app they become ordinary sentence-case labels.
+   Proposal renders (.pp / .tp) shown inside the app are left untouched.
+   ============================================================ */
+.app-side {
+  background: rgb(var(--c-paper) / 0.62);
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+}
+.mobile-tabs {
+  background: rgb(var(--c-paper) / 0.88);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+}
+
+.tc-page-title {
+  font-family: var(--sans);
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+@media (max-width: 640px) {
+  .tc-page-title { font-size: 24px; }
+}
+.tc-page-sub { font-size: 14px; margin-top: 6px; line-height: 1.5; }
+
+/* The section eyebrow above a page title repeats the sidebar: drop it. */
+[data-app-shell] main .tc-eyebrow:has(+ .tc-page-title) { display: none; }
+
+[data-app-shell] main :is(.tc-eyebrow, .uppercase[class*="tracking-"]):not(.pp *, .tp *) {
+  text-transform: none;
+  letter-spacing: 0;
+}
+[data-app-shell] main .tc-eyebrow:not(.pp *, .tp *) {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+[data-app-shell] main .uppercase[class*="tracking-"]:is([class*="text-[8"], [class*="text-[9"], [class*="text-[10"]):not(.pp *, .tp *) {
+  font-size: 11.5px;
+}
+[data-app-shell] main .uppercase[class*="tracking-"][class*="text-[11px]"]:not(.pp *, .tp *) {
+  font-size: 12px;
+}
+/* Figures: tabular sans instead of monospace. */
+[data-app-shell] :is(.mono, .font-mono):not(.pp *, .tp *) {
+  font-family: var(--sans);
+  font-feature-settings: "tnum" 1;
+  letter-spacing: 0;
+}
+
+/* Stat tiles */
+.tc-stat { border-radius: 16px; padding: 18px 18px 16px; }
+.tc-stat:hover { transform: translateY(-1px); }
+.tc-stat-label {
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 500;
+}
+.tc-stat-val {
+  font-family: var(--sans);
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  font-feature-settings: "tnum" 1;
+  margin-top: 6px;
+}
+.tc-stat-foot { font-size: 12.5px; }
+.tc-delta { font-family: var(--sans); font-size: 12px; }
+
+/* Tables */
+.tc-tbl thead th {
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 500;
+}
+.tc-tbl { font-size: 13.5px; }
+
+/* Section headings and their links */
+.tc-sec-head h2 {
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.tc-sec-head .lnk {
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 500;
+  color: var(--gold-deep);
+}
+.tc-sec-head .lnk:hover { color: var(--ink); }
+.tc-card { border-radius: 16px; }
+
+/* Headings in the tool use the sans; the serif is kept for travel content
+   (destination names on trip cards and the trip banner: .keep-serif). */
+[data-app-shell] main .font-display:not(.pp *, .tp *, .keep-serif, .keep-serif *) {
+  font-family: var(--sans);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* Compact stat tiles: icon (and delta) tucked into the top-right corner, so
+   the label and number lead. */
+.tc-stat-top {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  margin: 0;
+  gap: 8px;
+  flex-direction: row-reverse;
+}
+.tc-stat-label { padding-right: 44px; }
+.tc-stat-ic { width: 32px; height: 32px; border-radius: 999px; }

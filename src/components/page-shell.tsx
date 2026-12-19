@@ -1,14 +1,18 @@
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import { AppSidebar } from "@/components/app-sidebar";
+import { Logo } from "@/components/brand";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { GlobalSearch } from "@/components/global-search";
 import { MobileNav } from "@/components/mobile-nav";
+import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { NotificationBell } from "@/components/notification-bell";
 import { UserMenu } from "@/components/user-menu";
 import { getSessionUser } from "@/lib/session";
 import { isPlatformAdminEmail } from "@/lib/platform-admin";
 import { getEffectivePlan } from "@/server/services/subscription";
+import { prisma } from "@/lib/prisma";
+import type { NavCounts } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { ThemeSync } from "@/components/theme/theme-sync";
 
@@ -20,7 +24,10 @@ export async function PageShell({
   className?: string;
 }) {
   const user = await getSessionUser();
-  const plan = user ? await getEffectivePlan(user.activeAgencyId) : null;
+  const [plan, counts] = user
+    ? await Promise.all([getEffectivePlan(user.activeAgencyId), navCounts(user.activeAgencyId)])
+    : [null, undefined];
+  const canCreate = user ? user.activeAgencyRole !== "VIEWER" : false;
 
   return (
     <div data-app-shell className={cn("min-h-screen bg-canvas text-ink flex", className)}>
@@ -40,6 +47,8 @@ export async function PageShell({
                 }
               : undefined
           }
+          counts={counts}
+          canCreate={canCreate}
         />
       ) : null}
 
@@ -47,12 +56,12 @@ export async function PageShell({
         <TopBar user={user} />
         {plan ? <PlanBanner plan={plan} /> : null}
         <main className="flex-1">
-          <div className="page-in mx-auto w-full max-w-[1180px] px-5 md:px-8 pt-7 md:pt-[30px] pb-16">
+          <div className="page-in mx-auto w-full max-w-[1180px] px-4 sm:px-5 md:px-8 pt-6 md:pt-8 pb-28 md:pb-16">
             {children}
           </div>
         </main>
-        <SiteFooter />
       </div>
+      {user ? <MobileTabBar counts={counts} canCreate={canCreate} /> : null}
     </div>
   );
 }
@@ -129,6 +138,9 @@ function TopBar({
       <div className="md:hidden">
         <MobileNav />
       </div>
+      <Link href="/dashboard" className="md:hidden" aria-label="tripOS home">
+        <Logo size={24} wordClassName="text-[17px] text-ink" />
+      </Link>
       <Breadcrumb />
       <div className="flex-1" />
       <GlobalSearch />
@@ -146,15 +158,18 @@ function TopBar({
   );
 }
 
-function SiteFooter() {
-  return (
-    <footer className="border-t border-line bg-canvas print:hidden">
-      <div className="px-5 md:px-8 flex h-14 items-center justify-between text-xs text-muted-foreground">
-        <span>© {new Date().getFullYear()} tripOS</span>
-        <span className="tracking-widest uppercase hidden sm:inline">
-          Crafted for premium travel
-        </span>
-      </div>
-    </footer>
-  );
+/** Small live numbers for the nav. Cheap counts; failures never break a page. */
+async function navCounts(agencyId: string): Promise<NavCounts> {
+  const endOfToday = new Date();
+  endOfToday.setHours(23, 59, 59, 999);
+  const followUpsDue = await prisma.task
+    .count({
+      where: {
+        completedAt: null,
+        dueAt: { lte: endOfToday },
+        contact: { agencyId, deletedAt: null },
+      },
+    })
+    .catch(() => 0);
+  return { followUpsDue };
 }

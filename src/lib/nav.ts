@@ -28,6 +28,14 @@ export type NavItem = {
   // One-line "what this section is for" — surfaced as a hover tooltip in the
   // sidebar so first-time users can orient without clicking around.
   desc: string;
+  // Live count shown next to the item (see NavCounts).
+  count?: keyof NavCounts;
+};
+
+/** Numbers the shell fetches for the nav: what needs attention today. */
+export type NavCounts = {
+  /** Follow-ups that are overdue or due today. */
+  followUpsDue: number;
 };
 
 export type NavGroup = {
@@ -46,6 +54,24 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: LayoutDashboard,
         desc: "Your daily home — key numbers and your next best actions.",
       },
+      {
+        href: "/follow-ups",
+        label: "Follow-ups",
+        icon: CalendarClock,
+        desc: "Calls and messages you planned, so no lead or customer goes cold.",
+        count: "followUpsDue",
+      },
+      // Custom-plan feature (WhatsApp Cloud API) — hidden on Starter/Pro.
+      ...(WHATSAPP_API_ENABLED
+        ? [
+            {
+              href: "/communications",
+              label: "Communications",
+              icon: MessageCircle,
+              desc: "WhatsApp threads, templates and message history.",
+            },
+          ]
+        : []),
       {
         href: "/reports",
         label: "Reports",
@@ -103,28 +129,6 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Operations",
         icon: ClipboardList,
         desc: "Run trips in motion — confirmations, vouchers and tasks.",
-      },
-    ],
-  },
-  {
-    label: "Engage",
-    items: [
-      // Custom-plan feature (WhatsApp Cloud API) — hidden on Starter/Pro.
-      ...(WHATSAPP_API_ENABLED
-        ? [
-            {
-              href: "/communications",
-              label: "Communications",
-              icon: MessageCircle,
-              desc: "WhatsApp threads, templates and message history.",
-            },
-          ]
-        : []),
-      {
-        href: "/follow-ups",
-        label: "Follow-ups",
-        icon: CalendarClock,
-        desc: "Scheduled nudges so no lead or customer goes cold.",
       },
     ],
   },
