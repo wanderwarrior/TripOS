@@ -63,8 +63,8 @@ function PlanBanner({
   if (plan.needsUpgrade) {
     return (
       <BannerBar tone="danger">
-        Your free trial has ended. Upgrade to keep Pro features and add team
-        members.
+        Your free trial has ended. Your trips, quotes and clients are safe —
+        you&apos;re on Starter features (up to 3 seats) until you pick a plan.
       </BannerBar>
     );
   }
@@ -75,7 +75,7 @@ function PlanBanner({
         {plan.trialDaysLeft === 0
           ? "Your trial ends today."
           : `${plan.trialDaysLeft} day${plan.trialDaysLeft === 1 ? "" : "s"} left in your free trial.`}{" "}
-        Pick a plan to keep going without interruption.
+        Nothing is deleted when it ends — pick a plan to keep every feature.
       </BannerBar>
     );
   }

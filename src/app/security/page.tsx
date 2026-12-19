@@ -131,17 +131,17 @@ export default function SecurityPage() {
             Found a vulnerability?
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-ink/75">
-            We welcome responsible disclosure. Email our team and we&apos;ll
+            We welcome responsible disclosure. Message our team and we&apos;ll
             respond promptly — no agency or customer data is worth more than your
             trust.
           </p>
-          <a
-            href="mailto:security@tripcraft.app"
+          <Link
+            href="/contact"
             className="mt-7 inline-flex items-center gap-2 rounded-[8px] bg-inkwash px-6 py-3 text-sm font-medium text-[var(--on-dark)] transition-colors hover:bg-inkwash/90"
           >
-            security@tripcraft.app
+            Report a security issue
             <ArrowRight className="h-4 w-4" />
-          </a>
+          </Link>
         </Reveal>
       </section>
     </MarketingShell>

@@ -36,7 +36,7 @@ export const MARKETING_FAQS: FaqItem[] = [
   },
   {
     q: "What if I already use spreadsheets and WhatsApp?",
-    a: "Most agencies that switch were doing exactly that. tripOS replaces the scattered mess with one flow — and you can keep using WhatsApp, except now proposals, invoices and reminders go out branded and tracked.",
+    a: "Most agencies that switch were doing exactly that. Import your client list from Excel or Google Sheets as a CSV in a minute, then tripOS replaces the scattered mess with one flow — and you can keep using WhatsApp, except now proposals, invoices and reminders go out branded and tracked.",
   },
   {
     q: "How much does tripOS cost?",

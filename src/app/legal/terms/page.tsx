@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LegalDoc } from "@/components/marketing/legal-doc";
 
 export const dynamic = "force-dynamic";
@@ -91,8 +92,8 @@ export default function TermsPage() {
 
       <h2>9. Contact</h2>
       <p>
-        Questions about these Terms? Email{" "}
-        <a href="mailto:legal@tripcraft.app">legal@tripcraft.app</a>.
+        Questions about these Terms? Write to us through the{" "}
+        <Link href="/contact">contact form</Link>.
       </p>
     </LegalDoc>
   );

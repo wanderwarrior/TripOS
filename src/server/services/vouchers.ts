@@ -52,12 +52,64 @@ export type VoucherSnapshot = {
   };
 };
 
-const AGENCY = {
-  name: "tripOS",
-  phone: "+91 80000 00000",
-  email: "concierge@tripcraft.app",
-  emergencyPhone: "+91 80000 00000",
-};
+// Vouchers generated before agency contacts were wired in carry these
+// placeholder values in their frozen snapshot. They are never real contacts,
+// so they're swapped for the agency's live details when the voucher renders.
+const LEGACY_PLACEHOLDER_PHONE = "+91 80000 00000";
+const LEGACY_PLACEHOLDER_EMAIL = "concierge@tripcraft.app";
+
+type VoucherAgency = VoucherSnapshot["agency"];
+
+/** The issuing agency's own contact details, from Settings → Agency. */
+export async function agencyVoucherContact(
+  agencyId: string
+): Promise<VoucherAgency> {
+  const agency = await prisma.agency.findUnique({
+    where: { id: agencyId },
+    select: {
+      name: true,
+      settings: {
+        select: { tradeName: true, legalName: true, phone: true, email: true },
+      },
+    },
+  });
+  const s = agency?.settings;
+  const phone = s?.phone?.trim() || "";
+  return {
+    name:
+      s?.tradeName?.trim() ||
+      s?.legalName?.trim() ||
+      agency?.name ||
+      "Your travel agency",
+    phone,
+    email: s?.email?.trim() || "",
+    emergencyPhone: phone,
+  };
+}
+
+function isLegacyPlaceholder(a: VoucherAgency | undefined): boolean {
+  return (
+    !a ||
+    // Generated before the agency added any contact — show what they have now.
+    (!a.phone && !a.email) ||
+    a.phone === LEGACY_PLACEHOLDER_PHONE ||
+    a.email === LEGACY_PLACEHOLDER_EMAIL
+  );
+}
+
+/**
+ * The voucher snapshot to render. Old snapshots carrying placeholder agency
+ * contacts get the agency's live details so travellers never see a fake
+ * emergency number.
+ */
+export async function voucherSnapshotForRender(
+  content: unknown,
+  agencyId: string
+): Promise<VoucherSnapshot> {
+  const snap = content as VoucherSnapshot;
+  if (!isLegacyPlaceholder(snap.agency)) return snap;
+  return { ...snap, agency: await agencyVoucherContact(agencyId) };
+}
 
 function newVoucherNumber(prefix: string) {
   // e.g. TC-HOT-2A4B7C
@@ -101,7 +153,7 @@ export async function buildVoucherSnapshot(
   return {
     voucherNumber: newVoucherNumber(PREFIX_BY_CATEGORY[a.category]),
     generatedAt: new Date().toISOString(),
-    agency: AGENCY,
+    agency: await agencyVoucherContact(a.trip.agencyId),
     traveler: {
       leadName: a.trip.contact?.name ?? null,
       phone: a.trip.contact?.phone ?? null,
@@ -157,6 +209,7 @@ export async function getVoucherByToken(token: string) {
           tripId: true,
           status: true,
           customerVisible: true,
+          trip: { select: { agencyId: true } },
         },
       },
     },
@@ -173,6 +226,7 @@ export async function getVoucherById(id: string) {
           tripId: true,
           status: true,
           customerVisible: true,
+          trip: { select: { agencyId: true } },
         },
       },
     },

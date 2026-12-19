@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +12,13 @@ const BTN_BASE =
   "rounded-[8px] px-4 py-2 text-sm font-medium transition-colors duration-200";
 // Primary is the same gold in both states — clean, brand-forward, consistent.
 const btnPrimary = `${BTN_BASE} bg-[#e3c98f] text-[#1a1205] hover:bg-[#ecd6a4]`;
+
+const NAV_LINKS = [
+  { label: "Features", href: "/#features" },
+  { label: "Pricing", href: "/pricing" },
+  { label: "Guides", href: "/blog" },
+  { label: "Help", href: "/help" },
+];
 
 // Scroll- and hover-aware marketing header. Over the landing hero it floats
 // transparent with light text; it turns solid once you scroll past the hero,
@@ -22,6 +30,20 @@ export function MarketingNav({ isAuthed }: { isAuthed: boolean }) {
 
   const [scrolledPastHero, setScrolledPastHero] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Close the mobile menu on navigation and on Escape.
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!hasHero) return;
@@ -39,7 +61,7 @@ export function MarketingNav({ isAuthed }: { isAuthed: boolean }) {
   }, [hasHero]);
 
   // Solid whenever there's no hero, we've scrolled past it, or it's hovered.
-  const solid = !hasHero || scrolledPastHero || hovered;
+  const solid = !hasHero || scrolledPastHero || hovered || menuOpen;
 
   return (
     <header
@@ -83,11 +105,7 @@ export function MarketingNav({ isAuthed }: { isAuthed: boolean }) {
             solid ? "text-ink/70" : "text-white/80"
           )}
         >
-          {[
-            { label: "Features", href: "/#features" },
-            { label: "Pricing", href: "/pricing" },
-            { label: "Guides", href: "/blog" },
-          ].map((l) => (
+          {NAV_LINKS.map((l) => (
             <Link
               key={l.href}
               href={l.href}
@@ -126,8 +144,61 @@ export function MarketingNav({ isAuthed }: { isAuthed: boolean }) {
               </Link>
             </>
           )}
+          <button
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-expanded={menuOpen}
+            aria-controls="marketing-mobile-menu"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            className={cn(
+              "-mr-1 inline-flex h-9 w-9 items-center justify-center rounded-[8px] transition-colors duration-200 lg:hidden",
+              solid ? "text-ink hover:bg-ink/5" : "text-white hover:bg-white/10"
+            )}
+          >
+            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
       </div>
+
+      {menuOpen && (
+        <nav
+          id="marketing-mobile-menu"
+          aria-label="Site"
+          className="relative border-b border-line bg-canvas px-3 pb-4 pt-1 shadow-sm md:px-8 lg:hidden"
+        >
+          <ul className="mx-auto flex max-w-6xl flex-col">
+            {NAV_LINKS.map((l) => (
+              <li key={l.href}>
+                <Link
+                  href={l.href}
+                  onClick={() => setMenuOpen(false)}
+                  className="block rounded-[8px] px-2 py-3 text-[15px] text-ink/80 hover:bg-ink/5 hover:text-ink"
+                >
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+            {!isAuthed && (
+              <li className="mt-2 grid grid-cols-2 gap-2 border-t border-line pt-3">
+                <Link
+                  href="/#practice"
+                  onClick={() => setMenuOpen(false)}
+                  className={cn(BTN_BASE, "border border-line text-center text-ink")}
+                >
+                  Try the demo
+                </Link>
+                <Link
+                  href="/signup"
+                  onClick={() => setMenuOpen(false)}
+                  className={cn(btnPrimary, "text-center")}
+                >
+                  Start free trial
+                </Link>
+              </li>
+            )}
+          </ul>
+        </nav>
+      )}
     </header>
   );
 }

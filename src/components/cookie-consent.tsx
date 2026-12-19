@@ -24,12 +24,12 @@ export function CookieConsent() {
   }
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-[60] px-4 pb-4 print:hidden">
-      <div className="mx-auto flex max-w-3xl flex-col items-start gap-3 rounded-xl border border-line bg-paper p-4 shadow-pop sm:flex-row sm:items-center sm:gap-4">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold-soft border border-[var(--gold-line)] text-gold-deep">
+    <div className="fixed inset-x-0 bottom-0 z-[60] px-3 pb-3 sm:px-4 sm:pb-4 print:hidden">
+      <div className="mx-auto flex max-w-3xl flex-col items-start gap-3 rounded-xl border border-line bg-paper p-3 shadow-pop sm:flex-row sm:p-4 sm:items-center sm:gap-4">
+        <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold-soft sm:flex border border-[var(--gold-line)] text-gold-deep">
           <Cookie className="h-4.5 w-4.5" />
         </span>
-        <p className="flex-1 text-sm text-ink/75">
+        <p className="flex-1 text-[13px] leading-snug text-ink/75 sm:text-sm">
           We use cookies to understand how the product is used and improve it.
           You can decline without affecting core functionality. See our{" "}
           <Link href="/legal/privacy" className="text-ink underline">

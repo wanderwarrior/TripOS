@@ -8,6 +8,7 @@ import {
   Image,
 } from "@react-pdf/renderer";
 import type { VoucherSnapshot } from "@/server/services/vouchers";
+import { monogram } from "@/lib/utils";
 
 const NAVY = "#0B1C2C";
 const SAND = "#C8A96A";
@@ -475,11 +476,11 @@ export function VoucherDocument({
             <View style={styles.brandRow}>
               <View style={styles.seal}>
                 <View style={styles.sealInner} />
-                <Text style={styles.sealText}>tO</Text>
+                <Text style={styles.sealText}>{monogram(s.agency.name)}</Text>
               </View>
               <View style={styles.brandText}>
-                <Text style={styles.wordmark}>tripOS</Text>
-                <Text style={styles.tagline}>Crafted travel · Voucher of service</Text>
+                <Text style={styles.wordmark}>{s.agency.name.toUpperCase()}</Text>
+                <Text style={styles.tagline}>Voucher of service</Text>
               </View>
             </View>
             <View style={styles.heroRight}>
@@ -643,16 +644,28 @@ export function VoucherDocument({
                 </View>
               </View>
 
-              {/* Support band */}
-              <View style={styles.support}>
-                <View style={styles.ringOuter} />
-                <View style={styles.ringInner} />
-                <Text style={styles.supportLabel}>24×7 Emergency</Text>
-                <Text style={styles.supportPhone}>{s.agency.emergencyPhone}</Text>
-                <View style={styles.supportDivider} />
-                <Text style={styles.supportLabel}>Concierge</Text>
-                <Text style={styles.supportEmail}>{s.agency.email}</Text>
-              </View>
+              {/* Support band — only when the agency has added a contact. */}
+              {s.agency.emergencyPhone || s.agency.email ? (
+                <View style={styles.support}>
+                  <View style={styles.ringOuter} />
+                  <View style={styles.ringInner} />
+                  {s.agency.emergencyPhone ? (
+                    <>
+                      <Text style={styles.supportLabel}>24×7 Emergency</Text>
+                      <Text style={styles.supportPhone}>{s.agency.emergencyPhone}</Text>
+                    </>
+                  ) : null}
+                  {s.agency.emergencyPhone && s.agency.email ? (
+                    <View style={styles.supportDivider} />
+                  ) : null}
+                  {s.agency.email ? (
+                    <>
+                      <Text style={styles.supportLabel}>Concierge</Text>
+                      <Text style={styles.supportEmail}>{s.agency.email}</Text>
+                    </>
+                  ) : null}
+                </View>
+              ) : null}
             </View>
           </View>
         </View>
@@ -660,7 +673,8 @@ export function VoucherDocument({
         {/* Footer */}
         <View style={styles.footer} fixed>
           <Text style={styles.footerText}>
-            {s.agency.name.toUpperCase()} · {s.agency.phone}
+            {s.agency.name.toUpperCase()}
+            {s.agency.phone ? ` · ${s.agency.phone}` : ""}
           </Text>
           <Text style={styles.footerText}>VOUCHER {s.voucherNumber}</Text>
         </View>

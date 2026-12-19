@@ -18,7 +18,7 @@ import { getSessionUser } from "@/lib/session";
 import { VoucherDocument } from "@/components/vouchers/voucher-document";
 import {
   publicShareUrl,
-  type VoucherSnapshot,
+  voucherSnapshotForRender,
 } from "@/server/services/vouchers";
 
 export const runtime = "nodejs";
@@ -52,7 +52,10 @@ export async function GET(
     }
   }
 
-  const snapshot = voucher.content as unknown as VoucherSnapshot;
+  const snapshot = await voucherSnapshotForRender(
+    voucher.content,
+    voucher.assignment.trip.agencyId
+  );
 
   let qrDataUrl: string | null = null;
   try {

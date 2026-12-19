@@ -151,6 +151,12 @@ export function AssignmentCard({
       try {
         const r = await generateVoucherAction(assignment.id);
         toast.success(`Voucher ${r.voucherNumber} generated`);
+        if (r.missingContact) {
+          toast.message("Add your phone and email", {
+            description:
+              "Travellers see them as the emergency contact on the voucher. Add them in Settings → Agency.",
+          });
+        }
         router.refresh();
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "Couldn't generate");

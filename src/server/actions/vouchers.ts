@@ -58,7 +58,13 @@ export async function generateVoucherAction(assignmentId: string) {
   });
 
   revalidatePath(`/trips/${assignment.trip.id}`);
-  return { id: voucher.id, voucherNumber: voucher.voucherNumber, shareToken };
+  return {
+    id: voucher.id,
+    voucherNumber: voucher.voucherNumber,
+    shareToken,
+    // Travellers see the agency's phone/email on the voucher; nudge when absent.
+    missingContact: !snapshot.agency.phone && !snapshot.agency.email,
+  };
 }
 
 const markSentSchema = z.object({

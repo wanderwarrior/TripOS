@@ -69,6 +69,11 @@ export default async function BookingsPage({
     orderBy: [{ status: "asc" }, { createdAt: "desc" }],
   });
 
+  // Distinguish "nothing in this filter" from "no bookings at all yet".
+  const hasAnyBookings =
+    bookings.length > 0 ||
+    (await prisma.booking.count({ where: { trip: { agencyId, deletedAt: null } } })) > 0;
+
   const totals = await prisma.booking.aggregate({
     where: { trip: { agencyId }, status: { not: "CANCELLED" } },
     _sum: { totalAmount: true, paidAmount: true },
@@ -163,15 +168,19 @@ export default async function BookingsPage({
         <div className="rounded-lg border border-dashed border-line bg-paper-2 p-12 text-center">
           <Wallet className="h-6 w-6 mx-auto text-muted mb-3" />
           <p className="font-display text-2xl text-ink">
-            No bookings in this filter
+            {hasAnyBookings ? "No bookings in this filter" : "No bookings yet"}
           </p>
           <p className="mt-2 text-sm text-muted max-w-md mx-auto">
-            Accept a quote on a trip to create one — bookings land here
-            automatically with payment status, invoice and trip context.
+            A booking is created when a client accepts a quote. Open a trip,
+            share its quote, then mark it accepted — the booking lands here with
+            payment status, invoice and trip context.
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
             <Link href="/trips">
-              <button className="tc-btn tc-btn-ghost">Browse trips</button>
+              <button className="tc-btn tc-btn-primary">Open trips</button>
+            </Link>
+            <Link href="/help/accept-quote-booking">
+              <button className="tc-btn tc-btn-ghost">How bookings work</button>
             </Link>
             {filter !== "all" ? (
               <Link href="/bookings?status=all">

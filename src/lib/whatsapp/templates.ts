@@ -38,7 +38,7 @@ const PROPOSAL: SeedTemplate = {
   variables: [
     { key: "name", label: "Customer first name", example: "Rahul", required: true },
     { key: "destination", label: "Destination", example: "Kashmir", required: true },
-    { key: "proposal_link", label: "Proposal link", example: "https://tripcraft.app/v/abc", required: true },
+    { key: "proposal_link", label: "Proposal link", example: "https://thetripos.com/v/abc", required: true },
     { key: "agency", label: "Agency name", example: "tripOS" },
   ],
   body:
@@ -79,7 +79,7 @@ const PAYMENT_REMINDER_T3: SeedTemplate = {
     { key: "name", label: "Customer first name", example: "Rahul", required: true },
     { key: "amount", label: "Amount due", example: "₹ 82,500", required: true },
     { key: "due_date", label: "Due date", example: "12 Jun", required: true },
-    { key: "invoice_link", label: "Invoice link", example: "https://tripcraft.app/i/abc" },
+    { key: "invoice_link", label: "Invoice link", example: "https://thetripos.com/i/abc" },
     { key: "agency", label: "Agency name", example: "tripOS" },
   ],
   body:
@@ -98,7 +98,7 @@ const PAYMENT_REMINDER_DUE: SeedTemplate = {
   variables: [
     { key: "name", label: "Customer first name", example: "Rahul", required: true },
     { key: "amount", label: "Amount due", example: "₹ 82,500", required: true },
-    { key: "invoice_link", label: "Invoice link", example: "https://tripcraft.app/i/abc" },
+    { key: "invoice_link", label: "Invoice link", example: "https://thetripos.com/i/abc" },
     { key: "agency", label: "Agency name", example: "tripOS" },
   ],
   body:
@@ -117,7 +117,7 @@ const PAYMENT_REMINDER_OVERDUE: SeedTemplate = {
   variables: [
     { key: "name", label: "Customer first name", example: "Rahul", required: true },
     { key: "amount", label: "Amount due", example: "₹ 82,500", required: true },
-    { key: "invoice_link", label: "Invoice link", example: "https://tripcraft.app/i/abc" },
+    { key: "invoice_link", label: "Invoice link", example: "https://thetripos.com/i/abc" },
     { key: "agency", label: "Agency name", example: "tripOS" },
   ],
   body:
@@ -190,7 +190,7 @@ const TRIP_T_MINUS_7: SeedTemplate = {
     { key: "name", label: "Customer first name", example: "Rahul", required: true },
     { key: "destination", label: "Destination", example: "Rajasthan", required: true },
     { key: "start_date", label: "Start date", example: "12 Jun" },
-    { key: "voucher_link", label: "Voucher / itinerary link", example: "https://tripcraft.app/v/abc" },
+    { key: "voucher_link", label: "Voucher / itinerary link", example: "https://thetripos.com/v/abc" },
     { key: "agency", label: "Agency name", example: "tripOS" },
   ],
   body:
@@ -209,7 +209,7 @@ const TRIP_T_MINUS_1: SeedTemplate = {
   variables: [
     { key: "name", label: "Customer first name", example: "Rahul", required: true },
     { key: "destination", label: "Destination", example: "Rajasthan", required: true },
-    { key: "voucher_link", label: "Voucher / itinerary link", example: "https://tripcraft.app/v/abc" },
+    { key: "voucher_link", label: "Voucher / itinerary link", example: "https://thetripos.com/v/abc" },
     { key: "agency", label: "Agency name", example: "tripOS" },
   ],
   body:
@@ -264,7 +264,7 @@ const OPS_VOUCHER: SeedTemplate = {
   variables: [
     { key: "name", label: "Recipient first name", example: "Rahul", required: true },
     { key: "voucher_title", label: "Voucher title", example: "Taj Lake Palace booking" },
-    { key: "voucher_link", label: "Voucher link", example: "https://tripcraft.app/v/abc", required: true },
+    { key: "voucher_link", label: "Voucher link", example: "https://thetripos.com/v/abc", required: true },
     { key: "agency", label: "Agency name", example: "tripOS" },
   ],
   body:

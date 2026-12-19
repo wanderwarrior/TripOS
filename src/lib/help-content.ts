@@ -182,6 +182,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "A contact is the person/household you work with — it holds the inquiry, billing identity, travellers and trip history.",
     steps: [
       { heading: "Add a contact", body: "Contacts → New contact. Capture name, phone, email, source and the trip inquiry." },
+      { heading: "Import your client list", body: "Contacts → Import CSV. Save your Excel or Google Sheets list as CSV with a Name column (Phone, Email, Destination and Notes are optional). Contacts whose phone or email is already in tripOS are skipped, so importing the same sheet twice is safe." },
       { heading: "Switch views", body: "Use Board / Table at the top right. Board is your pipeline kanban; Table is for sorting and scanning." },
       { heading: "Open a profile", body: "Click any contact to see their timeline, trips, tasks, WhatsApp thread and traveller profiles." },
     ],

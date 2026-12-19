@@ -10,6 +10,7 @@ import { FyFilter } from "@/components/invoices/fy-filter";
 import { InvoicesTable, type InvoiceRow } from "@/components/invoices/invoices-table";
 import { prisma } from "@/lib/prisma";
 import { requireAgency } from "@/lib/session";
+import { getAgencySettings } from "@/server/services/agency-settings";
 import { cn, formatDate, formatINR } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +42,9 @@ export default async function InvoicesPage({
   if (selected?.status) where.status = selected.status;
   if (searchParams.fy) where.invoiceFy = searchParams.fy;
 
-  const [invoices, totals, fyOptions] = await Promise.all([
+  const isFiltered = !!selected?.status || !!searchParams.fy;
+
+  const [invoices, totals, fyOptions, settings] = await Promise.all([
     prisma.invoice.findMany({
       where,
       include: {
@@ -70,6 +73,7 @@ export default async function InvoicesPage({
       where: { agencyId, invoiceFy: { not: null } },
       orderBy: { invoiceFy: "desc" },
     }),
+    getAgencySettings(),
   ]);
 
   const tableRows: InvoiceRow[] = invoices.map((inv) => ({
@@ -162,15 +166,30 @@ export default async function InvoicesPage({
       {invoices.length === 0 ? (
         <EmptyState
           icon={<FileText className="h-5 w-5" />}
-          title="No invoices yet"
-          body="Invoices generate from booked trips. Open any booking and tap 'Generate tax invoice' to draft your first one."
+          title={isFiltered ? "No invoices in this filter" : "No invoices yet"}
+          body={
+            settings
+              ? "Invoices generate from booked trips. Open any booking and tap 'Generate tax invoice' to draft your first one."
+              : "First add your agency's legal name in Settings → Agency — it prints as the supplier on every invoice. Then generate GST invoices from any booking."
+          }
           action={
-            <Link href="/bookings">
-              <button className="tc-btn tc-btn-primary">
-                <Plus className="h-4 w-4" />
-                Open bookings
-              </button>
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {settings ? (
+                <Link href="/bookings">
+                  <button className="tc-btn tc-btn-primary">
+                    <Plus className="h-4 w-4" />
+                    Open bookings
+                  </button>
+                </Link>
+              ) : (
+                <Link href="/settings/agency">
+                  <button className="tc-btn tc-btn-primary">Add agency details</button>
+                </Link>
+              )}
+              <Link href="/help/generate-gst-invoice">
+                <button className="tc-btn tc-btn-ghost">How invoices work</button>
+              </Link>
+            </div>
           }
           variant="card"
         />
