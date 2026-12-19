@@ -50,6 +50,7 @@ export function InviteMemberForm() {
   const [role, setRole] = useState<MembershipRole>("STAFF");
   const [isPending, startTransition] = useTransition();
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
+  const [emailedTo, setEmailedTo] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   function submit(e: React.FormEvent) {
@@ -62,7 +63,8 @@ export function InviteMemberForm() {
       const res = await inviteTeamMemberAction({ email, role });
       if (res.ok) {
         setInviteUrl(res.inviteUrl ?? null);
-        toast.success("Invite created");
+        setEmailedTo(res.emailed ? email.trim().toLowerCase() : null);
+        toast.success(res.emailed ? `Invite emailed to ${email.trim().toLowerCase()}` : "Invite created");
         router.refresh();
       } else {
         toast.error(res.error || "Couldn't invite");
@@ -82,6 +84,7 @@ export function InviteMemberForm() {
     setEmail("");
     setRole("STAFF");
     setInviteUrl(null);
+    setEmailedTo(null);
   }
 
   return (
@@ -102,23 +105,37 @@ export function InviteMemberForm() {
         <DialogHeader>
           <DialogTitle>Invite to the team</DialogTitle>
           <DialogDescription>
-            They'll get a link to set their password and join. You can change
-            their role any time.
+            We'll email them a link to set their password and join. You can
+            change their role any time.
           </DialogDescription>
         </DialogHeader>
 
         {inviteUrl ? (
           <div className="space-y-3">
-            <div className="rounded-lg bg-ok-soft border border-ok/20 p-4">
-              <p className="text-xs text-ok font-medium inline-flex items-center gap-1.5">
-                <Mail className="h-3.5 w-3.5" />
-                Invite ready — share this link
-              </p>
-              <p className="mt-2 text-[11px] text-ok/80">
-                Email delivery isn't wired yet, so paste this into a WhatsApp
-                or email manually. The link is valid for 14 days.
-              </p>
-            </div>
+            {emailedTo ? (
+              <div className="rounded-lg bg-ok-soft border border-ok/20 p-4">
+                <p className="text-xs text-ok font-medium inline-flex items-center gap-1.5">
+                  <Mail className="h-3.5 w-3.5" />
+                  Invite emailed to {emailedTo}
+                </p>
+                <p className="mt-2 text-[11px] text-ok/80">
+                  They'll get a link to set their password and join. If it
+                  doesn't arrive, share this link on WhatsApp instead. It's
+                  valid for 14 days.
+                </p>
+              </div>
+            ) : (
+              <div className="rounded-lg bg-gold-soft border border-[var(--gold-line)] p-4">
+                <p className="text-xs text-ink font-medium inline-flex items-center gap-1.5">
+                  <Mail className="h-3.5 w-3.5 text-gold-deep" />
+                  Invite ready — share this link
+                </p>
+                <p className="mt-2 text-[11px] text-ink/70">
+                  We couldn't email it, so send this link on WhatsApp or by
+                  email yourself. It's valid for 14 days.
+                </p>
+              </div>
+            )}
             <div className="flex items-center gap-2">
               <Input value={inviteUrl} readOnly className="font-mono text-xs" />
               <Button variant="outline" size="sm" onClick={copyLink}>

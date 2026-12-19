@@ -5,7 +5,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { MembershipRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { assertCan, requireAgency } from "@/lib/session";
+import { sendEmail, teamInviteEmail } from "@/lib/email";
+import { rateLimit } from "@/lib/rate-limit";
+import { assertCan, requireAgency, type SessionUser } from "@/lib/session";
 import { assertSeatAvailable } from "@/server/services/subscription";
 
 const ROLES = ["OWNER", "STAFF", "VIEWER"] as const;
@@ -23,11 +25,33 @@ function publicBase(): string {
   ).replace(/\/+$/, "");
 }
 
+const INVITE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+// Invite emails per agency per hour; past this the link is still shown to copy.
+const INVITE_EMAILS_PER_HOUR = 20;
+
+/** Email the invite link. Returns false (never throws) if it wasn't sent. */
+async function emailInvite(
+  user: SessionUser,
+  invite: { email: string; role: MembershipRole; token: string }
+): Promise<boolean> {
+  if (!rateLimit(`invite-email:${user.activeAgencyId}`, INVITE_EMAILS_PER_HOUR, 60 * 60_000).ok) {
+    return false;
+  }
+  const mail = teamInviteEmail({
+    agencyName: user.activeAgencyName,
+    inviterName: user.name,
+    role: invite.role,
+    url: `${publicBase()}/accept-invite/${invite.token}`,
+  });
+  const res = await sendEmail({ to: invite.email, ...mail }).catch(() => ({ ok: false }));
+  return res.ok;
+}
+
 /**
  * Send a team invite. The recipient email is the unique key per agency —
  * re-inviting the same address refreshes the token + expiry instead of
- * creating duplicates. Today we log the invite URL to the server console;
- * once an email adapter is plumbed in we'll send it.
+ * creating duplicates. The link is emailed and also returned, so the owner
+ * can share it another way if the email doesn't arrive.
  */
 export async function inviteTeamMemberAction(input: z.input<typeof inviteSchema>) {
   const data = inviteSchema.parse(input);
@@ -36,7 +60,7 @@ export async function inviteTeamMemberAction(input: z.input<typeof inviteSchema>
 
   const email = data.email.trim().toLowerCase();
   const token = randomBytes(24).toString("base64url");
-  const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+  const expiresAt = new Date(Date.now() + INVITE_TTL_MS);
 
   // Reject re-invites for emails already on the team.
   const existingMember = await prisma.user.findUnique({
@@ -78,12 +102,31 @@ export async function inviteTeamMemberAction(input: z.input<typeof inviteSchema>
   });
 
   const url = `${publicBase()}/accept-invite/${invite.token}`;
-  // TODO: plug an email adapter (Resend / SES / SMTP). For now we log so
-  // the operator can copy the link manually.
-  console.log(`[team-invite] ${email} → ${data.role} → ${url}`);
+  const emailed = await emailInvite(user, invite);
 
   revalidatePath("/settings/team");
-  return { ok: true as const, inviteUrl: url };
+  return { ok: true as const, inviteUrl: url, emailed };
+}
+
+/** Email a pending invite again and give it a fresh 14 days. Same link. */
+export async function resendInviteAction(inviteId: string) {
+  const { agencyId, user } = await requireAgency();
+  await assertCan("team:invite");
+  const invite = await prisma.invite.findFirst({
+    where: { id: inviteId, agencyId, status: "PENDING" },
+    select: { id: true, email: true, role: true, token: true },
+  });
+  if (!invite) return { ok: false as const, error: "That invite is no longer pending." };
+
+  await prisma.invite.update({
+    where: { id: invite.id },
+    data: { expiresAt: new Date(Date.now() + INVITE_TTL_MS) },
+  });
+  const emailed = await emailInvite(user, invite);
+  revalidatePath("/settings/team");
+  return emailed
+    ? { ok: true as const }
+    : { ok: false as const, error: "Couldn't send the email. Copy the link and share it instead." };
 }
 
 export async function revokeInviteAction(inviteId: string) {

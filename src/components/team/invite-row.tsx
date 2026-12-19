@@ -2,13 +2,13 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Copy, Loader2, X } from "lucide-react";
+import { Check, Copy, Loader2, Mail, X } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 import type { MembershipRole } from "@prisma/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { revokeInviteAction } from "@/server/actions/team";
+import { resendInviteAction, revokeInviteAction } from "@/server/actions/team";
 
 const ROLE_TONE: Record<MembershipRole, "accent" | "outline" | "muted"> = {
   OWNER: "accent",
@@ -39,11 +39,24 @@ export function InviteRow({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [copied, setCopied] = useState(false);
+  const [resending, startResend] = useTransition();
 
   function copy() {
     navigator.clipboard.writeText(inviteUrl(invite.token)).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
+    });
+  }
+
+  function resend() {
+    startResend(async () => {
+      const res = await resendInviteAction(invite.id);
+      if (res.ok) {
+        toast.success(`Invite emailed to ${invite.email}`);
+        router.refresh();
+      } else {
+        toast.error(res.error);
+      }
     });
   }
 
@@ -71,6 +84,17 @@ export function InviteRow({
       </div>
 
       <Badge variant={ROLE_TONE[invite.role]}>{invite.role}</Badge>
+
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={resend}
+        disabled={resending}
+        aria-label={`Email the invite to ${invite.email} again`}
+      >
+        {resending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mail className="h-3.5 w-3.5" />}
+        <span className="hidden sm:inline">Resend</span>
+      </Button>
 
       <Button variant="outline" size="sm" onClick={copy}>
         {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
