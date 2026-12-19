@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, ArrowRight, Lightbulb } from "lucide-react";
 import { HelpShell } from "@/components/help/help-shell";
 import { getSessionUser } from "@/lib/session";
@@ -27,6 +27,11 @@ export default async function HelpArticlePage({
   params: { slug: string };
 }) {
   const article = articleBySlug(params.slug);
+  // The Cloud API setup guide only exists on custom plans; send old links to
+  // the click-to-chat guide instead of a 404.
+  if (!article && params.slug === "connect-whatsapp") {
+    redirect("/help/share-on-whatsapp");
+  }
   if (!article) notFound();
   const signedIn = !!(await getSessionUser());
 

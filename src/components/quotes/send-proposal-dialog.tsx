@@ -16,6 +16,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { ShareOnWhatsappButton } from "@/components/whatsapp/share-on-whatsapp-button";
+import { WHATSAPP_API_ENABLED } from "@/lib/features";
 import { generateShareTokenAction } from "@/server/actions/quotes";
 import { addDays, cn, formatINR } from "@/lib/utils";
 
@@ -308,7 +309,9 @@ export function SendProposalDialog({
         {/* footer */}
         <div className="px-6 py-4 border-t border-line flex flex-wrap items-center justify-between gap-3 bg-paper">
           <span className="text-[11px] text-muted">
-            Sent from {agencyName} · WhatsApp Business
+            {channel === "whatsapp" && !WHATSAPP_API_ENABLED
+              ? "Opens WhatsApp on this device — you press send there"
+              : `Sent from ${agencyName}${channel === "whatsapp" ? " · WhatsApp Business" : ""}`}
           </span>
           <div className="flex items-center gap-2.5">
             {channel === "whatsapp" ? (
@@ -317,8 +320,8 @@ export function SendProposalDialog({
                 tripId={tripId}
                 quoteId={quoteId}
                 recipientPhone={recipientPhone ?? null}
-                fallbackMessage={message}
-                label="Send proposal"
+                fallbackMessage={shareUrl ? `${message}\n\n${shareUrl}` : ""}
+                label={WHATSAPP_API_ENABLED ? "Send proposal" : "Open in WhatsApp"}
                 variant="accent"
               />
             ) : channel === "email" ? (

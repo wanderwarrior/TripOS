@@ -40,12 +40,12 @@ const SLIDES: Slide[] = [
   {
     icon: MessageCircle,
     title: "Reach customers on WhatsApp",
-    body: "Send proposals, invoices, reminders and payment links over WhatsApp — and get paid online, recorded against the booking automatically.",
+    body: "Share proposals, invoices and payment links on WhatsApp in one tap — and get paid online, recorded against the booking automatically.",
   },
   {
     icon: ListChecks,
     title: "Let's get you set up",
-    body: "There's a short checklist on your dashboard — add your logo, GSTIN and first contact. You can replay this tour anytime from Help & guides.",
+    body: "There's a short checklist on your dashboard — create a trip, price it, send it, then add your name and logo. You can replay this tour anytime from Help & guides.",
   },
 ];
 

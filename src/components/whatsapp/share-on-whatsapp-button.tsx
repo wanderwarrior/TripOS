@@ -9,7 +9,9 @@ import {
   shareInvoiceWhatsappAction,
   shareProposalWhatsappAction,
 } from "@/server/actions/whatsapp";
-import { waMeLink } from "@/lib/whatsapp/phone";
+import { waMeLink, waShareLink } from "@/lib/whatsapp/phone";
+import { WHATSAPP_API_ENABLED } from "@/lib/features";
+import { getInvoiceShareMessageAction } from "@/server/actions/invoices";
 
 type Variant = "default" | "outline" | "ghost" | "accent";
 
@@ -41,6 +43,75 @@ type Props = ProposalProps | InvoiceProps;
  * push from their phone if the API isn't configured yet.
  */
 export function ShareOnWhatsappButton(props: Props) {
+  return WHATSAPP_API_ENABLED ? (
+    <ApiShareButton {...props} />
+  ) : (
+    <LinkShareButton {...props} />
+  );
+}
+
+/**
+ * Click-to-chat share: opens WhatsApp on this device with the message (and
+ * link) ready; the agent presses send there. Nothing is sent by tripOS.
+ */
+function LinkShareButton(props: Props) {
+  const [isPending, startTransition] = useTransition();
+  const label = props.label ?? "Share on WhatsApp";
+  const icon = isPending ? (
+    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+  ) : (
+    <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+  );
+
+  if (props.kind === "proposal") {
+    const ready = !!props.fallbackMessage?.trim();
+    return (
+      <Button variant={props.variant ?? "outline"} size={props.size ?? "sm"} asChild>
+        <a
+          href={ready ? waShareLink(props.recipientPhone, props.fallbackMessage!) : undefined}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-disabled={!ready}
+          className={ready ? undefined : "pointer-events-none opacity-60"}
+        >
+          {icon}
+          {ready ? label : "Preparing link…"}
+        </a>
+      </Button>
+    );
+  }
+
+  const invoiceId = props.invoiceId;
+  function openInvoice() {
+    // Open the window inside the click so popup blockers allow it, then
+    // point it at WhatsApp once the share link is ready.
+    const win = window.open("", "_blank");
+    startTransition(async () => {
+      try {
+        const r = await getInvoiceShareMessageAction(invoiceId);
+        const href = waShareLink(props.recipientPhone ?? r.phone, r.message);
+        if (win) win.location.href = href;
+        else window.location.href = href;
+      } catch (e) {
+        win?.close();
+        toast.error(e instanceof Error ? e.message : "Couldn't prepare the invoice link");
+      }
+    });
+  }
+  return (
+    <Button
+      variant={props.variant ?? "outline"}
+      size={props.size ?? "sm"}
+      onClick={openInvoice}
+      disabled={isPending}
+    >
+      {icon}
+      {label}
+    </Button>
+  );
+}
+
+function ApiShareButton(props: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [justSent, setJustSent] = useState(false);

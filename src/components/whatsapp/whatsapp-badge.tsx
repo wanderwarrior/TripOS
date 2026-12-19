@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { WHATSAPP_API_ENABLED } from "@/lib/features";
 import { MessageCircle } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,8 @@ export async function WhatsappBadge({
   href?: string;
   className?: string;
 }) {
+  // Message history only exists when the Cloud API is switched on.
+  if (!WHATSAPP_API_ENABLED) return null;
   const where =
     "contactId" in scope
       ? { contactId: scope.contactId }

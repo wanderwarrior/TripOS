@@ -108,7 +108,7 @@ export const BLOG_POSTS: BlogPost[] = [
       { type: "h2", text: "Send your next proposal in minutes" },
       {
         type: "p",
-        text: "If proposals are eating your evenings, that's the single biggest place software pays for itself. tripOS turns an enquiry into a branded, sendable proposal — itinerary, pricing, WhatsApp delivery and follow-up — in one flow.",
+        text: "If proposals are eating your evenings, that's the single biggest place software pays for itself. tripOS turns an enquiry into a branded, sendable proposal — itinerary, pricing, one-tap WhatsApp sharing and follow-up reminders — in one flow.",
       },
       {
         type: "cta",
@@ -277,7 +277,7 @@ export const BLOG_POSTS: BlogPost[] = [
       { type: "h2", text: "Where tripOS fits" },
       {
         type: "p",
-        text: `tripOS is an all-in-one platform built for travel agencies in India. It combines AI itineraries, white-labelled proposals, quotes and bookings, GST-compliant invoicing, WhatsApp messaging and automations, and online payments — in one workflow, starting at ${standardStarterPrice}/month with a free 14-day trial (no card required).`,
+        text: `tripOS is an all-in-one platform built for travel agencies in India. It combines AI itineraries, white-labelled proposals, quotes and bookings, GST-compliant invoicing, one-tap WhatsApp sharing and online payments — in one workflow, starting at ${standardStarterPrice}/month with a free 14-day trial (no card required).`,
       },
       {
         type: "callout",

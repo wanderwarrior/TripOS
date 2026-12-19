@@ -9,7 +9,7 @@ export const TRIAL_DAYS = 14;
 export type PlanFeatures = {
   /** Analytics dashboard (/reports). */
   reports: boolean;
-  /** WhatsApp automation rules. */
+  /** WhatsApp automation rules — custom plans only (see lib/features). */
   automations: boolean;
 };
 
@@ -39,7 +39,7 @@ export const PLANS: Record<PlanTier, PlanDef> = {
     priceAnnual: 0,
     seats: 15,
     aiItinerariesPerMonth: null,
-    features: { reports: true, automations: true },
+    features: { reports: true, automations: false },
     highlights: [
       "Everything in Pro",
       `${TRIAL_DAYS} days, no card required`,
@@ -59,7 +59,7 @@ export const PLANS: Record<PlanTier, PlanDef> = {
       "100 AI itineraries / month",
       "Branded proposals & PDFs",
       "Quotes, bookings & GST invoices",
-      "WhatsApp messaging",
+      "One-tap WhatsApp sharing",
       "Online payment collection",
     ],
   },
@@ -71,13 +71,12 @@ export const PLANS: Record<PlanTier, PlanDef> = {
     priceAnnual: 49990,
     seats: 15,
     aiItinerariesPerMonth: null,
-    features: { reports: true, automations: true },
+    features: { reports: true, automations: false },
     highlights: [
       "Up to 15 team members",
       "Everything in Starter, plus:",
       "Unlimited AI itineraries",
       "Reports & analytics dashboard",
-      "WhatsApp automations",
       "Priority support",
     ],
   },

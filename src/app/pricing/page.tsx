@@ -26,12 +26,11 @@ export const metadata = {
 const COMPARISON: { label: string; key: "starter" | "pro-only" }[] = [
   { label: "AI itineraries & proposals", key: "starter" },
   { label: "Quotes, bookings & GST invoices", key: "starter" },
-  { label: "WhatsApp messaging", key: "starter" },
+  { label: "One-tap WhatsApp sharing", key: "starter" },
   { label: "Online payment collection", key: "starter" },
   { label: "Vendors, vouchers & operations", key: "starter" },
   { label: "Traveller profiles & passports", key: "starter" },
   { label: "Reports & analytics dashboard", key: "pro-only" },
-  { label: "WhatsApp automations", key: "pro-only" },
   { label: "Priority support", key: "pro-only" },
 ];
 
@@ -58,7 +57,7 @@ const FAQ = [
   },
   {
     q: "What happens after my trial?",
-    a: "Nothing is deleted and nothing is charged. You keep working with Starter features and up to 3 team members; Reports and WhatsApp automations pause until you choose Pro.",
+    a: "Nothing is deleted and nothing is charged. You keep working with Starter features and up to 3 team members; Reports pause until you choose Pro.",
   },
 ];
 

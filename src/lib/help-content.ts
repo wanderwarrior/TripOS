@@ -2,6 +2,8 @@
 // adding a new guide is a one-object edit. Icons are referenced by string
 // key (resolved in the page) so this file is safe to import anywhere.
 
+import { WHATSAPP_API_ENABLED } from "@/lib/features";
+
 export type HelpIconKey =
   | "rocket"
   | "users"
@@ -90,6 +92,58 @@ export const HELP_CATEGORIES: HelpCategory[] = [
   },
 ];
 
+const CONNECT_WHATSAPP_ARTICLE: HelpArticle = {
+  slug: "connect-whatsapp",
+  categoryId: "getting-started",
+  title: "Connect WhatsApp",
+  summary:
+    "tripOS sends proposals, invoices and reminders over the WhatsApp Cloud API.",
+  steps: [
+    {
+      heading: "Set up a Meta Business + WhatsApp number",
+      body: "You'll need a verified Meta Business account and a WhatsApp Business phone number.",
+    },
+    {
+      heading: "Add your credentials",
+      body: "Your access token, phone number ID and webhook verify token go into the app's environment configuration.",
+    },
+    {
+      heading: "Get templates approved",
+      body: "Business-initiated messages outside the 24-hour window need Meta-approved templates. Submit them in your Meta dashboard.",
+    },
+  ],
+  tip: "Until templates are approved you can still reply within 24 hours of a customer message, and use the 'open in WhatsApp' links anywhere a phone number is present.",
+};
+
+const SHARE_WHATSAPP_ARTICLE: HelpArticle = {
+  slug: "share-on-whatsapp",
+  categoryId: "comms",
+  title: "Share on WhatsApp",
+  summary:
+    "Send proposals, invoices and payment links from your own WhatsApp — one tap, no setup.",
+  steps: [
+    {
+      heading: "Tap the WhatsApp button",
+      body: "On a quote (Send proposal → WhatsApp), an issued invoice (Send on WhatsApp) or a contact (WhatsApp), tripOS opens WhatsApp with the message and link ready.",
+    },
+    {
+      heading: "Check and press send",
+      body: "On your phone it opens the WhatsApp app; on a computer, WhatsApp Web or Desktop. The chat opens straight to your client when their number is saved — otherwise pick the chat yourself.",
+    },
+    {
+      heading: "See when they open it",
+      body: "Proposal links are tracked, so the quote shows when your client has viewed it.",
+    },
+  ],
+  tip: "Nothing to connect — it uses your own WhatsApp. Sending directly from tripOS with templates and automations is available on custom plans.",
+};
+
+// WhatsApp Cloud API sending is a custom-plan feature (lib/features): the
+// self-serve product documents click-to-chat sharing instead.
+const WHATSAPP_ARTICLE = WHATSAPP_API_ENABLED
+  ? CONNECT_WHATSAPP_ARTICLE
+  : SHARE_WHATSAPP_ARTICLE;
+
 export const HELP_ARTICLES: HelpArticle[] = [
   // --- Getting started ---
   {
@@ -150,28 +204,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     ],
     tip: "Your plan sets how many seats you have — Starter includes 3, Pro includes 15. Upgrade from Billing if you hit the limit.",
   },
-  {
-    slug: "connect-whatsapp",
-    categoryId: "getting-started",
-    title: "Connect WhatsApp",
-    summary:
-      "tripOS sends proposals, invoices and reminders over the WhatsApp Cloud API.",
-    steps: [
-      {
-        heading: "Set up a Meta Business + WhatsApp number",
-        body: "You'll need a verified Meta Business account and a WhatsApp Business phone number.",
-      },
-      {
-        heading: "Add your credentials",
-        body: "Your access token, phone number ID and webhook verify token go into the app's environment configuration.",
-      },
-      {
-        heading: "Get templates approved",
-        body: "Business-initiated messages outside the 24-hour window need Meta-approved templates. Submit them in your Meta dashboard.",
-      },
-    ],
-    tip: "Until templates are approved you can still reply within 24 hours of a customer message, and use the 'open in WhatsApp' links anywhere a phone number is present.",
-  },
+  WHATSAPP_ARTICLE,
 
   // --- Contacts ---
   {
@@ -184,7 +217,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       { heading: "Add a contact", body: "Contacts → New contact. Capture name, phone, email, source and the trip inquiry." },
       { heading: "Import your client list", body: "Contacts → Import CSV. Save your Excel or Google Sheets list as CSV with a Name column (Phone, Email, Destination and Notes are optional). Contacts whose phone or email is already in tripOS are skipped, so importing the same sheet twice is safe." },
       { heading: "Switch views", body: "Use Board / Table at the top right. Board is your pipeline kanban; Table is for sorting and scanning." },
-      { heading: "Open a profile", body: "Click any contact to see their timeline, trips, tasks, WhatsApp thread and traveller profiles." },
+      { heading: "Open a profile", body: "Click any contact to see their timeline, trips, tasks and traveller profiles." },
     ],
   },
   {
@@ -346,8 +379,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
     steps: [
       { body: "Every agency starts on a 14-day free trial with full access, including Pro features and up to 15 team members. No card is needed." },
       { body: "Settings → Billing (or Upgrade in the sidebar) shows your current plan, trial countdown and seat usage." },
-      { body: "Starter includes 3 seats; Pro includes 15 plus Reports and WhatsApp automations." },
-      { heading: "When the trial ends", body: "Nothing is deleted and nothing is charged. You keep working with Starter features and up to 3 team members; Reports and WhatsApp automations pause until you choose Pro." },
+      { body: "Starter includes 3 seats; Pro includes 15 plus Reports." },
+      { heading: "When the trial ends", body: "Nothing is deleted and nothing is charged. You keep working with Starter features and up to 3 team members; Reports pause until you choose Pro." },
       { heading: "Paying for a plan", body: "Online checkout is coming soon. The trial never charges you automatically, and when checkout opens you can subscribe yourself from Billing." },
     ],
   },
@@ -366,10 +399,15 @@ export const HELP_ARTICLES: HelpArticle[] = [
 ];
 
 export const HELP_FAQS: HelpFaq[] = [
-  {
-    q: "My WhatsApp message won't send",
-    a: "Check that WhatsApp is connected (valid access token) and that you're either replying within 24 hours of the customer's last message or using a Meta-approved template. Outside the 24-hour window, free-text messages are blocked by Meta — use the 'open in WhatsApp' link as a fallback.",
-  },
+  WHATSAPP_API_ENABLED
+    ? {
+        q: "My WhatsApp message won't send",
+        a: "Check that WhatsApp is connected (valid access token) and that you're either replying within 24 hours of the customer's last message or using a Meta-approved template. Outside the 24-hour window, free-text messages are blocked by Meta — use the 'open in WhatsApp' link as a fallback.",
+      }
+    : {
+        q: "WhatsApp doesn't open when I tap the WhatsApp button",
+        a: "tripOS opens WhatsApp (or WhatsApp Web on a computer) in a new tab with the message ready. Allow pop-ups for tripOS, and make sure WhatsApp is installed or you're signed in to WhatsApp Web. Check the client's number includes the country code (e.g. +91).",
+      },
   {
     q: "I can't see the 'Collect payment' button",
     a: "It only appears on a booking that has a pending balance — so the quote must be accepted (creating a booking) and not fully paid. It also requires your Razorpay keys to be configured; until then it shows a setup hint.",

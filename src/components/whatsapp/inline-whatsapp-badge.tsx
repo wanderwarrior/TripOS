@@ -1,5 +1,6 @@
 import { MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { WHATSAPP_API_ENABLED } from "@/lib/features";
 
 // Compact inline badge for list rows. Renders nothing when count is zero.
 // Pulsing emerald dot when there are unread inbound replies — the operator's
@@ -19,7 +20,7 @@ export function InlineWhatsappBadge({
   lastDirection?: "INBOUND" | "OUTBOUND" | null;
   className?: string;
 }) {
-  if (count === 0) return null;
+  if (!WHATSAPP_API_ENABLED || count === 0) return null;
   const inboundLatest = lastDirection === "INBOUND" || unreadInbound > 0;
 
   return (

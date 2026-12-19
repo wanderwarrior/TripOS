@@ -7,6 +7,7 @@
 // but takes `agencyId` so future multi-tenancy is a config flip, not a
 // rewrite.
 
+import { WHATSAPP_API_ENABLED } from "@/lib/features";
 import type {
   ActivityType,
   WhatsappAutomationTrigger,
@@ -760,6 +761,8 @@ export async function getWhatsappStatsForEntities(args: {
       unreadInbound: number;
     }
   >();
+  // No message history to summarise without the Cloud API (custom plans).
+  if (!WHATSAPP_API_ENABLED) return result;
   if (args.ids.length === 0) return result;
 
   const rows = await prisma.whatsappMessage.findMany({

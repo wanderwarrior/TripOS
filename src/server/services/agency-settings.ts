@@ -2,9 +2,10 @@ import "server-only";
 import type { AgencySettings, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAgency } from "@/lib/session";
+import { suggestInvoicePrefix } from "@/lib/utils";
 
 const DEFAULTS: Omit<Prisma.AgencySettingsCreateWithoutAgencyInput, "legalName"> = {
-  invoicePrefix: "TC",
+  invoicePrefix: "INV",
   defaultTaxScheme: "GST_5_NO_ITC",
   defaultTaxableBasis: "FULL_AMOUNT",
   defaultSacCode: "998552",
@@ -48,6 +49,7 @@ export async function upsertAgencySettings(
 
   const createPayload: Prisma.AgencySettingsCreateInput = {
     ...DEFAULTS,
+    invoicePrefix: suggestInvoicePrefix(legalName),
     ...(rest as Prisma.AgencySettingsCreateInput),
     legalName,
     agency: { connect: { id: agencyId } },

@@ -29,7 +29,8 @@ import {
   sendWhatsappTextAction,
 } from "@/server/actions/whatsapp";
 import { extractTemplateVariables, interpolateTemplate } from "@/lib/whatsapp/templates";
-import { formatWhatsappPhoneForDisplay, waMeLink } from "@/lib/whatsapp/phone";
+import { formatWhatsappPhoneForDisplay, waMeLink, waShareLink } from "@/lib/whatsapp/phone";
+import { WHATSAPP_API_ENABLED } from "@/lib/features";
 
 type ComposerLink = {
   contactId?: string | null;
@@ -45,19 +46,126 @@ type TemplateVariableDef = {
   example?: string;
 };
 
-export function WhatsappComposer({
-  trigger,
-  defaultPhone,
-  defaultMessage = "",
-  recipientName,
-  link,
-}: {
+type ComposerProps = {
   trigger?: React.ReactNode;
   defaultPhone?: string | null;
   defaultMessage?: string;
   recipientName?: string | null;
   link?: ComposerLink;
-}) {
+};
+
+/**
+ * WhatsApp message composer. Self-serve plans get click-to-chat (opens
+ * WhatsApp with the message ready); custom deployments with the Cloud API
+ * switched on send from tripOS with templates and delivery tracking.
+ */
+export function WhatsappComposer(props: ComposerProps) {
+  return WHATSAPP_API_ENABLED ? (
+    <ApiWhatsappComposer {...props} />
+  ) : (
+    <LinkWhatsappComposer {...props} />
+  );
+}
+
+// An element, not a component: DialogTrigger asChild passes its click handler
+// to its child, and a wrapper component would swallow it.
+function defaultTrigger() {
+  return (
+    <Button variant="outline" size="sm">
+      <MessageCircle className="h-3.5 w-3.5 text-ok" />
+      WhatsApp
+    </Button>
+  );
+}
+
+function LinkWhatsappComposer({
+  trigger,
+  defaultPhone,
+  defaultMessage = "",
+}: ComposerProps) {
+  const [open, setOpen] = useState(false);
+  const [phone, setPhone] = useState(defaultPhone ?? "");
+  const [body, setBody] = useState(defaultMessage);
+
+  useEffect(() => {
+    if (open) {
+      setPhone(defaultPhone ?? "");
+      setBody(defaultMessage);
+    }
+  }, [open, defaultPhone, defaultMessage]);
+
+  const href = waShareLink(phone, body.trim());
+  const ready = body.trim().length > 0;
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>{trigger ?? defaultTrigger()}</DialogTrigger>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Message on WhatsApp</DialogTitle>
+          <DialogDescription>
+            Opens WhatsApp on this device with your message ready — you press
+            send there.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="wa-link-to">Recipient phone</Label>
+            <Input
+              id="wa-link-to"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+91 …"
+            />
+            <p className="text-[11px] text-muted-foreground">
+              {phone
+                ? formatWhatsappPhoneForDisplay(phone)
+                : "Leave empty to pick the chat inside WhatsApp."}
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="wa-link-body">Message</Label>
+            <Textarea
+              id="wa-link-body"
+              rows={7}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              placeholder="Hi there ✨…"
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-2 pt-2">
+          <Button variant="ghost" onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
+          <Button asChild>
+            <a
+              href={ready ? href : undefined}
+              target="_blank"
+              rel="noreferrer noopener"
+              aria-disabled={!ready}
+              className={ready ? undefined : "pointer-events-none opacity-50"}
+              onClick={() => setOpen(false)}
+            >
+              <ExternalLink className="h-4 w-4" />
+              Open in WhatsApp
+            </a>
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ApiWhatsappComposer({
+  trigger,
+  defaultPhone,
+  defaultMessage = "",
+  recipientName,
+  link,
+}: ComposerProps) {
   const [open, setOpen] = useState(false);
   const [phone, setPhone] = useState(defaultPhone ?? "");
   const [body, setBody] = useState(defaultMessage);
@@ -154,14 +262,7 @@ export function WhatsappComposer({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {trigger ?? (
-          <Button variant="outline" size="sm">
-            <MessageCircle className="h-3.5 w-3.5 text-ok" />
-            WhatsApp
-          </Button>
-        )}
-      </DialogTrigger>
+      <DialogTrigger asChild>{trigger ?? defaultTrigger()}</DialogTrigger>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>Send on WhatsApp</DialogTitle>

@@ -23,6 +23,7 @@ import {
 } from "@/server/actions/invoices";
 import { sendPaymentReminderAction } from "@/server/actions/whatsapp";
 import { ShareOnWhatsappButton } from "@/components/whatsapp/share-on-whatsapp-button";
+import { WHATSAPP_API_ENABLED } from "@/lib/features";
 
 export function InvoiceActions({
   invoiceId,
@@ -127,7 +128,7 @@ export function InvoiceActions({
               variant="default"
               size="default"
             />
-            <ReminderMenu invoiceId={invoiceId} />
+            {WHATSAPP_API_ENABLED ? <ReminderMenu invoiceId={invoiceId} /> : null}
             {canCancel ? (
               <Button
                 variant="outline"

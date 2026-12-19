@@ -1,3 +1,4 @@
+import { WHATSAPP_API_ENABLED } from "@/lib/features";
 import { headers } from "next/headers";
 import { Plug } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
@@ -57,9 +58,9 @@ export default async function IntegrationsSettingsPage() {
         </p>
         <h1 className="tc-page-title mt-2.5">Integrations</h1>
         <p className="tc-page-sub">
-          Connect your own WhatsApp Business API and payment gateway. Your keys
-          stay yours — messages send from your number and payments land in your
-          account.
+          {WHATSAPP_API_ENABLED
+            ? "Connect your own WhatsApp Business API and payment gateway. Your keys stay yours — messages send from your number and payments land in your account."
+            : "Connect Google, your payment gateway and flight lookups. Your keys stay yours — payments land in your own account."}
         </p>
       </header>
 
@@ -67,14 +68,14 @@ export default async function IntegrationsSettingsPage() {
         <EmptyState
           icon={<Plug className="h-5 w-5" />}
           title="Owner access required"
-          body="Only the agency owner can manage integration credentials. Ask an owner to connect WhatsApp or payments."
+          body="Only the agency owner can manage integration credentials. Ask an owner to connect payments and other integrations."
           variant="card"
         />
       ) : !s ? (
         <EmptyState
           icon={<Plug className="h-5 w-5" />}
           title="Set up your agency first"
-          body="Add your agency identity in Settings → Agency, then come back to connect WhatsApp and payments."
+          body="Add your agency identity in Settings → Agency, then come back to connect payments and other integrations."
           variant="card"
         />
       ) : (

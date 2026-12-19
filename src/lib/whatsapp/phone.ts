@@ -41,3 +41,13 @@ export function waMeLink(raw: string | null | undefined, prefilledText?: string)
   if (!prefilledText) return base;
   return `${base}?text=${encodeURIComponent(prefilledText)}`;
 }
+
+/**
+ * Click-to-chat link that always works: straight to the recipient when the
+ * phone is valid, otherwise WhatsApp's own "pick a chat" share screen.
+ */
+export function waShareLink(raw: string | null | undefined, text: string): string {
+  return (
+    waMeLink(raw, text) ?? `https://wa.me/?text=${encodeURIComponent(text)}`
+  );
+}

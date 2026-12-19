@@ -32,6 +32,13 @@ describe("pdfImageSrc", () => {
       headers: init.length ? { "content-length": String(init.length) } : {},
     })));
 
+  it("asks the server for PNG/JPEG first", async () => {
+    respond(PNG);
+    await pdfImageSrc("https://cdn.example/logo");
+    const init = (fetch as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls[0][1];
+    expect(new Headers(init.headers).get("accept")).toMatch(/^image\/png,image\/jpeg/);
+  });
+
   it("returns a PNG/JPEG data URL from fetched bytes, whatever the extension", async () => {
     respond(PNG);
     expect(await pdfImageSrc("https://cdn.example/logo")).toBe(`data:image/png;base64,${b64(PNG)}`);

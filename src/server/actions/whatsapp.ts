@@ -19,6 +19,13 @@ import {
   upsertAutomationRule,
   upsertTemplate,
 } from "@/server/services/whatsapp";
+import { WHATSAPP_API_ENABLED, WHATSAPP_API_UNAVAILABLE } from "@/lib/features";
+
+// Cloud API sending is a custom-plan feature (see lib/features). Refuse on the
+// server too, so hidden UI can't be bypassed by calling the action directly.
+function assertWhatsappApi() {
+  if (!WHATSAPP_API_ENABLED) throw new Error(WHATSAPP_API_UNAVAILABLE);
+}
 
 const AUTOMATION_TRIGGERS = [
   "QUOTE_SENT_NO_REPLY_24H",
@@ -59,6 +66,7 @@ const manualSendSchema = z.object({
 });
 
 export async function sendWhatsappTextAction(input: z.infer<typeof manualSendSchema>) {
+  assertWhatsappApi();
   const data = manualSendSchema.parse(input);
   const user = await assertCan("whatsapp:send");
   const normalized = normalizeWhatsappPhone(data.toPhone);
@@ -99,6 +107,7 @@ export async function shareProposalWhatsappAction(input: {
   tripId: string;
   quoteId: string;
 }) {
+  assertWhatsappApi();
   const user = await assertCan("quote:share");
   try {
     const result = await shareProposalOnWhatsapp({
@@ -136,6 +145,7 @@ const shareInvoiceSchema = z.object({
 });
 
 export async function shareInvoiceWhatsappAction(input: z.infer<typeof shareInvoiceSchema>) {
+  assertWhatsappApi();
   const data = shareInvoiceSchema.parse(input);
   const user = await assertCan("invoice:share");
   try {
@@ -172,6 +182,7 @@ const paymentReminderSchema = z.object({
 });
 
 export async function sendPaymentReminderAction(input: z.infer<typeof paymentReminderSchema>) {
+  assertWhatsappApi();
   const data = paymentReminderSchema.parse(input);
   const user = await assertCan("whatsapp:send");
   const result = await sendPaymentReminder({
@@ -196,6 +207,7 @@ const followUpSchema = z.object({
 });
 
 export async function sendFollowUpAction(input: z.infer<typeof followUpSchema>) {
+  assertWhatsappApi();
   const data = followUpSchema.parse(input);
   const user = await assertCan("whatsapp:send");
   const result = await sendFollowUp({
@@ -220,6 +232,7 @@ const tripReminderSchema = z.object({
 });
 
 export async function sendTripReminderAction(input: z.infer<typeof tripReminderSchema>) {
+  assertWhatsappApi();
   const data = tripReminderSchema.parse(input);
   const user = await assertCan("whatsapp:send");
   const result = await sendTripReminder({
@@ -239,6 +252,7 @@ export async function sendTripReminderAction(input: z.infer<typeof tripReminderS
 }
 
 export async function sendVoucherWhatsappAction(input: { voucherId: string }) {
+  assertWhatsappApi();
   const user = await assertCan("whatsapp:send");
   const result = await sendVoucherOnWhatsapp({
     agencyId: user.activeAgencyId,
@@ -257,6 +271,7 @@ export async function sendVoucherWhatsappAction(input: { voucherId: string }) {
 // === Manual automation trigger ===
 
 export async function runAutomationsNowAction() {
+  assertWhatsappApi();
   await assertCan("whatsapp:automation:manage");
   const { runDueWhatsappAutomations } = await import(
     "@/server/jobs/whatsapp-automation"
@@ -278,6 +293,7 @@ export async function runAutomationsNowAction() {
 // === Retry ===
 
 export async function retryWhatsappMessageAction(messageId: string) {
+  assertWhatsappApi();
   await assertCan("whatsapp:send");
   const result = await retryFailedMessage(messageId);
   revalidatePath("/communications");
@@ -309,6 +325,7 @@ const upsertTemplateSchema = z.object({
 });
 
 export async function upsertTemplateAction(input: z.infer<typeof upsertTemplateSchema>) {
+  assertWhatsappApi();
   const data = upsertTemplateSchema.parse(input);
   const user = await assertCan("whatsapp:template:manage");
   const row = await upsertTemplate({
@@ -329,6 +346,7 @@ export async function upsertTemplateAction(input: z.infer<typeof upsertTemplateS
 }
 
 export async function listTemplatesAction() {
+  assertWhatsappApi();
   const { agencyId } = await requireAgency();
   return listTemplates(agencyId);
 }
@@ -343,6 +361,7 @@ const upsertRuleSchema = z.object({
 });
 
 export async function upsertAutomationRuleAction(input: z.infer<typeof upsertRuleSchema>) {
+  assertWhatsappApi();
   const data = upsertRuleSchema.parse(input);
   const user = await assertCan("whatsapp:automation:manage");
   const rule = await upsertAutomationRule({
@@ -360,6 +379,7 @@ export async function toggleAutomationRuleAction(input: {
   ruleId: string;
   enabled: boolean;
 }) {
+  assertWhatsappApi();
   const { agencyId } = await requireAgency();
   await assertCan("whatsapp:automation:manage");
   await setAutomationRuleEnabled(agencyId, input.ruleId, input.enabled);
@@ -368,6 +388,7 @@ export async function toggleAutomationRuleAction(input: {
 }
 
 export async function listAutomationRulesAction() {
+  assertWhatsappApi();
   const { agencyId } = await requireAgency();
   return listAutomationRules(agencyId);
 }

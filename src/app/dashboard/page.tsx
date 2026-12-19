@@ -1,3 +1,4 @@
+import { WHATSAPP_API_ENABLED } from "@/lib/features";
 import { TripBriefForm } from "@/components/trip-brief-form";
 import Link from "next/link";
 import {
@@ -265,7 +266,7 @@ export default async function DashboardPage({
 
       <NextBestActions />
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 mb-8">
+      <section className={`grid gap-4 sm:grid-cols-2 mb-8 ${WHATSAPP_API_ENABLED ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
         <StatTile
           icon={<Users className="h-3 w-3" />}
           label="Active leads"
@@ -298,14 +299,16 @@ export default async function DashboardPage({
           href="/follow-ups"
           tone={overdueCount > 0 ? "danger" : "default"}
         />
-        <StatTile
-          icon={<MessageCircle className="h-3 w-3" />}
-          label="WhatsApp replies (7d)"
-          value={String(unreadInboundCount)}
-          hint={unreadInboundCount > 0 ? "Open and reply" : "No new replies"}
-          href="/communications?direction=INBOUND"
-          tone="default"
-        />
+        {WHATSAPP_API_ENABLED ? (
+          <StatTile
+            icon={<MessageCircle className="h-3 w-3" />}
+            label="WhatsApp replies (7d)"
+            value={String(unreadInboundCount)}
+            hint={unreadInboundCount > 0 ? "Open and reply" : "No new replies"}
+            href="/communications?direction=INBOUND"
+            tone="default"
+          />
+        ) : null}
       </section>
 
       <section className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-start">

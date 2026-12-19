@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation";
+import { WHATSAPP_API_ENABLED } from "@/lib/features";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
@@ -12,6 +14,8 @@ import { requireAgency } from "@/lib/session";
 export const dynamic = "force-dynamic";
 
 export default async function CommsTemplatesPage() {
+  // Custom-plan feature (WhatsApp Cloud API) — hidden on Starter/Pro.
+  if (!WHATSAPP_API_ENABLED) notFound();
   const { agencyId } = await requireAgency();
   const templates = await prisma.whatsappTemplate.findMany({
     where: { agencyId },

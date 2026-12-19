@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation";
+import { WHATSAPP_API_ENABLED } from "@/lib/features";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import type { WhatsappAutomationTrigger } from "@prisma/client";
@@ -25,6 +27,8 @@ const ALL_TRIGGERS: WhatsappAutomationTrigger[] = [
 ];
 
 export default async function CommsAutomationsPage() {
+  // Custom-plan feature (WhatsApp Cloud API) — hidden on Starter/Pro.
+  if (!WHATSAPP_API_ENABLED) notFound();
   const { agencyId } = await requireAgency();
   const [rules, templates] = await Promise.all([
     prisma.whatsappAutomationRule.findMany({

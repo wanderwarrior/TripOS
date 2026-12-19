@@ -158,7 +158,7 @@ export function softwareApplicationSchema() {
       "AI itinerary generation",
       "White-labelled proposals & PDFs",
       "Quotes, bookings and GST tax invoices",
-      "WhatsApp messaging and automations",
+      "One-tap WhatsApp sharing",
       "Online payment collection",
       "Travel CRM and operations dashboard",
     ],

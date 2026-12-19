@@ -28,6 +28,7 @@ import {
 import { WhatsappBadge } from "@/components/whatsapp/whatsapp-badge";
 import { WhatsappComposer } from "@/components/whatsapp/whatsapp-composer";
 import { WhatsappThread } from "@/components/whatsapp/whatsapp-thread";
+import { WHATSAPP_API_ENABLED } from "@/lib/features";
 import { OwnerPicker } from "@/components/crm/owner-picker";
 import { prisma } from "@/lib/prisma";
 import { listAgencyMembers, requireAgency } from "@/lib/session";
@@ -220,14 +221,16 @@ export default async function LeadDetailPage({
                 </span>
               )}
             </TabsTrigger>
-            <TabsTrigger value="whatsapp">
-              WhatsApp
-              {contact.whatsappMessages.length > 0 && (
-                <span className="ml-2 text-xs opacity-70">
-                  {contact.whatsappMessages.length}
-                </span>
-              )}
-            </TabsTrigger>
+            {WHATSAPP_API_ENABLED ? (
+              <TabsTrigger value="whatsapp">
+                WhatsApp
+                {contact.whatsappMessages.length > 0 && (
+                  <span className="ml-2 text-xs opacity-70">
+                    {contact.whatsappMessages.length}
+                  </span>
+                )}
+              </TabsTrigger>
+            ) : null}
           </TabsList>
 
           <TabsContent value="overview">
@@ -288,6 +291,7 @@ export default async function LeadDetailPage({
             <TaskList canEdit={canEdit} contactId={contact.id} tasks={contact.tasks} />
           </TabsContent>
 
+          {WHATSAPP_API_ENABLED ? (
           <TabsContent value="whatsapp">
             <div className="space-y-3">
               {!canEdit ? null : contact.phone ? (
@@ -306,6 +310,7 @@ export default async function LeadDetailPage({
               <WhatsappThread canRetry={canEdit} messages={contact.whatsappMessages} />
             </div>
           </TabsContent>
+          ) : null}
         </Tabs>
 
         <aside className="lg:sticky lg:top-24 space-y-5">
