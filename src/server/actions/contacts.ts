@@ -35,8 +35,8 @@ const createLeadSchema = z.object({
   destination: z.string().max(120).optional().nullable(),
   travelStartDate: z.string().optional().nullable(),
   travelEndDate: z.string().optional().nullable(),
-  adults: z.coerce.number().int().min(1).max(40).default(1),
-  budget: z.coerce.number().int().min(0).optional().nullable(),
+  adults: z.coerce.number<number>().int().min(1).max(40).default(1),
+  budget: z.coerce.number<number>().int().min(0).optional().nullable(),
   notes: z.string().max(2000).optional().nullable(),
   // Billing identity — optional at contact time; usable as the recipient default
   // when generating tax invoices.

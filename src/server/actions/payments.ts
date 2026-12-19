@@ -12,7 +12,7 @@ const PAYMENT_TYPES = ["ADVANCE", "PARTIAL", "FINAL"] as const;
 const recordSchema = z.object({
   bookingId: z.string(),
   type: z.enum(PAYMENT_TYPES),
-  amount: z.coerce.number().min(1),
+  amount: z.coerce.number<number>().min(1),
   method: z.string().max(40).optional().nullable(),
   reference: z.string().max(120).optional().nullable(),
   paidAt: z.string().optional().nullable(),

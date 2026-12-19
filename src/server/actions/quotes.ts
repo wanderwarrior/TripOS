@@ -14,15 +14,15 @@ const itemSchema = z.object({
   id: z.string(),
   category: z.enum(["Hotel", "Transport", "Activities", "Flights", "Other"]),
   label: z.string().max(200),
-  cost: z.coerce.number().min(0),
+  cost: z.coerce.number<number>().min(0),
 });
 
 const saveSchema = z.object({
   tripId: z.string(),
   quoteId: z.string().nullable(),
   items: z.array(itemSchema),
-  markupPct: z.coerce.number().min(0).max(500),
-  discountPct: z.coerce.number().min(0).max(100).default(0),
+  markupPct: z.coerce.number<number>().min(0).max(500),
+  discountPct: z.coerce.number<number>().min(0).max(100).default(0),
   // Operator-only notes — never reaches the customer.
   internalNotes: z.string().max(2000).optional().nullable(),
 });

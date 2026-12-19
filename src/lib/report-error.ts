@@ -5,7 +5,6 @@
 type Context = Record<string, unknown>;
 
 export function reportError(error: unknown, context?: Context): void {
-  // eslint-disable-next-line no-console
   console.error("[error]", error, context ?? "");
 
   if (typeof window !== "undefined") {

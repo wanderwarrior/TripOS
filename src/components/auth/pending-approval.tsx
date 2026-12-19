@@ -131,7 +131,6 @@ export function PendingApproval({
           <p className="px-3 pt-2.5 text-left text-[11px] uppercase tracking-[0.18em] text-[var(--on-dark)]/60">
             While you wait — see tripOS in action
           </p>
-          {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
           <video
             src={demoVideoUrl}
             poster={demoPosterUrl ?? undefined}
