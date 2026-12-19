@@ -256,7 +256,8 @@ export function PreviewRenderer({
         coverImageUrl={normalized?.coverImageUrl ?? null}
         agency={agency ?? null}
         agencyName={agencyName}
-        logoUrl={lightLogo}
+        // Minimal has a light cover, so it takes the logo made for light backgrounds.
+        logoUrl={b.theme === "minimal" ? darkLogo : lightLogo}
         version={meta?.version}
         branding={b}
         recipientName={recipientName ?? null}

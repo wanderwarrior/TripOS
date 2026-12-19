@@ -2738,3 +2738,115 @@ body:has(.welcome-root) {
 @media (prefers-reduced-motion: reduce) {
   .tc-dest-track { animation: none; }
 }
+
+/* ============================================================
+   PROPOSAL: Editorial and Minimal
+   Same markup as Signature (classic), restyled so each design reads as
+   its own thing. Signature keeps the base styles above.
+   ============================================================ */
+
+/* ---- Editorial: a travel-magazine feature ---- */
+.pp[data-theme="editorial"] {
+  --ivory: #ffffff;
+  --ivory-2: #f5f3ef;
+}
+.pp[data-theme="editorial"] .pp-cover .glow { display: none; }
+.pp[data-theme="editorial"] .pp-cover .scrim {
+  background: linear-gradient(180deg, rgba(8, 16, 24, 0.6) 0%, rgba(8, 16, 24, 0.12) 28%, rgba(8, 16, 24, 0.26) 50%, rgba(8, 16, 24, 0.86) 100%);
+}
+/* Masthead: the agency name set large and centred, like a magazine title. */
+.pp[data-theme="editorial"] .cover-top { flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+.pp[data-theme="editorial"] .cover-brand { flex-direction: column; gap: 10px; }
+.pp[data-theme="editorial"] .cover-word { font-family: var(--serif); font-weight: 600; font-size: 30px; letter-spacing: 0.16em; }
+.pp[data-theme="editorial"] .cover-tag { letter-spacing: 0.5em; color: rgba(255, 255, 255, 0.78); }
+.pp[data-theme="editorial"] .cover-vrow { text-align: center; }
+.pp[data-theme="editorial"] .cover-kicker::after { display: none; }
+.pp[data-theme="editorial"] .cover-kicker { border-top: 1px solid rgba(255, 255, 255, 0.55); border-bottom: 1px solid rgba(255, 255, 255, 0.55); padding: 7px 0; margin-top: 28px; color: #fff; font-weight: 600; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 22px rgba(0, 0, 0, 0.5); }
+.pp[data-theme="editorial"] .cover-title { font-style: italic; font-weight: 400; font-size: clamp(72px, 12vw, 140px); letter-spacing: -0.035em; line-height: 0.88; }
+.pp[data-theme="editorial"] .cover-meta { border-top-color: rgba(255, 255, 255, 0.4); }
+/* Section heads: centred, italic, no rules. */
+.pp[data-theme="editorial"] .sec-kicker { justify-content: center; }
+.pp[data-theme="editorial"] .sec-kicker .ln,
+.pp[data-theme="editorial"] .sec-kicker .eyb::before { display: none; }
+.pp[data-theme="editorial"] .sec-h { text-align: center; font-style: italic; font-weight: 400; font-size: 52px; }
+/* Days: photo-led stories. Date line, big photo, italic headline, drop cap. */
+.pp[data-theme="editorial"] .day { grid-template-columns: 1fr; gap: 16px; padding: 64px 0; border-top: 0; position: relative; }
+.pp[data-theme="editorial"] .day + .day::before { content: ""; position: absolute; top: 0; left: 50%; width: 72px; height: 1px; background: var(--ppaccent); transform: translateX(-50%); }
+.pp[data-theme="editorial"] .day-rail { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+.pp[data-theme="editorial"] .day-num { font-style: italic; font-weight: 400; font-size: 76px; line-height: 0.95; }
+.pp[data-theme="editorial"] .day-date,
+.pp[data-theme="editorial"] .day-pin,
+.pp[data-theme="editorial"] .day-meals { margin-top: 0; }
+.pp[data-theme="editorial"] .day-body { display: flex; flex-direction: column; }
+.pp[data-theme="editorial"] .day-img { order: -2; margin: 4px 0 0; height: 440px; border-radius: 2px; }
+.pp[data-theme="editorial"] .day-cap { order: -1; margin: 10px 0 26px; font-family: var(--serif); font-style: italic; font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.pp[data-theme="editorial"] .day-cap::before { display: none; }
+.pp[data-theme="editorial"] .day-title { font-style: italic; font-weight: 400; font-size: 46px; line-height: 1.02; }
+.pp[data-theme="editorial"] .day-text { font-family: var(--serif); font-size: 18.5px; line-height: 1.7; color: var(--ink); max-width: 64ch; }
+.pp[data-theme="editorial"] .day-text::first-letter { float: left; font-size: 4.1em; line-height: 0.82; padding: 6px 10px 0 0; color: var(--ppaccent); font-style: normal; }
+.pp[data-theme="editorial"] .stay-card { border-left: 0; border-top: 2px solid var(--ppaccent); border-radius: 0; box-shadow: none; }
+.pp[data-theme="editorial"] .callout { border-left: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
+
+/* ---- Minimal: light, flat and quiet. Sans throughout, no ornaments. ---- */
+.pp[data-theme="minimal"] {
+  --serif: var(--sans);
+  --ivory: #fafafa;
+}
+.pp[data-theme="minimal"] .pp-cover { background: var(--ivory); color: var(--ink); min-height: 600px; border-bottom: 1px solid var(--line); }
+.pp[data-theme="minimal"] .pp-cover::before,
+.pp[data-theme="minimal"] .pp-cover .glow,
+.pp[data-theme="minimal"] .pp-cover .scrim,
+.pp[data-theme="minimal"] .cover-kicker::after,
+.pp[data-theme="minimal"] .sec-kicker .eyb::before,
+.pp[data-theme="minimal"] .close-sig::before,
+.pp[data-theme="minimal"] .pp-invest .glow,
+.pp[data-theme="minimal"] .pp-close .glow { display: none; }
+.pp[data-theme="minimal"] .cover-word { color: var(--ink); letter-spacing: 0.2em; }
+.pp[data-theme="minimal"] .cover-tag,
+.pp[data-theme="minimal"] .cover-kicker,
+.pp[data-theme="minimal"] .cover-vrow .l { color: var(--muted); }
+.pp[data-theme="minimal"] .cover-vrow .v { color: var(--ink); }
+.pp[data-theme="minimal"] .cover-title { font-weight: 600; letter-spacing: -0.05em; line-height: 0.95; color: var(--ink); text-shadow: none; font-size: clamp(60px, 10vw, 112px); }
+.pp[data-theme="minimal"] .cover-sub { font-style: normal; font-size: 19px; color: var(--ink-2); }
+.pp[data-theme="minimal"] .cover-prepared { color: var(--muted); }
+.pp[data-theme="minimal"] .cover-prepared b { color: var(--ink); }
+.pp[data-theme="minimal"] .cover-meta { border-top-color: var(--line); color: var(--ink); }
+.pp[data-theme="minimal"] .cover-meta * { color: inherit; }
+.pp[data-theme="minimal"] .cover-meta .l { color: var(--muted); }
+.pp[data-theme="minimal"] .cmeta .v small { color: var(--muted); }
+/* Signature: keep the cover kicker legible over bright photos. */
+.pp .cover-kicker { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 18px rgba(0, 0, 0, 0.45); }
+.pp[data-theme="minimal"] .cover-kicker { text-shadow: none; }
+.pp[data-theme="minimal"] .cover-contact { color: var(--muted); }
+.pp[data-theme="minimal"] .sec-h { font-weight: 600; letter-spacing: -0.035em; font-size: 34px; color: var(--ink); }
+.pp[data-theme="minimal"] .ov-lead::first-letter { all: unset; }
+/* Days: a quiet numbered list with the photo as a small thumbnail. */
+.pp[data-theme="minimal"] .day { grid-template-columns: 96px 1fr; gap: 28px; padding: 34px 0; }
+.pp[data-theme="minimal"] .day-num { font-size: 15px; font-weight: 600; letter-spacing: 0.12em; line-height: 1.4; background: none; -webkit-text-fill-color: var(--muted); color: var(--muted); }
+.pp[data-theme="minimal"] .day-date { margin-top: 4px; }
+.pp[data-theme="minimal"] .day-title { font-weight: 600; font-size: 22px; letter-spacing: -0.02em; line-height: 1.25; color: var(--ink); }
+.pp[data-theme="minimal"] .day-text { margin-top: 10px; font-size: 15px; line-height: 1.7; }
+.pp[data-theme="minimal"] .day-body { display: grid; grid-template-columns: minmax(0, 1fr) 168px; column-gap: 32px; align-items: start; }
+.pp[data-theme="minimal"] .day-body > * { grid-column: 1; }
+.pp[data-theme="minimal"] .day-body > .day-img { grid-column: 2; grid-row: 1 / span 8; margin-top: 2px; height: 126px; border-radius: 8px; }
+.pp[data-theme="minimal"] .day-body > .day-img.ph,
+.pp[data-theme="minimal"] .day-cap { display: none; }
+.pp[data-theme="minimal"] .mchip { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+.pp[data-theme="minimal"] .stay-card,
+.pp[data-theme="minimal"] .callout { border-left: 1px solid var(--line); box-shadow: none; }
+.pp[data-theme="minimal"] .invest-total { background: none; -webkit-text-fill-color: #fff; color: #fff; }
+@media (max-width: 860px) {
+  .pp[data-theme="editorial"] .day-img { height: 300px; }
+  .pp[data-theme="editorial"] .day-title { font-size: 34px; }
+  .pp[data-theme="editorial"] .sec-h { font-size: 40px; }
+  .pp[data-theme="minimal"] .day { grid-template-columns: 1fr; gap: 10px; }
+}
+@media (max-width: 640px) {
+  .pp[data-theme="editorial"] .cover-word { font-size: 22px; }
+  .pp[data-theme="editorial"] .day { padding: 40px 0; }
+  .pp[data-theme="editorial"] .day-img { height: 230px; }
+  .pp[data-theme="editorial"] .day-num { font-size: 56px; }
+  .pp[data-theme="minimal"] .pp-cover { min-height: 480px; }
+  .pp[data-theme="minimal"] .day-body { grid-template-columns: minmax(0, 1fr) 96px; column-gap: 16px; }
+  .pp[data-theme="minimal"] .day-body > .day-img { height: 80px; }
+}

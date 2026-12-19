@@ -137,7 +137,7 @@
 .tp-tl-day { position: relative; }
 .tp-tl-node { position: absolute; left: -44px; top: 14px; width: 32px; height: 32px; border-radius: 999px; background: var(--tp-surface); color: var(--tp-accent); display: grid; place-items: center; font-weight: 700; font-size: 13px; box-shadow: 0 0 0 4px var(--tp-paper); }
 .tp-tl-move { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--tp-accent-ink, var(--tp-accent)); margin: 4px 0 10px; }
-.tp-tl-card { background: var(--tp-card); border-radius: 18px; padding: 22px 24px; border: 1px solid var(--tp-line); box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 12px 32px -20px rgba(15,42,46,.35); }
+.tp-tl-card { background: var(--tp-card); border-radius: 18px; overflow: hidden; border: 1px solid var(--tp-line); box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 12px 32px -20px rgba(15,42,46,.35); }
 .tp-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .tp-pills li { font-size: 13px; padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--tp-surface) 8%, var(--tp-card)); border: 1px solid var(--tp-line); }
 
@@ -296,6 +296,77 @@
 .tp-rows dt { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--tp-muted); font-weight: 600; padding-top: 2px; }
 .tp-ol { list-style: decimal !important; padding-left: 20px !important; display: grid; gap: 4px; }
 .tp-ol li::marker { color: var(--tp-accent); font-weight: 700; }
+
+/* ==========================================================================
+   Photos. Shared frame, then each design treats its photos its own way.
+   ========================================================================== */
+.tp-cover-photo { position: absolute; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; }
+.tp-cover-photo img, .tp-tl-photo img, .tp-pc-photo img, .tp-noir-photo img,
+.tp-stage-photo img, .tp-agenda-photo img, .tp-agenda-dayphoto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tp-cover-photo::after { content: ""; position: absolute; inset: 0; }
+/* In-flow cover content sits above the photo; absolute ornaments keep their positioning. */
+.tp-cover[data-photo] > :not(.tp-cover-photo, .tp-deco, .tp-corner, .tp-contours) { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .tp-cover > .tp-cover-photo { animation: tp-photo-in 1.4s cubic-bezier(.22,1,.36,1) both; }
+  .tp-cover-photo img { animation: tp-photo-zoom 9s ease-out both; }
+}
+@keyframes tp-photo-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tp-photo-zoom { from { transform: scale(1.06); } to { transform: none; } }
+
+/* Journey: the photo fades into teal behind the title; route card turns to glass. */
+.tp[data-t="journey"] .tp-cover-photo::after { background:
+  linear-gradient(180deg, color-mix(in srgb, var(--tp-surface) 55%, transparent) 0%, color-mix(in srgb, var(--tp-surface) 30%, transparent) 30%, var(--tp-surface) 100%); }
+@container tp (min-width: 820px) {
+  .tp[data-t="journey"] .tp-cover-photo::after { background:
+    linear-gradient(90deg, var(--tp-surface) 0%, color-mix(in srgb, var(--tp-surface) 90%, transparent) 34%, color-mix(in srgb, var(--tp-surface) 40%, transparent) 70%, color-mix(in srgb, var(--tp-surface) 25%, transparent) 100%),
+    linear-gradient(0deg, var(--tp-surface) 0%, transparent 30%); }
+}
+.tp[data-t="journey"] .tp-cover[data-photo] .tp-route-card { background: color-mix(in srgb, var(--tp-surface) 58%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.tp-tl-body { padding: 22px 24px; }
+.tp-tl-card.has-photo { display: grid; }
+.tp-tl-photo { aspect-ratio: 16 / 9; order: -1; }
+@container tp (min-width: 720px) {
+  .tp-tl-card.has-photo { grid-template-columns: 1fr 38%; }
+  .tp-tl-photo { aspect-ratio: auto; min-height: 220px; order: 0; }
+}
+
+/* Postcard: the left half becomes the picture side; the stamp carries the photo. */
+.tp-pc-left.has-photo { position: relative; overflow: hidden; color: #fffdf9; min-height: 380px; display: flex; flex-direction: column; justify-content: flex-end; border-radius: 6px 6px 0 0; }
+@container tp (min-width: 820px) { .tp-pc-left.has-photo { border-radius: 6px 0 0 6px; min-height: 460px; } }
+.tp-pc-left.has-photo > :not(.tp-cover-photo) { position: relative; z-index: 1; }
+.tp-pc-left.has-photo .tp-cover-photo { inset: 10px; border-radius: 3px; }
+.tp-pc-left.has-photo .tp-cover-photo::after { background: linear-gradient(180deg, rgba(20,12,8,.12) 0%, rgba(20,12,8,.34) 38%, rgba(20,12,8,.8) 100%); }
+.tp-pc-left.has-photo .tp-script { color: #ffd6a0; text-shadow: 0 1px 2px rgba(0,0,0,.45), 0 2px 18px rgba(0,0,0,.4); }
+.tp[data-t="postcard"] .tp-pc-left.has-photo .tp-title { color: #fffdf9; text-shadow: 0 4px 30px rgba(0,0,0,.35); }
+.tp-pc-left.has-photo .tp-pc-meta { color: rgba(255,253,249,.82); }
+.tp-pc-left.has-photo .tp-lead { color: #fffdf9; opacity: .92; }
+.tp-stamp-shade { fill: #000; fill-opacity: .32; }
+.tp-pc-photo { margin: -8px -10px 16px; aspect-ratio: 16 / 10; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 1px rgba(58,42,34,.08), 0 8px 18px -10px rgba(58,42,34,.45); }
+
+/* Noir: a darkened, cinematic photo inside the deco frame; framed strips per day. */
+.tp[data-t="noir"] .tp-cover-photo img { filter: grayscale(.3) contrast(1.08) brightness(.62); }
+.tp[data-t="noir"] .tp-cover-photo::after { background: radial-gradient(85% 70% at 50% 45%, rgba(10,10,12,.35) 0%, rgba(10,10,12,.82) 100%); }
+.tp-noir-photo { margin: 6px 0 18px; aspect-ratio: 21 / 9; padding: 6px; border: 1px solid color-mix(in srgb, var(--tp-accent) 55%, transparent); }
+.tp-noir-photo img { filter: saturate(.85) contrast(1.05); }
+
+/* Expedition: forest-tinted photo under the contour lines; photo stage panels. */
+.tp[data-t="expedition"] .tp-cover-photo img { filter: grayscale(1) contrast(1.15) brightness(.9); }
+.tp[data-t="expedition"] .tp-cover-photo::after { background: linear-gradient(180deg, color-mix(in srgb, var(--tp-surface) 70%, transparent) 0%, color-mix(in srgb, var(--tp-surface) 55%, transparent) 45%, color-mix(in srgb, var(--tp-surface) 94%, transparent) 100%); }
+.tp[data-t="expedition"] .tp-cover[data-photo] .tp-contours path { opacity: .3; }
+.tp-stage-side.has-photo { position: relative; overflow: hidden; min-height: 170px; align-content: end; }
+.tp-stage-side.has-photo > :not(.tp-stage-photo) { position: relative; z-index: 1; }
+.tp-stage-photo { position: absolute; inset: 0; }
+.tp-stage-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--tp-surface) 25%, transparent) 0%, color-mix(in srgb, var(--tp-surface) 92%, transparent) 78%); }
+
+/* Agenda: a clean banner under the title; a photo beside each day's schedule. */
+.tp-agenda-photo { margin: 0 var(--tp-pad) clamp(24px, 4cqi, 40px); aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px var(--tp-line); }
+@container tp (min-width: 720px) { .tp-agenda-photo { aspect-ratio: 3 / 1; } }
+.tp-agenda-body.has-photo { display: grid; }
+.tp-agenda-dayphoto { order: -1; margin: 14px 18px 0; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; }
+@container tp (min-width: 720px) {
+  .tp-agenda-body.has-photo { grid-template-columns: 1fr 34%; align-items: start; }
+  .tp-agenda-dayphoto { order: 0; margin: 16px 18px 16px 0; aspect-ratio: 4 / 3; }
+}
 
 /* print: flatten rotations and keep blocks whole */
 @media print {
