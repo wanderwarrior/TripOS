@@ -8,6 +8,7 @@ import { brandedEmail, sendEmail } from "@/lib/email";
 import { clientIpFrom, rateLimit } from "@/lib/rate-limit";
 import { notifyAdmin } from "@/lib/notify";
 import { requirePlatformAdmin } from "@/lib/platform-admin";
+import { siteUrl } from "@/lib/structured-data";
 
 const schema = z.object({
   name: z.string().trim().min(1, "Please add your name").max(120),
@@ -81,7 +82,7 @@ export async function submitContactAction(
         "<p>We've received your message and a member of our team will get back to you shortly.</p><p>In the meantime, you're welcome to start a free trial — no card required.</p>",
       cta: {
         label: "Start free trial",
-        url: `${(process.env.NEXT_PUBLIC_APP_URL || "https://tripcraft.app").replace(/\/$/, "")}/signup`,
+        url: `${siteUrl()}/signup`,
       },
     }),
     text: "Thanks for reaching out — we'll get back to you shortly.",

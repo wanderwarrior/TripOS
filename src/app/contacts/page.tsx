@@ -5,6 +5,7 @@ import { PageShell } from "@/components/page-shell";
 import { LeadKanban, type KanbanLead } from "@/components/crm/contact-kanban";
 import { LeadsTable, type LeadRow } from "@/components/crm/contacts-table";
 import { NewLeadDialog } from "@/components/crm/contact-form-dialog";
+import { ImportContactsDialog } from "@/components/crm/import-contacts-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageGuide } from "@/components/ui/page-guide";
 import { ViewToggle } from "@/components/ui/view-toggle";
@@ -117,6 +118,7 @@ export default async function LeadsPage({
               ]}
             />
           ) : null}
+          {canEdit && leads.length > 0 && <ImportContactsDialog />}
           {canEdit && <NewLeadDialog />}
         </div>
       </header>
@@ -144,9 +146,22 @@ export default async function LeadsPage({
         <EmptyState
           icon={<Sparkles className="h-5 w-5" />}
           title={searchParams.due === "1" ? "No contact reminders due" : "Your pipeline starts here"}
-          body={searchParams.due === "1" ? "No open contacts have reminders due through today." : "Capture your first inquiry — Instagram DM, walk-in, referral, anywhere. From there you'll quote, book, and run the trip."}
-          action={<NewLeadDialog />}
-          hint="Step 1 of the funnel"
+          body={searchParams.due === "1" ? "No open contacts have reminders due through today." : "Capture your first inquiry — Instagram DM, walk-in, referral, anywhere — or bring your existing client list over from Excel or Google Sheets."}
+          action={
+            searchParams.due === "1" ? undefined : (
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <NewLeadDialog />
+                <ImportContactsDialog />
+              </div>
+            )
+          }
+          hint={
+            searchParams.due === "1" ? undefined : (
+              <Link href="/help/add-and-manage-contacts" className="underline underline-offset-2 hover:text-ink">
+                How contacts work
+              </Link>
+            )
+          }
         />
       ) : view === "table" ? (
         <LeadsTable

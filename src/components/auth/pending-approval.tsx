@@ -47,9 +47,9 @@ export function PendingApproval({
         </h1>
         <p className="mt-2 text-sm text-muted">
           We weren&apos;t able to approve this trial. If you think this is a
-          mistake, reach us at{" "}
-          <a href="mailto:hello@tripcraft.app" className="text-ink underline">
-            hello@tripcraft.app
+          mistake, reach us through our{" "}
+          <a href="/contact" className="text-ink underline">
+            contact form
           </a>
           .
         </p>
@@ -176,11 +176,8 @@ function ContactLine({ supportWhatsapp }: { supportWhatsapp: string | null }) {
           Message us on WhatsApp
         </a>
       ) : (
-        <a
-          href="mailto:hello@tripcraft.app"
-          className="text-ink underline underline-offset-2"
-        >
-          Email us
+        <a href="/contact" className="text-ink underline underline-offset-2">
+          Contact us
         </a>
       )}
     </p>

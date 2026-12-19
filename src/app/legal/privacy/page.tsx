@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LegalDoc } from "@/components/marketing/legal-doc";
 
 export const dynamic = "force-dynamic";
@@ -74,8 +75,9 @@ export default function PrivacyPage() {
 
       <h2>7. Contact</h2>
       <p>
-        Privacy questions or requests? Email{" "}
-        <a href="mailto:privacy@tripcraft.app">privacy@tripcraft.app</a>.
+        Privacy questions or requests? Write to us through the{" "}
+        <Link href="/contact">contact form</Link> and mention
+        &ldquo;Privacy&rdquo; in your message.
       </p>
     </LegalDoc>
   );

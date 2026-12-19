@@ -5,6 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { assertCan, requireAgency } from "@/lib/session";
 import { logActivity } from "@/server/helpers/log-activity";
+import { MAX_IMPORT_ROWS, phoneKey } from "@/lib/contacts-csv";
 
 const LEAD_SOURCES = [
   "MANUAL",
@@ -285,4 +286,60 @@ export async function bulkUpdateLeadsAction(
   });
   revalidatePath("/contacts");
   return { ok: true as const, count: res.count };
+}
+
+const importRowSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  phone: z.string().trim().max(40).nullable(),
+  email: z.string().trim().email().max(200).nullable(),
+  destination: z.string().trim().max(120).nullable(),
+  notes: z.string().max(2000).nullable(),
+});
+
+/**
+ * Bulk-create contacts from a parsed CSV (see lib/contacts-csv). Rows whose
+ * phone or email already belongs to one of the agency's contacts are skipped,
+ * so re-importing the same sheet is safe.
+ */
+export async function importContactsAction(input: unknown) {
+  const rows = z.array(importRowSchema).max(MAX_IMPORT_ROWS).parse(input);
+  const user = await assertCan("contact:create");
+  if (rows.length === 0) return { created: 0, duplicates: 0 };
+
+  const existing = await prisma.contact.findMany({
+    where: { agencyId: user.activeAgencyId, deletedAt: null },
+    select: { phone: true, email: true },
+  });
+  const phones = new Set(existing.map((c) => phoneKey(c.phone)).filter(Boolean));
+  const emails = new Set(
+    existing.map((c) => c.email?.trim().toLowerCase()).filter(Boolean)
+  );
+
+  const fresh = rows.filter((r) => {
+    const pk = phoneKey(r.phone);
+    const em = r.email?.toLowerCase() ?? null;
+    if ((pk && phones.has(pk)) || (em && emails.has(em))) return false;
+    if (pk) phones.add(pk);
+    if (em) emails.add(em);
+    return true;
+  });
+
+  if (fresh.length > 0) {
+    await prisma.contact.createMany({
+      data: fresh.map((r) => ({
+        agencyId: user.activeAgencyId,
+        ownerId: user.id,
+        name: r.name,
+        phone: r.phone || null,
+        email: r.email || null,
+        destination: r.destination || null,
+        notes: r.notes || null,
+        source: "OTHER" as const,
+      })),
+    });
+  }
+
+  revalidatePath("/contacts");
+  revalidatePath("/");
+  return { created: fresh.length, duplicates: rows.length - fresh.length };
 }

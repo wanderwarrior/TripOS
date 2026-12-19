@@ -13,9 +13,10 @@ import {
 import {
   getVoucherByToken,
   publicShareUrl,
+  voucherSnapshotForRender,
   type VoucherSnapshot,
 } from "@/server/services/vouchers";
-import { formatDate } from "@/lib/utils";
+import { formatDate, monogram } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -83,7 +84,10 @@ export default async function PublicVoucherPage({
   const voucher = await getVoucherByToken(params.token);
   if (!voucher) notFound();
 
-  const s = voucher.content as unknown as VoucherSnapshot;
+  const s = await voucherSnapshotForRender(
+    voucher.content,
+    voucher.assignment.trip.agencyId
+  );
 
   // Real QR — encodes this voucher's public URL so it can be scanned on arrival.
   let qrDataUrl: string | null = null;
@@ -125,16 +129,16 @@ export default async function PublicVoucherPage({
         >
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <Seal />
+              <Seal initials={monogram(s.agency.name)} />
               <div>
-                <div className="text-[13px] font-bold uppercase tracking-[0.34em]">
-                  tripOS
+                <div className="text-[13px] font-bold uppercase tracking-[0.2em]">
+                  {s.agency.name}
                 </div>
                 <div
                   className="mt-0.5 text-[8.5px] font-medium uppercase tracking-[0.24em]"
                   style={{ color: "#E4CFA0" }}
                 >
-                  Crafted Travel
+                  Voucher of service
                 </div>
               </div>
             </div>
@@ -390,7 +394,8 @@ export default async function PublicVoucherPage({
             </Card>
           </Section>
 
-          {/* Support band */}
+          {/* Support band — only when the agency has added a contact. */}
+          {s.agency.emergencyPhone || s.agency.email ? (
           <div className="relative overflow-hidden rounded-[14px] bg-navy p-[18px] text-white">
             <span
               className="pointer-events-none absolute -right-[30px] -top-[30px] h-[130px] w-[130px] rounded-full border"
@@ -401,6 +406,7 @@ export default async function PublicVoucherPage({
               style={{ borderColor: "rgba(200,169,106,0.14)" }}
             />
             <div className="relative flex items-end justify-between gap-4">
+              {s.agency.emergencyPhone ? (
               <div>
                 <div
                   className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.2em]"
@@ -413,6 +419,8 @@ export default async function PublicVoucherPage({
                   {s.agency.emergencyPhone}
                 </div>
               </div>
+              ) : null}
+              {s.agency.email ? (
               <div className="text-right">
                 <div
                   className="text-[9px] font-semibold uppercase tracking-[0.2em]"
@@ -424,13 +432,16 @@ export default async function PublicVoucherPage({
                   {s.agency.email}
                 </div>
               </div>
+              ) : null}
             </div>
           </div>
+          ) : null}
 
           {/* Footer */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3.5 text-[10px] tracking-[0.08em] text-muted-foreground">
             <span>
-              {s.agency.name.toUpperCase()} · {s.agency.phone}
+              {s.agency.name.toUpperCase()}
+              {s.agency.phone ? ` · ${s.agency.phone}` : ""}
             </span>
             <span>Issued {formatDate(s.generatedAt)}</span>
           </div>
@@ -440,12 +451,12 @@ export default async function PublicVoucherPage({
   );
 }
 
-function Seal() {
+function Seal({ initials }: { initials: string }) {
   return (
     <span className="relative flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border border-sand/70">
       <span className="absolute inset-[3px] rounded-full border border-sand/30" />
       <span className="font-display text-[15px] font-semibold tracking-[0.02em] text-sand">
-        TC
+        {initials}
       </span>
     </span>
   );

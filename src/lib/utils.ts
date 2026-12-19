@@ -60,3 +60,10 @@ export function dayNumberForDate(
   if (!eventDate || !tripStartDate) return null;
   return calendarDayDiff(tripStartDate, eventDate) + 1;
 }
+
+/** Up to two initials for a monogram, e.g. "Coral Coast Holidays" → "CC". */
+export function monogram(name: string): string {
+  const words = name.trim().split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w));
+  const letters = words.slice(0, 2).map((w) => w.match(/[A-Za-z0-9]/)![0]);
+  return letters.join("").toUpperCase() || "·";
+}

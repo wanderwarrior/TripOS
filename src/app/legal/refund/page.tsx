@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LegalDoc } from "@/components/marketing/legal-doc";
 
 export const dynamic = "force-dynamic";
@@ -42,8 +43,8 @@ export default function RefundPage() {
 
       <h2>4. How to request</h2>
       <p>
-        Email <a href="mailto:billing@tripcraft.app">billing@tripcraft.app</a>{" "}
-        from your registered address with your agency name. Approved refunds are
+        Write to us through the <Link href="/contact">contact form</Link>{" "}
+        using your registered email address and include your agency name. Approved refunds are
         returned to the original payment method, typically within 5–7 business
         days.
       </p>
