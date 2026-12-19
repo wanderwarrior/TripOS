@@ -79,7 +79,7 @@ export function NotificationBell() {
         <div className="flex items-center justify-between px-3 py-2.5 border-b border-line">
           <p className="text-sm font-medium text-navy">Notifications</p>
           {unread > 0 ? (
-            <span className="text-[10px] uppercase tracking-[0.16em] text-emerald-700">
+            <span className="text-[10px] uppercase tracking-[0.16em] text-ok-ink">
               {unread} new
             </span>
           ) : null}
@@ -102,14 +102,14 @@ export function NotificationBell() {
                     href={n.href}
                     className={
                       "flex gap-2.5 px-3 py-2.5 hover:bg-ivory transition-colors border-b border-line/60 last:border-b-0 " +
-                      (fresh ? "bg-emerald-50/40" : "")
+                      (fresh ? "bg-ok-soft/40" : "")
                     }
                   >
                     <span
                       className={
                         "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border " +
                         (n.kind === "whatsapp_inbound"
-                          ? "border-emerald-100 bg-emerald-50 text-emerald-700"
+                          ? "border-ok/25 bg-ok-soft text-ok-ink"
                           : "border-sand-200 bg-sand-50 text-sand-800")
                       }
                     >

@@ -255,7 +255,7 @@ export function LeadsTable({
           <span
             className={
               "text-xs " +
-              (overdue ? "text-red-700 font-medium" : "text-ink/70")
+              (overdue ? "text-bad-ink font-medium" : "text-ink/70")
             }
           >
             {formatDate(d)}

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sparkline } from "@/components/charts";
+import { CountUp } from "@/components/ui/count-up";
 
 export type StatTone = "default" | "navy" | "accent" | "success" | "danger";
 
@@ -65,7 +66,9 @@ export function StatTile({
         ) : null}
       </div>
       <div className="tc-stat-label">{label}</div>
-      <div className="tc-stat-val tnum">{value}</div>
+      <div className="tc-stat-val tnum">
+        <CountUp value={value} />
+      </div>
       {spark && spark.length > 1 ? (
         <div className="mt-2.5">
           <Sparkline data={spark} color={SPARK_COLOR[tone]} w={150} h={30} />

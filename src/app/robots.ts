@@ -18,6 +18,7 @@ const PRIVATE_PATHS = [
   "/api/",
   "/admin",
   "/dashboard",
+  "/welcome",
   "/trips",
   "/contacts",
   "/customers",

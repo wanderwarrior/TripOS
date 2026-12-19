@@ -23,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { signOutAction } from "@/server/actions/auth";
+import { ThemeMenuItems } from "@/components/theme/theme-menu-items";
 import type { MembershipRole } from "@prisma/client";
 
 const ROLE_LABEL: Record<MembershipRole, string> = {
@@ -111,6 +112,8 @@ export function UserMenu({
             </DropdownMenuItem>
           </>
         ) : null}
+        <DropdownMenuSeparator />
+        <ThemeMenuItems />
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href="/settings/agency" className="flex items-center gap-2">

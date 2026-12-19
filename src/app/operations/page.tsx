@@ -112,7 +112,7 @@ export default async function OperationsDashboardPage() {
             {d.shouldStartToday.map((t) => (
               <div
                 key={t.tripId}
-                className="flex items-center justify-between gap-3 rounded-xl bg-white border border-line p-3"
+                className="flex items-center justify-between gap-3 rounded-xl bg-paper border border-line p-3"
               >
                 <div className="min-w-0">
                   <Link
@@ -132,7 +132,7 @@ export default async function OperationsDashboardPage() {
             {d.shouldComplete.map((t) => (
               <div
                 key={t.tripId}
-                className="flex items-center justify-between gap-3 rounded-xl bg-white border border-line p-3"
+                className="flex items-center justify-between gap-3 rounded-xl bg-paper border border-line p-3"
               >
                 <div className="min-w-0">
                   <Link
@@ -163,7 +163,7 @@ export default async function OperationsDashboardPage() {
             </p>
           </div>
         </div>
-        <div className="rounded-2xl border border-line bg-white p-4 shadow-soft">
+        <div className="rounded-2xl border border-line bg-paper p-4 shadow-soft">
           {/* A 7-col month grid crushes text cells on phones — let it scroll
               horizontally below md while keeping the grid legible. */}
           <div className="overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0">
@@ -382,7 +382,7 @@ export default async function OperationsDashboardPage() {
                       Paid {formatINR(v.paid)} of {formatINR(v.committed)}
                     </p>
                   </div>
-                  <span className="text-sm font-medium text-red-700 tabular-nums">
+                  <span className="text-sm font-medium text-bad-ink tabular-nums">
                     {formatINR(v.outstanding)}
                   </span>
                 </li>
@@ -437,7 +437,7 @@ export default async function OperationsDashboardPage() {
 
 function Card({ children }: { children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-line bg-white p-5 shadow-soft">
+    <section className="rounded-2xl border border-line bg-paper p-5 shadow-soft">
       {children}
     </section>
   );
@@ -460,7 +460,7 @@ function CardHeader({
           className={cn(
             "flex h-7 w-7 items-center justify-center rounded-full border",
             tone === "danger"
-              ? "border-red-200 bg-red-50 text-red-700"
+              ? "border-bad/30 bg-bad-soft text-bad-ink"
               : "border-line bg-ivory text-sand-800"
           )}
         >
@@ -504,7 +504,7 @@ function CalendarCell({
           ? "border-sand-300 bg-sand-50/60"
           : outside
             ? "border-line/50 bg-ivory/30"
-            : "border-line bg-white hover:bg-ivory/50",
+            : "border-line bg-paper hover:bg-ivory/50",
         isWeekend && !day.isToday && !outside && "bg-ivory/40"
       )}
     >
@@ -532,7 +532,7 @@ function CalendarCell({
           <Link
             key={`d-${t.tripId}`}
             href={`/trips/${t.tripId}`}
-            className="block truncate rounded-md bg-emerald-50 border border-emerald-200/70 px-1.5 py-0.5 text-emerald-800 hover:bg-emerald-100"
+            className="block truncate rounded-md bg-ok-soft border border-ok/30 px-1.5 py-0.5 text-ok-ink hover:bg-ok-soft/70"
             title={`Departs: ${t.destination}`}
           >
             <PlaneTakeoff className="h-2.5 w-2.5 inline mr-0.5" />

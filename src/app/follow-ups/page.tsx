@@ -62,7 +62,7 @@ export default async function FollowUpsPage() {
           <p className="mt-2 text-sm text-muted-foreground">
             {overdue.length > 0 && (
               <>
-                <span className="text-red-700 font-medium">
+                <span className="text-bad-ink font-medium">
                   {overdue.length} overdue
                 </span>
                 {" · "}
@@ -90,7 +90,7 @@ export default async function FollowUpsPage() {
       </div>
 
       {tasks.length === 0 && (
-        <div className="rounded-3xl border border-dashed border-line bg-white/60 p-16 text-center">
+        <div className="rounded-3xl border border-dashed border-line bg-paper/60 p-16 text-center">
           <CalendarClock className="h-6 w-6 mx-auto text-muted-foreground mb-3" />
           <p className="font-display text-2xl text-navy">Nothing scheduled</p>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -120,7 +120,7 @@ function Section({
       <h2
         className={`text-xs uppercase tracking-[0.25em] mb-3 ${
           tone === "danger"
-            ? "text-red-700"
+            ? "text-bad-ink"
             : muted
               ? "text-muted-foreground"
               : "text-sand-700"

@@ -8,27 +8,73 @@
    Tokens mirror tailwind.config.ts; component classes below are
    the shared vocabulary used across every screen.
    ============================================================ */
+/* ------------------------------------------------------------------
+   Theme tokens. Colours are stored as RGB channels (--c-*) so Tailwind
+   can apply opacity (bg-paper/80). The named tokens (--paper, --ink, …)
+   are derived from them and re-declared wherever the channels change,
+   because a custom property is resolved where it is declared.
+
+   Dark mode covers the agency workspace only: it applies when <html>
+   has .dark AND the page contains the app shell ([data-app-shell]), so
+   marketing pages stay light. Customer-facing documents rendered inside
+   the workspace (proposals, vouchers, invoices) opt out with .theme-light.
+   ------------------------------------------------------------------ */
 :root {
-  /* surfaces — warm paper canvas */
-  --canvas: #f4f2ec;
-  --paper: #ffffff;
-  --paper-2: #fcfbf7; /* faint raised */
-  --inkwash: #0c1620; /* deep navy-ink (sidebar/brand dark) */
-  --inkwash-2: #13212f;
+  --c-canvas: 244 242 236;
+  --c-paper: 255 255 255;
+  --c-paper-2: 252 251 247;
+  --c-inkwash: 12 22 32;
+  --c-inkwash-2: 19 33 47;
+  --c-sidebar: 12 22 32;
+  --c-ink: 22 25 29;
+  --c-ink-2: 60 67 75;
+  --c-muted: 107 112 119;
+  --c-faint: 155 160 166;
+  --c-on-dark: 239 234 224;
+  --c-on-dark-mut: 157 176 190;
+  --c-gold: 200 169 106;
+  --c-gold-deep: 159 124 54;
+  --c-gold-soft: 242 232 210;
+  --c-ok: 92 140 105;
+  --c-ok-soft: 231 240 232;
+  --c-ok-ink: 60 107 72;
+  --c-warn: 185 138 55;
+  --c-warn-soft: 246 236 214;
+  --c-warn-ink: 138 100 24;
+  --c-bad: 189 99 84;
+  --c-bad-soft: 246 226 220;
+  --c-bad-ink: 154 66 52;
+  --c-info: 105 129 166;
+  --c-info-soft: 230 235 243;
+  --c-info-ink: 70 88 122;
+  --c-line: 230 226 216;
+  --c-line-2: 238 235 227;
+  --c-track: 234 230 220;
+  --c-ivory: 248 246 242;
+  --c-sand-50: 251 246 236;
+  --c-sand-100: 244 233 206;
+  --c-sand-200: 231 210 157;
+  --c-sand-300: 218 186 108;
+  --c-sand-500: 176 143 78;
+  --c-sand-600: 139 112 57;
+  --c-sand-700: 102 82 37;
+  --c-sand-800: 64 52 21;
+  --c-sand-900: 31 25 8;
+  --c-navy-50: 231 236 241;
+  --c-navy-100: 197 208 218;
+  --c-navy-200: 143 161 179;
+  --c-navy-300: 90 114 139;
+  --c-navy-400: 46 71 97;
 
-  /* text */
-  --ink: #16191d;
-  --ink-2: #3c434b;
-  --muted: #6b7077;
-  --faint: #9ba0a6;
-  --on-dark: #efeae0;
-  --on-dark-mut: #9db0be;
-
-  /* accent — singular gold, used with restraint */
-  --gold: #c8a96a;
-  --gold-deep: #9f7c36; /* legible gold text on light */
-  --gold-soft: #f2e8d2;
+  /* non-colour tokens */
   --gold-line: rgba(200, 169, 106, 0.45);
+  --hair: rgba(18, 24, 30, 0.07);
+  --scroll: rgba(18, 24, 30, 0.16);
+  --scroll-hi: rgba(18, 24, 30, 0.28);
+  --glass: rgba(255, 255, 255, 0.72);
+  --glass-line: rgba(18, 24, 30, 0.08);
+  --aurora-a: rgba(200, 169, 106, 0.16);
+  --aurora-b: rgba(105, 129, 166, 0.12);
 
   /* data-viz palette — muted, premium, shared tone */
   --dv-gold: #c8a96a;
@@ -36,21 +82,6 @@
   --dv-slate: #7b8fb2;
   --dv-clay: #c2856a;
   --dv-plum: #9180a6;
-
-  /* functional */
-  --ok: #5c8c69;
-  --ok-soft: #e7f0e8;
-  --warn: #b98a37;
-  --warn-soft: #f6ecd6;
-  --bad: #bd6354;
-  --bad-soft: #f6e2dc;
-  --info: #6981a6;
-  --info-soft: #e6ebf3;
-
-  /* lines */
-  --line: #e6e2d8;
-  --line-2: #eeebe3;
-  --hair: rgba(18, 24, 30, 0.07);
 
   /* type */
   --serif: var(--font-playfair), Georgia, serif;
@@ -71,6 +102,162 @@
 
   --side-w: 248px;
   --top-h: 60px;
+  color-scheme: light;
+}
+
+/* .theme-dark forces the dark palette (immersive onboarding). */
+html.dark body:has([data-app-shell]),
+.theme-dark {
+  --c-canvas: 9 14 20;
+  --c-paper: 16 24 33;
+  --c-paper-2: 21 31 42;
+  --c-inkwash: 34 52 72;
+  --c-inkwash-2: 43 64 87;
+  --c-sidebar: 6 10 15;
+  --c-ink: 236 232 224;
+  --c-ink-2: 200 204 210;
+  --c-muted: 146 156 167;
+  --c-faint: 104 114 125;
+  --c-on-dark: 239 234 224;
+  --c-on-dark-mut: 157 176 190;
+  --c-gold: 205 175 112;
+  --c-gold-deep: 222 194 134;
+  --c-gold-soft: 44 37 22;
+  --c-ok: 128 184 145;
+  --c-ok-soft: 20 38 28;
+  --c-ok-ink: 140 196 157;
+  --c-warn: 220 172 92;
+  --c-warn-soft: 44 34 17;
+  --c-warn-ink: 228 186 112;
+  --c-bad: 232 138 120;
+  --c-bad-soft: 52 26 22;
+  --c-bad-ink: 240 156 140;
+  --c-info: 143 168 208;
+  --c-info-soft: 22 32 48;
+  --c-info-ink: 160 184 222;
+  --c-line: 32 45 59;
+  --c-line-2: 25 36 48;
+  --c-track: 32 45 59;
+  --c-ivory: 21 31 42;
+  --c-sand-50: 40 34 21;
+  --c-sand-100: 48 40 24;
+  --c-sand-200: 92 76 44;
+  --c-sand-300: 140 116 66;
+  --c-sand-500: 214 186 126;
+  --c-sand-600: 222 196 140;
+  --c-sand-700: 228 206 156;
+  --c-sand-800: 236 218 176;
+  --c-sand-900: 244 232 204;
+  --c-navy-50: 22 32 44;
+  --c-navy-100: 30 44 60;
+  --c-navy-200: 60 80 102;
+  --c-navy-300: 110 132 156;
+  --c-navy-400: 160 178 196;
+  --gold-line: rgba(205, 175, 112, 0.35);
+  --hair: rgba(255, 255, 255, 0.07);
+  --scroll: rgba(255, 255, 255, 0.14);
+  --scroll-hi: rgba(255, 255, 255, 0.24);
+  --glass: rgba(14, 21, 29, 0.72);
+  --glass-line: rgba(255, 255, 255, 0.08);
+  --aurora-a: rgba(205, 175, 112, 0.14);
+  --aurora-b: rgba(96, 128, 176, 0.16);
+  --sh-1: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --sh-2: 0 2px 6px rgba(0, 0, 0, 0.4), 0 12px 30px rgba(0, 0, 0, 0.32);
+  --sh-pop: 0 8px 20px rgba(0, 0, 0, 0.5), 0 24px 56px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+
+/* Customer-facing documents always render light, even in the dark workspace. */
+.theme-light {
+  --c-canvas: 244 242 236;
+  --c-paper: 255 255 255;
+  --c-paper-2: 252 251 247;
+  --c-inkwash: 12 22 32;
+  --c-inkwash-2: 19 33 47;
+  --c-sidebar: 12 22 32;
+  --c-ink: 22 25 29;
+  --c-ink-2: 60 67 75;
+  --c-muted: 107 112 119;
+  --c-faint: 155 160 166;
+  --c-on-dark: 239 234 224;
+  --c-on-dark-mut: 157 176 190;
+  --c-gold: 200 169 106;
+  --c-gold-deep: 159 124 54;
+  --c-gold-soft: 242 232 210;
+  --c-ok: 92 140 105;
+  --c-ok-soft: 231 240 232;
+  --c-ok-ink: 60 107 72;
+  --c-warn: 185 138 55;
+  --c-warn-soft: 246 236 214;
+  --c-warn-ink: 138 100 24;
+  --c-bad: 189 99 84;
+  --c-bad-soft: 246 226 220;
+  --c-bad-ink: 154 66 52;
+  --c-info: 105 129 166;
+  --c-info-soft: 230 235 243;
+  --c-info-ink: 70 88 122;
+  --c-line: 230 226 216;
+  --c-line-2: 238 235 227;
+  --c-track: 234 230 220;
+  --c-ivory: 248 246 242;
+  --c-sand-50: 251 246 236;
+  --c-sand-100: 244 233 206;
+  --c-sand-200: 231 210 157;
+  --c-sand-300: 218 186 108;
+  --c-sand-500: 176 143 78;
+  --c-sand-600: 139 112 57;
+  --c-sand-700: 102 82 37;
+  --c-sand-800: 64 52 21;
+  --c-sand-900: 31 25 8;
+  --c-navy-50: 231 236 241;
+  --c-navy-100: 197 208 218;
+  --c-navy-200: 143 161 179;
+  --c-navy-300: 90 114 139;
+  --c-navy-400: 46 71 97;
+  --gold-line: rgba(200, 169, 106, 0.45);
+  --hair: rgba(18, 24, 30, 0.07);
+  --sh-1: 0 1px 2px rgba(12, 22, 32, 0.05), 0 1px 1px rgba(12, 22, 32, 0.03);
+  --sh-2: 0 2px 4px rgba(12, 22, 32, 0.05), 0 10px 26px rgba(12, 22, 32, 0.07);
+  --sh-pop: 0 6px 14px rgba(12, 22, 32, 0.1), 0 22px 48px rgba(12, 22, 32, 0.16);
+  color-scheme: light;
+  color: var(--ink);
+}
+
+/* Named tokens, re-derived in every scope that changes the channels. */
+:root,
+html.dark body:has([data-app-shell]),
+.theme-dark,
+.theme-light {
+  --canvas: rgb(var(--c-canvas));
+  --paper: rgb(var(--c-paper));
+  --paper-2: rgb(var(--c-paper-2));
+  --inkwash: rgb(var(--c-inkwash));
+  --inkwash-2: rgb(var(--c-inkwash-2));
+  --sidebar: rgb(var(--c-sidebar));
+  --ink: rgb(var(--c-ink));
+  --ink-2: rgb(var(--c-ink-2));
+  --muted: rgb(var(--c-muted));
+  --faint: rgb(var(--c-faint));
+  --on-dark: rgb(var(--c-on-dark));
+  --on-dark-mut: rgb(var(--c-on-dark-mut));
+  --gold: rgb(var(--c-gold));
+  --gold-deep: rgb(var(--c-gold-deep));
+  --gold-soft: rgb(var(--c-gold-soft));
+  --ok: rgb(var(--c-ok));
+  --ok-soft: rgb(var(--c-ok-soft));
+  --ok-ink: rgb(var(--c-ok-ink));
+  --warn: rgb(var(--c-warn));
+  --warn-soft: rgb(var(--c-warn-soft));
+  --warn-ink: rgb(var(--c-warn-ink));
+  --bad: rgb(var(--c-bad));
+  --bad-soft: rgb(var(--c-bad-soft));
+  --bad-ink: rgb(var(--c-bad-ink));
+  --info: rgb(var(--c-info));
+  --info-soft: rgb(var(--c-info-soft));
+  --info-ink: rgb(var(--c-info-ink));
+  --line: rgb(var(--c-line));
+  --line-2: rgb(var(--c-line-2));
+  --track: rgb(var(--c-track));
 }
 
 @layer base {
@@ -93,12 +280,12 @@
     height: 10px;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(18, 24, 30, 0.16);
+    background: var(--scroll);
     border-radius: 20px;
     border: 3px solid var(--canvas);
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(18, 24, 30, 0.28);
+    background: var(--scroll-hi);
   }
 }
 
@@ -285,28 +472,28 @@
 }
 .tc-b-ok {
   background: var(--ok-soft);
-  color: #3c6b48;
+  color: var(--ok-ink);
 }
 .tc-b-ok .bdot {
   background: var(--ok);
 }
 .tc-b-warn {
   background: var(--warn-soft);
-  color: #8a6418;
+  color: var(--warn-ink);
 }
 .tc-b-warn .bdot {
   background: var(--warn);
 }
 .tc-b-bad {
   background: var(--bad-soft);
-  color: #9a4234;
+  color: var(--bad-ink);
 }
 .tc-b-bad .bdot {
   background: var(--bad);
 }
 .tc-b-info {
   background: var(--info-soft);
-  color: #46587a;
+  color: var(--info-ink);
 }
 .tc-b-info .bdot {
   background: var(--info);
@@ -319,7 +506,7 @@
   background: var(--gold);
 }
 .tc-b-neutral {
-  background: #efede6;
+  background: var(--track);
   color: var(--ink-2);
 }
 .tc-b-neutral .bdot {
@@ -409,11 +596,11 @@
 }
 .tc-stat-ic.sage {
   background: var(--ok-soft);
-  color: #3c6b48;
+  color: var(--ok-ink);
 }
 .tc-stat-ic.clay {
   background: var(--bad-soft);
-  color: #9a4234;
+  color: var(--bad-ink);
 }
 .tc-stat-label {
   font-size: 11px;
@@ -527,7 +714,7 @@
 .tc-meter {
   height: 6px;
   border-radius: 6px;
-  background: #eae6dc;
+  background: var(--track);
   overflow: hidden;
 }
 .tc-meter > i {
@@ -1187,7 +1374,7 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   background: var(--ok-soft);
-  color: #3c6b48;
+  color: var(--ok-ink);
   text-transform: uppercase;
 }
 .pp .day-title {
@@ -1392,7 +1579,7 @@
   border-bottom: 1px solid var(--line);
 }
 .pp .inc-h.in {
-  color: #3c6b48;
+  color: var(--ok-ink);
 }
 .pp .inc-h.ex {
   color: var(--muted);
@@ -2389,4 +2576,138 @@
   .brand-loader.loading .bar {
     opacity: 1;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* App ambience — soft aurora behind in-app pages + page entrance.     */
+/* Decorative only: pointer-events none, static for reduced motion.    */
+/* ------------------------------------------------------------------ */
+.app-aurora {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(56rem 26rem at 88% -6%, var(--aurora-a), transparent 62%),
+    radial-gradient(46rem 24rem at 28% -10%, var(--aurora-b), transparent 64%);
+}
+@keyframes page-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes aurora-drift {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.72; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Opacity only: a transform here would re-anchor fixed descendants. */
+  .page-in { animation: page-in 0.32s ease-out both; }
+  .app-aurora { animation: aurora-drift 14s ease-in-out infinite; }
+}
+
+/* ------------------------------------------------------------------ */
+/* /welcome — immersive first-run onboarding (always .theme-dark).     */
+/* ------------------------------------------------------------------ */
+.welcome-aurora {
+  position: absolute;
+  inset: -20% -10% auto -10%;
+  height: 90vh;
+  pointer-events: none;
+  background:
+    radial-gradient(40rem 22rem at 78% 18%, rgba(205, 175, 112, 0.22), transparent 64%),
+    radial-gradient(36rem 24rem at 18% 8%, rgba(96, 128, 176, 0.24), transparent 66%),
+    radial-gradient(30rem 18rem at 50% 60%, rgba(115, 156, 140, 0.1), transparent 70%);
+  filter: blur(8px);
+}
+.welcome-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 70% 55% at 50% 20%, #000 30%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 20%, #000 30%, transparent 75%);
+}
+.wl-cta {
+  background: linear-gradient(135deg, #e3c88e, #c8a96a 55%, #b0863f);
+  box-shadow: 0 8px 28px rgba(200, 169, 106, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.wl-cta:hover:not(:disabled) {
+  box-shadow: 0 10px 34px rgba(200, 169, 106, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  filter: brightness(1.04);
+}
+.wl-orb {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, #c8a96a, #6981a6, #739c8c, #e3c88e, #c8a96a);
+  filter: blur(0.5px);
+  box-shadow: 0 0 60px rgba(200, 169, 106, 0.35), 0 0 120px rgba(96, 128, 176, 0.25);
+}
+.wl-orb-core {
+  position: absolute;
+  inset: 10px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.18), rgb(var(--c-canvas)) 62%);
+}
+.wl-shimmer {
+  background: linear-gradient(90deg, rgb(var(--c-line)) 0%, rgb(var(--c-inkwash-2)) 50%, rgb(var(--c-line)) 100%);
+  background-size: 200% 100%;
+}
+@keyframes wl-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes wl-spin { to { transform: rotate(360deg); } }
+@keyframes wl-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes wl-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.7); } }
+@keyframes wl-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -14px, 0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wl-step { animation: wl-in 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+  .wl-orb { animation: wl-spin 6s linear infinite; }
+  .wl-shimmer { animation: wl-shimmer 2.2s linear infinite; }
+  .wl-pulse { animation: wl-pulse 1.2s ease-in-out infinite; }
+  .wl-ghost { animation: wl-in 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+  .welcome-aurora { animation: wl-float 16s ease-in-out infinite; }
+}
+body:has(.welcome-root) {
+  background: rgb(9 14 20);
+}
+
+/* First-trip celebration: one confetti burst from the icon, then gone. */
+.celebrate-confetti {
+  position: absolute;
+  left: 44px;
+  top: 44px;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.celebrate-confetti span {
+  position: absolute;
+  width: 7px;
+  height: 11px;
+  border-radius: 2px;
+  opacity: 0;
+}
+@keyframes confetti-burst {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(0.6); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 60px)) rotate(var(--r)) scale(1); }
+}
+@keyframes celebrate-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .celebrate { animation: celebrate-in 0.5s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+  .celebrate-confetti span { animation: confetti-burst 1.4s cubic-bezier(0.15, 0.6, 0.35, 1) 0.25s both; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .auth-float { animation: wl-float 9s ease-in-out infinite; }
 }

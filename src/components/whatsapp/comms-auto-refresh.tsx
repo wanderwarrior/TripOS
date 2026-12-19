@@ -25,10 +25,10 @@ export function CommsAutoRefresh({ intervalMs = 20_000 }: { intervalMs?: number 
       type="button"
       onClick={() => setLive((v) => !v)}
       title={live ? "Live updates on — click to pause" : "Paused — click to resume"}
-      className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-2.5 py-1 text-[10px] uppercase tracking-[0.16em] text-muted-foreground hover:text-navy"
+      className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-2.5 py-1 text-[10px] uppercase tracking-[0.16em] text-muted-foreground hover:text-navy"
     >
       <RefreshCw
-        className={"h-3 w-3 " + (live ? "text-emerald-600" : "text-muted-foreground")}
+        className={"h-3 w-3 " + (live ? "text-ok-ink" : "text-muted-foreground")}
       />
       {live ? "Live" : "Paused"}
     </button>

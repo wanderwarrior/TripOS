@@ -72,7 +72,7 @@ export function BrandIntro({
 
   const splash = playing ? (
     <div
-      className="brand-dark fixed inset-0 z-[110] flex items-center justify-center bg-inkwash transition-opacity"
+      className="brand-dark fixed inset-0 z-[110] flex items-center justify-center bg-sidebar transition-opacity"
       style={{ opacity: fading ? 0 : 1, transitionDuration: "600ms" }}
       aria-hidden
     >

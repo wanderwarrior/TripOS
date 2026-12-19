@@ -208,7 +208,7 @@ export function ProposalBrandingForm({
           {TRIP_STYLES.map(({id,name,...design}) => <button type="button" key={id} disabled={!canEdit}
             onClick={()=>setForm(previous=>({...previous,...design}))}
             aria-pressed={form.surfaceColor===design.surfaceColor && form.theme===design.theme}
-            className="p-4 rounded-xl text-left aria-pressed:ring-2 ring-offset-2 ring-amber-500"
+            className="p-4 rounded-xl text-left aria-pressed:ring-2 ring-offset-2 ring-gold"
             style={{color:design.accentColor, background:design.surfaceColor}}>{name}</button>)}
         </div>
       </section>

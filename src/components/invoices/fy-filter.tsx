@@ -19,7 +19,7 @@ export function FyFilter({ options }: { options: string[] }) {
           else next.delete("fy");
           router.push(`/invoices?${next.toString()}`);
         }}
-        className="h-9 rounded-full border border-line bg-white px-3 text-xs"
+        className="h-9 rounded-full border border-line bg-paper px-3 text-xs"
       >
         <option value="">All years</option>
         {options.map((o) => (

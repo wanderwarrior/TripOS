@@ -40,6 +40,8 @@ const tripSchema = z.object({
   contactId: z.string().optional().nullable(),
   /** Optional per-day route/meal/activity plan from the Quick wizard. */
   dayPlans: z.array(dayPlanSchema).max(30).optional(),
+  /** Set by /welcome: open the trip with the first-itinerary celebration. */
+  onboarding: z.boolean().optional(),
 });
 
 export type CreateTripInput = z.infer<typeof tripSchema>;
@@ -148,7 +150,7 @@ export async function createTripAction(input: CreateTripInput) {
     revalidatePath(`/contacts/${trip.contactId}`);
   }
   revalidatePath("/");
-  redirect(`/trips/${trip.id}`);
+  redirect(`/trips/${trip.id}${data.onboarding ? "?welcome=1" : ""}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -162,6 +164,7 @@ const briefSchema = z.object({
     .min(20, "Add a bit more detail — at least a destination and length.")
     .max(4000, "Keep the brief under 4,000 characters."),
   contactId: z.string().optional().nullable(),
+  onboarding: z.boolean().optional(),
 });
 
 export type CreateTripFromBriefInput = z.infer<typeof briefSchema>;
@@ -238,7 +241,7 @@ export async function createTripFromBriefAction(
     revalidatePath(`/contacts/${trip.contactId}`);
   }
   revalidatePath("/");
-  redirect(`/trips/${trip.id}`);
+  redirect(`/trips/${trip.id}${data.onboarding ? "?welcome=1" : ""}`);
 }
 
 export async function updateTripStatusAction(

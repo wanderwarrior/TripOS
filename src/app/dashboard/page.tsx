@@ -1,6 +1,9 @@
 import { WHATSAPP_API_ENABLED } from "@/lib/features";
 import { TripBriefForm } from "@/components/trip-brief-form";
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { ONBOARDED_COOKIE } from "@/lib/onboarding";
 import {
   CalendarClock,
   MessageCircle,
@@ -162,6 +165,17 @@ export default async function DashboardPage(
 
   const firstName = (user.name ?? "").trim().split(/\s+/)[0];
 
+  // New owners get the full-screen onboarding (/welcome) until the agency's
+  // first trip exists, or until they skip it on this device.
+  if (
+    tripsTotalAgency === 0 &&
+    user.activeAgencyRole === "OWNER" &&
+    searchParams.tour !== "1" &&
+    !(await cookies()).has(ONBOARDED_COOKIE)
+  ) {
+    redirect("/welcome");
+  }
+
   // Brand-new agency → a focused, single-action welcome instead of empty stats.
   const isFirstRun = tripsTotalAgency === 0 && contactsTotalAgency === 0;
   if (isFirstRun && canEdit && searchParams.tour !== "1") {
@@ -220,9 +234,7 @@ export default async function DashboardPage(
           </p>
           <h1 className="tc-page-title mt-2.5 text-balance">
             {mine
-              ? firstName
-                ? `${firstName}'s pipeline.`
-                : "Your pipeline."
+              ? `${greeting(now)}${firstName ? `, ${firstName}` : ""}.`
               : "Agency pipeline."}
           </h1>
           <p className="tc-page-sub">
@@ -264,8 +276,6 @@ export default async function DashboardPage(
           )}
         </div>
       </section>
-
-      <NextBestActions />
 
       <section className={`grid gap-4 sm:grid-cols-2 mb-8 ${WHATSAPP_API_ENABLED ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
         <StatTile
@@ -312,8 +322,10 @@ export default async function DashboardPage(
         ) : null}
       </section>
 
-      <section className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-start">
+      {/* Bento: what to do now + what happened (left), what's next (right). */}
+      <section className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-start">
         <div>
+          <NextBestActions />
           <SectionHeading
             title="Recent activity"
             cta={{ label: "All leads", href: "/contacts" }}
@@ -388,6 +400,16 @@ function FirstRunHero({
       )}
     </section>
   );
+}
+
+// Time-of-day greeting in India time (the server runs in UTC).
+function greeting(now: Date) {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-IN", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Kolkata" }).format(now)
+  );
+  if (hour >= 5 && hour < 12) return "Good morning";
+  if (hour >= 12 && hour < 17) return "Good afternoon";
+  return "Good evening";
 }
 
 function SectionHeading({

@@ -67,7 +67,7 @@ export function IntegrationsForm({
   return (
     <div className="space-y-6">
       {!canEncrypt && (
-        <div className="rounded-lg border border-bad/30 bg-bad-soft px-4 py-3 text-sm text-[#9a4234]">
+        <div className="rounded-lg border border-bad/30 bg-bad-soft px-4 py-3 text-sm text-bad-ink">
           Secrets can&apos;t be encrypted yet — set{" "}
           <code className="font-mono">CREDENTIALS_KEY</code> (or{" "}
           <code className="font-mono">NEXTAUTH_SECRET</code>) in the server

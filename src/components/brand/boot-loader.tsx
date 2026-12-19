@@ -58,7 +58,7 @@ export function BootLoader({
 
   return (
     <div
-      className="brand-dark fixed inset-0 z-[100] flex items-center justify-center bg-inkwash transition-opacity duration-500"
+      className="brand-dark fixed inset-0 z-[100] flex items-center justify-center bg-sidebar transition-opacity duration-500"
       style={{ opacity: phase === "done" ? 0 : 1 }}
       aria-busy={phase === "loading"}
       role="status"

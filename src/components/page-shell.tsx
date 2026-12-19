@@ -10,6 +10,7 @@ import { getSessionUser } from "@/lib/session";
 import { isPlatformAdminEmail } from "@/lib/platform-admin";
 import { getEffectivePlan } from "@/server/services/subscription";
 import { cn } from "@/lib/utils";
+import { ThemeSync } from "@/components/theme/theme-sync";
 
 export async function PageShell({
   children,
@@ -22,7 +23,9 @@ export async function PageShell({
   const plan = user ? await getEffectivePlan(user.activeAgencyId) : null;
 
   return (
-    <div className={cn("min-h-screen bg-canvas text-ink flex", className)}>
+    <div data-app-shell className={cn("min-h-screen bg-canvas text-ink flex", className)}>
+      <ThemeSync />
+      <div aria-hidden className="app-aurora print:hidden" />
       {user ? (
         <AppSidebar
           agencyName={user.activeAgencyName}
@@ -40,11 +43,11 @@ export async function PageShell({
         />
       ) : null}
 
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="relative flex-1 flex flex-col min-w-0">
         <TopBar user={user} />
         {plan ? <PlanBanner plan={plan} /> : null}
         <main className="flex-1">
-          <div className="mx-auto w-full max-w-[1180px] px-5 md:px-8 pt-7 md:pt-[30px] pb-16">
+          <div className="page-in mx-auto w-full max-w-[1180px] px-5 md:px-8 pt-7 md:pt-[30px] pb-16">
             {children}
           </div>
         </main>
@@ -94,8 +97,8 @@ function BannerBar({
       className={cn(
         "print:hidden border-b px-5 md:px-10 py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm",
         tone === "danger"
-          ? "bg-red-50 border-red-100 text-red-800"
-          : "bg-sand-50 border-sand-200 text-sand-900"
+          ? "bg-bad-soft border-bad/30 text-bad-ink"
+          : "bg-warn-soft border-warn/30 text-warn-ink"
       )}
     >
       <span className="inline-flex items-center gap-2">
@@ -119,7 +122,7 @@ function TopBar({
 }) {
   return (
     <header
-      className="sticky top-0 z-30 flex items-center gap-3.5 border-b border-line bg-[rgba(244,242,236,.82)] px-5 md:px-[22px] backdrop-blur-md print:hidden"
+      className="sticky top-0 z-30 flex items-center gap-3.5 border-b border-line bg-canvas/75 px-5 md:px-[22px] backdrop-blur-xl backdrop-saturate-150 print:hidden"
       style={{ height: "var(--top-h)" }}
     >
       {/* Mobile: hamburger opens the nav drawer. Desktop: sidebar covers it. */}
