@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { resolveTemplate } from "@/lib/templates";
 import { notFound } from "next/navigation";
 import { Compass, Download } from "lucide-react";
 import { PreviewRenderer } from "@/components/preview-renderer";
@@ -38,6 +39,7 @@ export default async function PublicQuotePage(
           },
           agency: {
             select: {
+              name: true,
               settings: { select: PROPOSAL_SETTINGS_SELECT },
             },
           },
@@ -52,8 +54,10 @@ export default async function PublicQuotePage(
     | null;
 
   const settings = quote.trip.agency.settings;
-  const proposalAgency = buildProposalAgency(settings);
+  // Before Settings → Agency is saved, the signup name stands in.
+  const proposalAgency = buildProposalAgency(settings, quote.trip.agency.name);
   const proposalBranding = buildProposalBranding(settings);
+  const template = resolveTemplate(itinerary?.template, settings?.proposalTheme);
   const agencyName = proposalAgency.name;
 
   // Customer-safe pricing — selling amounts only, no cost / markup / profit
@@ -123,6 +127,7 @@ export default async function PublicQuotePage(
       <main className="mx-auto max-w-5xl py-8 md:py-12 px-4 md:px-6 space-y-10">
         <div className="overflow-hidden rounded-xl border border-line shadow-lift print:border-0 print:shadow-none print:rounded-none">
           <PreviewRenderer
+            template={template}
             trip={{
               destination: quote.trip.destination,
               days: quote.trip.days,
