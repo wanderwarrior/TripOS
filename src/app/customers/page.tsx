@@ -16,11 +16,12 @@ import { formatDate, formatINR } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-export default async function CustomersPage({
-  searchParams,
-}: {
-  searchParams: { view?: string };
-}) {
+export default async function CustomersPage(
+  props: {
+    searchParams: Promise<{ view?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const { agencyId } = await requireAgency();
   const view = searchParams.view === "table" ? "table" : "cards";
 

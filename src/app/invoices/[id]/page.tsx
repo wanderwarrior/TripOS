@@ -14,11 +14,12 @@ import { formatDate, formatINR } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-export default async function InvoiceDetailPage({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default async function InvoiceDetailPage(
+  props: {
+    params: Promise<{ id: string }>;
+  }
+) {
+  const params = await props.params;
   const invoice = await getInvoiceById(params.id);
   if (!invoice) notFound();
 

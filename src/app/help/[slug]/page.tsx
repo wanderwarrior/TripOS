@@ -13,7 +13,8 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export function generateMetadata({ params }: { params: { slug: string } }) {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const a = articleBySlug(params.slug);
   return {
     title: a ? `${a.title} · Help · tripOS` : "Help · tripOS",
@@ -21,11 +22,12 @@ export function generateMetadata({ params }: { params: { slug: string } }) {
   };
 }
 
-export default async function HelpArticlePage({
-  params,
-}: {
-  params: { slug: string };
-}) {
+export default async function HelpArticlePage(
+  props: {
+    params: Promise<{ slug: string }>;
+  }
+) {
+  const params = await props.params;
   const article = articleBySlug(params.slug);
   // The Cloud API setup guide only exists on custom plans; send old links to
   // the click-to-chat guide instead of a 404.

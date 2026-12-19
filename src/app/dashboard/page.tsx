@@ -35,11 +35,12 @@ export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Dashboard" };
 
-export default async function DashboardPage({
-  searchParams,
-}: {
-  searchParams: { scope?: string; tour?: string };
-}) {
+export default async function DashboardPage(
+  props: {
+    searchParams: Promise<{ scope?: string; tour?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   // Auth-gated: requireAgency redirects to /login when there's no session.
   const { agencyId, user } = await requireAgency();
   const canEdit = user.activeAgencyRole !== "VIEWER";

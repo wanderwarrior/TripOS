@@ -15,15 +15,17 @@ import { getSeoLanding, seoLandingMetadata } from "@/lib/seo-landings";
 
 export const dynamic = "force-dynamic";
 
-export function generateMetadata({
-  params,
-}: {
-  params: { slug: string };
-}): Metadata {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ slug: string }>;
+  }
+): Promise<Metadata> {
+  const params = await props.params;
   return seoLandingMetadata(params.slug);
 }
 
-export default function Page({ params }: { params: { slug: string } }) {
+export default async function Page(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   if (!getSeoLanding(params.slug)) notFound();
   return (
     <MarketingShell>

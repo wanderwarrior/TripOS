@@ -9,7 +9,8 @@ import { blogPostBySlug, listBlogPosts } from "@/lib/blog-content";
 
 export const dynamic = "force-dynamic";
 
-export function generateMetadata({ params }: { params: { slug: string } }) {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const post = blogPostBySlug(params.slug);
   if (!post) return { title: "Guide · tripOS" };
   return {
@@ -38,11 +39,12 @@ function fmtDate(iso: string): string {
   });
 }
 
-export default function BlogPostPage({
-  params,
-}: {
-  params: { slug: string };
-}) {
+export default async function BlogPostPage(
+  props: {
+    params: Promise<{ slug: string }>;
+  }
+) {
+  const params = await props.params;
   const post = blogPostBySlug(params.slug);
   if (!post) notFound();
 

@@ -199,7 +199,7 @@ function hashToken(raw: string): string {
 export async function requestPasswordResetAction(input: { email: string }) {
   // Throttle reset requests per IP — 5 per 15 min. Always return ok so we
   // never leak whether an account or the throttle was hit (no enumeration).
-  const rl = rateLimit(`pwreset:${clientIpFrom(headers())}`, 5, 15 * 60_000);
+  const rl = rateLimit(`pwreset:${clientIpFrom(await headers())}`, 5, 15 * 60_000);
   if (!rl.ok) return { ok: true as const };
 
   const parsed = z.string().email().safeParse(input.email?.trim().toLowerCase());

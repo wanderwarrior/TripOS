@@ -10,10 +10,8 @@ import { renderProposalPdf } from "@/server/services/proposal-pdf-render";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: { quoteId: string } }
-) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ quoteId: string }> }) {
+  const params = await props.params;
   const { agencyId } = await requireAgency();
   const rendered = await renderProposalPdf(params.quoteId, agencyId);
   if (!rendered) {

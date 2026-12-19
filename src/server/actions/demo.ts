@@ -29,7 +29,7 @@ export type DemoRequestInput = z.infer<typeof schema>;
 export async function createDemoRequestAction(
   input: DemoRequestInput
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const ip = clientIpFrom(headers());
+  const ip = clientIpFrom(await headers());
   const rl = rateLimit(`demo:${ip}`, 5, 10 * 60_000);
   if (!rl.ok) {
     return {

@@ -41,9 +41,9 @@ export async function GET(req: NextRequest) {
 
   const code = sp.get("code");
   const state = sp.get("state");
-  const expected = cookies().get(STATE_COOKIE)?.value;
+  const expected = (await cookies()).get(STATE_COOKIE)?.value;
   // Burn the state cookie regardless of outcome.
-  cookies().delete(STATE_COOKIE);
+  (await cookies()).delete(STATE_COOKIE);
 
   if (!code || !state || !expected || state !== expected) {
     return settingsRedirect(req, "badstate");

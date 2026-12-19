@@ -13,10 +13,8 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: { token: string } }
-) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const snapshot = await getProposalSnapshotByToken(params.token);
   if (!snapshot) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });

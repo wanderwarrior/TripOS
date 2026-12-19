@@ -18,11 +18,12 @@ import { formatINR } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminPage({
-  searchParams,
-}: {
-  searchParams: { q?: string };
-}) {
+export default async function AdminPage(
+  props: {
+    searchParams: Promise<{ q?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   // Hidden unless you're a platform admin — 404 rather than 403 so the route's
   // existence isn't even confirmed to non-admins.
   const admin = await getPlatformAdmin();

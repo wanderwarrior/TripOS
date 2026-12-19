@@ -19,11 +19,12 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function PublicQuotePage({
-  params,
-}: {
-  params: { token: string };
-}) {
+export default async function PublicQuotePage(
+  props: {
+    params: Promise<{ token: string }>;
+  }
+) {
+  const params = await props.params;
   const quote = await prisma.quote.findUnique({
     where: { shareToken: params.token },
     include: {

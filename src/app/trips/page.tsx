@@ -27,11 +27,12 @@ const STATUS_ORDER: TripStatus[] = [
   "CANCELLED",
 ];
 
-export default async function TripsIndexPage({
-  searchParams,
-}: {
-  searchParams: { status?: string; view?: string };
-}) {
+export default async function TripsIndexPage(
+  props: {
+    searchParams: Promise<{ status?: string; view?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const { agencyId } = await requireAgency();
   const view = searchParams.view === "table" ? "table" : "cards";
 
