@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Mail, ShieldCheck, Users } from "lucide-react";
@@ -142,3 +143,5 @@ export default async function TeamPage() {
     </PageShell>
   );
 }
+
+export const metadata: Metadata = { title: "Team" };

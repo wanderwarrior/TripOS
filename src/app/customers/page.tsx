@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, Sparkles, Heart, Pencil } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
@@ -12,7 +13,7 @@ import { InlineWhatsappBadge } from "@/components/whatsapp/inline-whatsapp-badge
 import { getWhatsappStatsForEntities } from "@/server/services/whatsapp";
 import { prisma } from "@/lib/prisma";
 import { requireAgency } from "@/lib/session";
-import { formatDate, formatINR } from "@/lib/utils";
+import { formatDate, formatINR, toDateInputValue } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -190,9 +191,9 @@ export default async function CustomersPage(
                       source: c.source,
                       destination: c.destination,
                       travelStartDate:
-                        c.travelStartDate?.toISOString().slice(0, 10) ?? null,
+                        (c.travelStartDate ? toDateInputValue(c.travelStartDate) : null),
                       travelEndDate:
-                        c.travelEndDate?.toISOString().slice(0, 10) ?? null,
+                        (c.travelEndDate ? toDateInputValue(c.travelEndDate) : null),
                       adults: c.adults,
                       budget: c.budget,
                       gstin: c.gstin,
@@ -228,3 +229,5 @@ function Stat({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
+
+export const metadata: Metadata = { title: "Customers" };

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
@@ -107,3 +108,5 @@ export default async function AgencySettingsPage() {
     </PageShell>
   );
 }
+
+export const metadata: Metadata = { title: "Agency settings" };

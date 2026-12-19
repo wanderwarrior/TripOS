@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Building2 } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { VendorFormDialog } from "@/components/vendors/vendor-form-dialog";
@@ -93,3 +94,5 @@ export default async function VendorsPage() {
     </PageShell>
   );
 }
+
+export const metadata: Metadata = { title: "Vendors" };

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { dueContacts } from "@/lib/due-contacts";
 import { Sparkles, Users } from "lucide-react";
@@ -176,3 +177,5 @@ export default async function LeadsPage(
     </PageShell>
   );
 }
+
+export const metadata: Metadata = { title: "Contacts" };

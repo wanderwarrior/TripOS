@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { WHATSAPP_API_ENABLED } from "@/lib/features";
 import Link from "next/link";
@@ -194,3 +195,5 @@ function StatusTile({
     </div>
   );
 }
+
+export const metadata: Metadata = { title: "Communications" };

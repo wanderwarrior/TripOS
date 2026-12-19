@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { CalendarClock } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { FollowUpRow, type FollowUpRowData } from "@/components/crm/follow-up-row";
@@ -136,3 +137,5 @@ function Section({
     </section>
   );
 }
+
+export const metadata: Metadata = { title: "Follow-ups" };

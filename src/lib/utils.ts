@@ -14,6 +14,14 @@ export function formatINR(value: number) {
   }).format(value);
 }
 
+/**
+ * tripOS agencies work in India time. Dates are always shown as the calendar
+ * day in IST — on the server (which runs in UTC) and in the browser alike —
+ * so a trip, invoice or payment never shows the day before on one screen and
+ * the right day on another. See also src/instrumentation.ts.
+ */
+export const APP_TIME_ZONE = "Asia/Kolkata";
+
 export function formatDate(d: Date | string | null | undefined) {
   if (!d) return "";
   const date = typeof d === "string" ? new Date(d) : d;
@@ -21,7 +29,21 @@ export function formatDate(d: Date | string | null | undefined) {
     day: "numeric",
     month: "short",
     year: "numeric",
+    timeZone: APP_TIME_ZONE,
   });
+}
+
+/** "YYYY-MM-DD" for an <input type="date">: the calendar day in India time. */
+export function toDateInputValue(d: Date | string | number = new Date()) {
+  const date = d instanceof Date ? d : new Date(d);
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: APP_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
 export function addDays(date: Date, days: number) {

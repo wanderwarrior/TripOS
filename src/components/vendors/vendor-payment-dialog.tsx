@@ -28,6 +28,7 @@ import {
   type VendorPaymentInput,
 } from "@/server/actions/vendor-payments";
 import { VENDOR_PAYMENT_MODE_LABEL } from "@/lib/crm";
+import { toDateInputValue } from "@/lib/utils";
 
 const MODES = ["BANK", "UPI", "CASH", "CARD", "OTHER"] as const;
 
@@ -45,7 +46,7 @@ export function VendorPaymentDialog({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = toDateInputValue();
   const [form, setForm] = useState<VendorPaymentInput>({
     vendorId,
     tripId: null,

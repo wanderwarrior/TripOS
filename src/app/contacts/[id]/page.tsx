@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Plus, Sparkles } from "lucide-react";
@@ -38,7 +39,7 @@ import {
   TRIP_STATUS_LABEL,
   TRIP_STATUS_TONE,
 } from "@/lib/crm";
-import { formatDate, formatINR } from "@/lib/utils";
+import { formatDate, formatINR, toDateInputValue } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -167,9 +168,9 @@ export default async function LeadDetailPage(
                 source: contact.source,
                 destination: contact.destination,
                 travelStartDate:
-                  contact.travelStartDate?.toISOString().slice(0, 10) ?? null,
+                  (contact.travelStartDate ? toDateInputValue(contact.travelStartDate) : null),
                 travelEndDate:
-                  contact.travelEndDate?.toISOString().slice(0, 10) ?? null,
+                  (contact.travelEndDate ? toDateInputValue(contact.travelEndDate) : null),
                 adults: contact.adults,
                 budget: contact.budget,
                 gstin: contact.gstin,
@@ -427,3 +428,5 @@ function PanelRow({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
+
+export const metadata: Metadata = { title: "Contact" };

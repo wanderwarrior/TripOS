@@ -12,7 +12,7 @@ import {
   deleteTaskAction,
   uncompleteTaskAction,
 } from "@/server/actions/tasks";
-import { cn, formatDate } from "@/lib/utils";
+import { cn, formatDate, toDateInputValue } from "@/lib/utils";
 
 export function TaskList({
   contactId,
@@ -25,7 +25,7 @@ export function TaskList({
 }) {
   const [title, setTitle] = useState("");
   const [dueAt, setDueAt] = useState<string>(() =>
-    new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+    toDateInputValue(Date.now() + 24 * 60 * 60 * 1000)
   );
   const [isPending, startTransition] = useTransition();
 
