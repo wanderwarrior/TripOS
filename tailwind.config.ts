@@ -10,46 +10,48 @@ const config: Config = {
       screens: { "2xl": "1280px" },
     },
     extend: {
+      // Colours resolve to the theme channels in globals.css (light/dark),
+      // so every utility follows the active theme. Keep names stable.
       colors: {
-        // "Atelier Pro" — heritage navy deepened to an inkwash; warm-paper
-        // canvas pulled slightly deeper. Legacy navy/sand scales kept so
-        // existing components keep working while screens migrate to tokens.
+        // Legacy navy/sand scales (older screens). Background navy is the
+        // brand dark surface; *text* navy is primary ink (see textColor).
         navy: {
-          DEFAULT: "#0C1620",
-          50: "#E7ECF1",
-          100: "#C5D0DA",
-          200: "#8FA1B3",
-          300: "#5A728B",
-          400: "#2E4761",
-          500: "#0C1620",
-          600: "#13212F",
-          700: "#06101A",
-          800: "#040A11",
-          900: "#020508",
+          DEFAULT: "rgb(var(--c-inkwash) / <alpha-value>)",
+          50: "rgb(var(--c-navy-50) / <alpha-value>)",
+          100: "rgb(var(--c-navy-100) / <alpha-value>)",
+          200: "rgb(var(--c-navy-200) / <alpha-value>)",
+          300: "rgb(var(--c-navy-300) / <alpha-value>)",
+          400: "rgb(var(--c-navy-400) / <alpha-value>)",
+          500: "rgb(var(--c-inkwash) / <alpha-value>)",
+          600: "rgb(var(--c-inkwash-2) / <alpha-value>)",
+          700: "rgb(var(--c-sidebar) / <alpha-value>)",
+          800: "rgb(var(--c-sidebar) / <alpha-value>)",
+          900: "rgb(var(--c-sidebar) / <alpha-value>)",
         },
         sand: {
-          DEFAULT: "#C8A96A",
-          50: "#FBF6EC",
-          100: "#F4E9CE",
-          200: "#E7D29D",
-          300: "#DABA6C",
-          400: "#C8A96A",
-          500: "#B08F4E",
-          600: "#8B7039",
-          700: "#665225",
-          800: "#403415",
-          900: "#1F1908",
+          DEFAULT: "rgb(var(--c-gold) / <alpha-value>)",
+          50: "rgb(var(--c-sand-50) / <alpha-value>)",
+          100: "rgb(var(--c-sand-100) / <alpha-value>)",
+          200: "rgb(var(--c-sand-200) / <alpha-value>)",
+          300: "rgb(var(--c-sand-300) / <alpha-value>)",
+          400: "rgb(var(--c-gold) / <alpha-value>)",
+          500: "rgb(var(--c-sand-500) / <alpha-value>)",
+          600: "rgb(var(--c-sand-600) / <alpha-value>)",
+          700: "rgb(var(--c-sand-700) / <alpha-value>)",
+          800: "rgb(var(--c-sand-800) / <alpha-value>)",
+          900: "rgb(var(--c-sand-900) / <alpha-value>)",
         },
-        // --- Atelier Pro tokens (mirror :root in globals.css) ---
-        canvas: "#F4F2EC",
-        paper: { DEFAULT: "#FFFFFF", 2: "#FCFBF7" },
-        inkwash: { DEFAULT: "#0C1620", 2: "#13212F" },
+        // --- Atelier Pro tokens (channels live in globals.css) ---
+        canvas: "rgb(var(--c-canvas) / <alpha-value>)",
+        paper: { DEFAULT: "rgb(var(--c-paper) / <alpha-value>)", 2: "rgb(var(--c-paper-2) / <alpha-value>)" },
+        inkwash: { DEFAULT: "rgb(var(--c-inkwash) / <alpha-value>)", 2: "rgb(var(--c-inkwash-2) / <alpha-value>)" },
+        sidebar: "rgb(var(--c-sidebar) / <alpha-value>)",
         gold: {
-          DEFAULT: "#C8A96A",
-          deep: "#9F7C36",
-          soft: "#F2E8D2",
+          DEFAULT: "rgb(var(--c-gold) / <alpha-value>)",
+          deep: "rgb(var(--c-gold-deep) / <alpha-value>)",
+          soft: "rgb(var(--c-gold-soft) / <alpha-value>)",
         },
-        // muted data-viz palette — use in series order
+        // muted data-viz palette — use in series order (same in both themes)
         dv: {
           gold: "#C8A96A",
           sage: "#739C8C",
@@ -57,21 +59,33 @@ const config: Config = {
           clay: "#C2856A",
           plum: "#9180A6",
         },
-        ok: { DEFAULT: "#5C8C69", soft: "#E7F0E8" },
-        warn: { DEFAULT: "#B98A37", soft: "#F6ECD6" },
-        bad: { DEFAULT: "#BD6354", soft: "#F6E2DC" },
-        info: { DEFAULT: "#6981A6", soft: "#E6EBF3" },
-        ivory: "#F8F6F2",
+        ok: { DEFAULT: "rgb(var(--c-ok) / <alpha-value>)", soft: "rgb(var(--c-ok-soft) / <alpha-value>)", ink: "rgb(var(--c-ok-ink) / <alpha-value>)" },
+        warn: { DEFAULT: "rgb(var(--c-warn) / <alpha-value>)", soft: "rgb(var(--c-warn-soft) / <alpha-value>)", ink: "rgb(var(--c-warn-ink) / <alpha-value>)" },
+        bad: { DEFAULT: "rgb(var(--c-bad) / <alpha-value>)", soft: "rgb(var(--c-bad-soft) / <alpha-value>)", ink: "rgb(var(--c-bad-ink) / <alpha-value>)" },
+        info: { DEFAULT: "rgb(var(--c-info) / <alpha-value>)", soft: "rgb(var(--c-info-soft) / <alpha-value>)", ink: "rgb(var(--c-info-ink) / <alpha-value>)" },
+        ivory: "rgb(var(--c-ivory) / <alpha-value>)",
+        track: "rgb(var(--c-track) / <alpha-value>)",
         ink: {
-          DEFAULT: "#16191D",
-          2: "#3C434B",
+          DEFAULT: "rgb(var(--c-ink) / <alpha-value>)",
+          2: "rgb(var(--c-ink-2) / <alpha-value>)",
         },
-        line: { DEFAULT: "#E6E2D8", 2: "#EEEBE3" },
-        faint: "#9BA0A6",
+        line: { DEFAULT: "rgb(var(--c-line) / <alpha-value>)", 2: "rgb(var(--c-line-2) / <alpha-value>)" },
+        faint: "rgb(var(--c-faint) / <alpha-value>)",
         // Labels / secondary text — clears WCAG AA on paper and canvas.
         muted: {
-          DEFAULT: "#6B7077",
-          foreground: "#6B7077",
+          DEFAULT: "rgb(var(--c-muted) / <alpha-value>)",
+          foreground: "rgb(var(--c-muted) / <alpha-value>)",
+        },
+      },
+      textColor: {
+        // text-navy reads as primary ink in both themes.
+        navy: {
+          DEFAULT: "rgb(var(--c-ink) / <alpha-value>)",
+          500: "rgb(var(--c-ink) / <alpha-value>)",
+          600: "rgb(var(--c-ink-2) / <alpha-value>)",
+          700: "rgb(var(--c-ink) / <alpha-value>)",
+          800: "rgb(var(--c-ink) / <alpha-value>)",
+          900: "rgb(var(--c-ink) / <alpha-value>)",
         },
       },
       fontFamily: {
@@ -90,9 +104,9 @@ const config: Config = {
       },
       // Elevation scale — very soft, layered (mirrors --sh-* in globals.css).
       boxShadow: {
-        soft: "0 1px 2px rgba(12,22,32,0.05), 0 1px 1px rgba(12,22,32,0.03)",
-        lift: "0 2px 4px rgba(12,22,32,0.05), 0 10px 26px rgba(12,22,32,0.07)",
-        pop: "0 6px 14px rgba(12,22,32,0.10), 0 22px 48px rgba(12,22,32,0.16)",
+        soft: "var(--sh-1)",
+        lift: "var(--sh-2)",
+        pop: "var(--sh-pop)",
       },
       keyframes: {
         "fade-in": {

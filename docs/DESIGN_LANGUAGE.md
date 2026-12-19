@@ -30,9 +30,28 @@ Adjectives to design toward: **warm, precise, editorial, calm, premium,
 restrained.** Adjectives to avoid: playful, neon, rounded-bubbly, flat-generic,
 gradient-heavy, loud.
 
-**Light mode only.** There is no dark theme for the app shell. (Dark *surfaces*
-exist — the navy sidebar, the proposal cover/investment sections — but the
-system is fundamentally a light, warm-paper system.)
+**Light and dark.** The signed-in workspace has a dark theme (user menu →
+Appearance: Match device / Light / Dark, stored in `localStorage` as
+`tripos-theme`). Light stays the default and the reference design.
+
+How it is scoped (read this before adding colours):
+- Every colour is an RGB *channel* variable, `--c-<name>: R G B;`, and the
+  named tokens (`--canvas`, `--paper`, …) are derived from them. Tailwind
+  colours use `rgb(var(--c-<name>) / <alpha-value>)`, so `bg-paper/80` works
+  and follows the theme.
+- Dark applies only where the page renders `PageShell` (`[data-app-shell]`):
+  `html.dark body:has([data-app-shell])`. Marketing, auth, help, legal and
+  customer pages stay light even when the app is dark.
+- `.theme-light` forces light inside the dark workspace — use it on anything
+  the *client* sees (`.pp` proposal previews, documents).
+- `.theme-dark` forces dark (the `/welcome` onboarding and the auth side panel).
+- Never use Tailwind's fixed palette (`bg-white`, `text-red-700`,
+  `bg-emerald-50`…) in app screens: use `bg-paper`, `bg-bad-soft text-bad-ink`,
+  `bg-ok-soft text-ok-ink`, `bg-warn-soft text-warn-ink`, `bg-track`. White
+  toggle knobs and brand marks (Google logo, WhatsApp mock) are the exceptions.
+- `bg-sidebar` is the always-dark navy (sidebar, splash, overlays).
+  `bg-inkwash` is the "dark brand surface" and becomes a raised navy in dark
+  mode so primary buttons stay visible.
 
 ---
 
@@ -228,8 +247,23 @@ Motion is **quick, eased, and quiet**. It guides the eye; it never performs.
 - **Marketing only:** `.marketing-hero-aurora` (slow 26s drifting gold+teal
   aurora behind the hero video) and `.tc-marquee` (edge-masked testimonial
   marquee). `framer-motion` is used for scroll animations on the landing page.
-- **Always respect `prefers-reduced-motion: reduce`** — the aurora and marquee
-  already disable themselves; any new animation must do the same.
+- **App ambience:** `.app-aurora` (a faint gold/blue glow behind every
+  `PageShell` page, slow 14s breathing) and `.page-in` (opacity-only page
+  entrance; no transform, so `position: fixed` children such as sticky save
+  bars stay anchored to the viewport).
+- **Glass:** the top bar (`bg-canvas/75 backdrop-blur-xl`), the ⌘K palette,
+  menus and dialog overlays are frosted. Anything `position: fixed` that opens
+  from inside the top bar must be portalled to `document.body` — a
+  `backdrop-filter` ancestor traps fixed children inside its own box.
+- **KPI count-up:** `<CountUp value="₹1,24,500" />` (used by `StatTile`)
+  animates on in-app navigation only, never on a full page load, so the server
+  HTML never flickers to zero.
+- **Onboarding (`/welcome`):** `.wl-step` (rise-in per question), `.wl-orb`
+  (spinning conic orb while the AI builds), `.wl-shimmer` skeleton days, and the
+  one-off `.celebrate-confetti` burst on the first trip.
+- **Always respect `prefers-reduced-motion: reduce`** — every animation above,
+  the aurora and the marquee disable themselves; any new animation must do the
+  same.
 
 ---
 
@@ -281,7 +315,7 @@ Key differences from the app shell:
 - Gold is a spotlight, not a default. Icons on light = `--gold-deep`.
 
 **A new marketing section**
-- Navy/aurora dark backgrounds are allowed here (unlike the app shell).
+- Navy/aurora dark backgrounds are allowed here.
 - Big Playfair display, generous whitespace, gold kickers.
 - `framer-motion` scroll reveals with the house easing; honor reduced-motion.
 
@@ -298,5 +332,7 @@ Key differences from the app shell:
 - [ ] Hover = lift 2px + `--sh-2` + gold-line border; press = down 1px.
 - [ ] Status uses the calm functional palette via `.tc-badge` tones.
 - [ ] Any motion respects `prefers-reduced-motion`.
+- [ ] Checked in dark mode too (user menu → Appearance → Dark); no fixed
+      Tailwind palette colours; client-facing views wrapped in `.theme-light`.
 - [ ] Customer-facing → built under `.pp`, uses `--ppaccent`, hides cost/markup,
       prints correctly.

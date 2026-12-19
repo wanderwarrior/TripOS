@@ -841,7 +841,7 @@ function MealToggles({
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors",
               active
-                ? "border-ok/30 bg-ok-soft text-[#3c6b48]"
+                ? "border-ok/30 bg-ok-soft text-ok-ink"
                 : "border-line bg-paper text-muted hover:border-[var(--gold-line)]"
             )}
             aria-pressed={active}

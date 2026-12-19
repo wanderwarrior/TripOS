@@ -105,7 +105,7 @@ export function LeadCard({ contact, canEdit = true }: { contact: LeadCardData; c
           <div
             className={cn(
               "mt-3 inline-flex items-center gap-1.5 rounded-[6px] px-2 py-1 text-[10px] uppercase tracking-[0.16em]",
-              overdue ? "bg-bad-soft text-[#9a4234]" : "bg-gold-soft text-gold-deep"
+              overdue ? "bg-bad-soft text-bad-ink" : "bg-gold-soft text-gold-deep"
             )}
           >
             <CalendarClock className="h-3 w-3" />

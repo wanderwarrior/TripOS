@@ -9,6 +9,7 @@ import {
   useTransition,
 } from "react";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import {
   Search,
   Sparkles,
@@ -192,7 +193,9 @@ export function GlobalSearch() {
     <>
       <SearchTrigger onClick={() => setOpen(true)} />
 
-      {open ? (
+      {/* Portalled: the top bar is a backdrop-filter surface, which would
+          otherwise trap this fixed overlay inside its own box. */}
+      {open && typeof document !== "undefined" ? createPortal(
         <div
           className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] px-4"
           onClick={(e) => {
@@ -200,14 +203,14 @@ export function GlobalSearch() {
           }}
         >
           <div
-            className="absolute inset-0 bg-navy/40 backdrop-blur-sm"
+            className="absolute inset-0 bg-sidebar/45 backdrop-blur-md"
             aria-hidden
           />
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Search"
-            className="relative w-full max-w-2xl rounded-2xl border border-line bg-white shadow-pop overflow-hidden"
+            className="relative w-full max-w-2xl rounded-2xl border border-[var(--glass-line)] bg-paper/85 backdrop-blur-2xl backdrop-saturate-150 shadow-pop overflow-hidden"
           >
             <div className="flex items-center gap-3 border-b border-line/70 px-4 py-3">
               {isLoading ? (
@@ -327,7 +330,8 @@ export function GlobalSearch() {
               </span>
             </footer>
           </div>
-        </div>
+        </div>,
+        document.body
       ) : null}
     </>
   );
@@ -378,7 +382,7 @@ function Suggest({
   label: string;
 }) {
   return (
-    <div className="flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-xs text-navy">
+    <div className="flex items-center gap-2 rounded-xl border border-line bg-paper px-3 py-2 text-xs text-navy">
       <span className="text-sand-700">{icon}</span>
       {label}
     </div>
@@ -388,7 +392,7 @@ function Suggest({
 function KbdHint({ k, label }: { k: string; label: string }) {
   return (
     <span className="inline-flex items-center gap-1">
-      <kbd className="inline-flex h-4 items-center rounded border border-line bg-white px-1 text-[10px] tracking-wider text-navy">
+      <kbd className="inline-flex h-4 items-center rounded border border-line bg-paper px-1 text-[10px] tracking-wider text-navy">
         {k}
       </kbd>
       {label}

@@ -69,13 +69,13 @@ export function MobileNav() {
           }}
         >
           <div
-            className="absolute inset-0 bg-inkwash/50 backdrop-blur-sm"
+            className="absolute inset-0 bg-sidebar/50 backdrop-blur-md"
             aria-hidden
           />
           <aside
             role="dialog"
             aria-label="Menu"
-            className="absolute left-0 top-0 h-full w-[82vw] max-w-xs bg-inkwash text-[var(--on-dark)] shadow-lift flex flex-col"
+            className="absolute left-0 top-0 h-full w-[82vw] max-w-xs bg-sidebar text-[var(--on-dark)] shadow-lift flex flex-col"
           >
             <header
               className="flex items-center justify-between px-4"

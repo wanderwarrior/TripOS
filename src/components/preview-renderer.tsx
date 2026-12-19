@@ -224,7 +224,7 @@ export function PreviewRenderer({
   } as React.CSSProperties;
 
   return (
-    <div className="pp" data-theme={b.theme} style={themeStyle}>
+    <div className="pp theme-light" data-theme={b.theme} style={themeStyle}>
       <Cover
         trip={trip}
         startDate={startDate}

@@ -128,7 +128,7 @@ export default async function InvoiceDetailPage(
       ) : null}
 
       {invoice.status === "CANCELLED" ? (
-        <div className="mb-6 rounded-lg border border-bad/30 bg-bad-soft p-4 text-sm text-[#9a4234]">
+        <div className="mb-6 rounded-lg border border-bad/30 bg-bad-soft p-4 text-sm text-bad-ink">
           <p className="font-medium">Cancelled {formatDate(invoice.cancelledAt!)}</p>
           {invoice.cancelReason ? (
             <p className="mt-1 text-bad whitespace-pre-wrap">

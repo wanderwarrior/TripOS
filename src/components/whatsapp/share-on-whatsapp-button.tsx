@@ -60,7 +60,7 @@ function LinkShareButton(props: Props) {
   const icon = isPending ? (
     <Loader2 className="h-3.5 w-3.5 animate-spin" />
   ) : (
-    <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+    <MessageCircle className="h-3.5 w-3.5 text-ok-ink" />
   );
 
   if (props.kind === "proposal") {
@@ -162,7 +162,7 @@ function ApiShareButton(props: Props) {
         ) : justSent ? (
           <Check className="h-3.5 w-3.5" />
         ) : (
-          <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+          <MessageCircle className="h-3.5 w-3.5 text-ok-ink" />
         )}
         {justSent ? "Sent" : (props.label ?? "Share on WhatsApp")}
       </Button>

@@ -124,7 +124,7 @@ export async function signupAction(input: SignupInput) {
   await signIn("credentials", {
     email,
     password: data.password,
-    redirectTo: "/dashboard",
+    redirectTo: "/welcome",
   });
   return { ok: true as const };
 }

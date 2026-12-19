@@ -103,7 +103,7 @@ export function GoogleIntegrationCard({ data }: { data: GoogleProps }) {
         </p>
 
         {!data.configured && (
-          <div className="rounded-lg border border-bad/30 bg-bad-soft px-4 py-3 text-sm text-[#9a4234]">
+          <div className="rounded-lg border border-bad/30 bg-bad-soft px-4 py-3 text-sm text-bad-ink">
             Google sign-in isn&apos;t configured on this server yet. Set{" "}
             <code className="font-mono">GOOGLE_CLIENT_ID</code> and{" "}
             <code className="font-mono">GOOGLE_CLIENT_SECRET</code> to enable it.
@@ -142,7 +142,7 @@ export function GoogleIntegrationCard({ data }: { data: GoogleProps }) {
             </div>
 
             {data.scopesOutdated && (
-              <div className="rounded-lg border border-amber-300/50 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              <div className="rounded-lg border border-warn/40 bg-warn-soft px-4 py-3 text-sm text-warn-ink">
                 New permissions are available. Reconnect to enable the latest
                 features.{" "}
                 {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}

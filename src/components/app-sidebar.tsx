@@ -39,7 +39,7 @@ export function AppSidebar({
 
   return (
     <aside
-      className="relative hidden md:flex sticky top-0 h-screen shrink-0 flex-col bg-inkwash text-[var(--on-dark)] print:hidden"
+      className="relative hidden md:flex sticky top-0 h-screen shrink-0 flex-col bg-sidebar text-[var(--on-dark)] print:hidden"
       style={{ width: "var(--side-w)", borderRight: "1px solid rgba(255,255,255,.06)" }}
     >
       {/* warm gold edge glow on the right */}

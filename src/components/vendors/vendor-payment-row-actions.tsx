@@ -58,7 +58,7 @@ export function VendorPaymentRowActions({
       type="button"
       onClick={remove}
       disabled={isPending}
-      className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-lg text-muted-foreground hover:text-red-600 hover:bg-red-50 disabled:opacity-50"
+      className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-lg text-muted-foreground hover:text-bad-ink hover:bg-bad-soft disabled:opacity-50"
       title="Delete payment"
       aria-label="Delete payment"
     >

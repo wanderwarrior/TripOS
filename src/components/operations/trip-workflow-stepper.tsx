@@ -77,7 +77,7 @@ export function TripWorkflowStepper({
                     s.current
                       ? "text-gold-deep"
                       : s.done
-                        ? "text-[#3c6b48]"
+                        ? "text-ok-ink"
                         : "text-ink"
                   )}
                 >

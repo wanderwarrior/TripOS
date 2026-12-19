@@ -20,7 +20,7 @@ export function ProposalLesson({signedIn = false}:{signedIn?:boolean}) {
     <p className="tc-eyebrow gold">Interactive guide · Sample trip</p>
     <h2 className="mt-3 font-display text-3xl md:text-4xl">Practise your first proposal</h2>
     <p className="mt-2 text-sm text-muted">Try each step here. Nothing is sent or saved.</p>
-    <div className="mt-6 rounded-2xl border bg-white overflow-hidden shadow-sm">
+    <div className="mt-6 rounded-2xl border bg-paper overflow-hidden shadow-sm">
       <div className="grid grid-cols-4 border-b">{lessons.map((label,i) =>
         <button key={label} type="button" aria-current={step===i?"step":undefined} onClick={()=>next(i)}
           className={`py-4 text-xs sm:text-sm font-medium ${step===i?"bg-ink text-white":"hover:bg-paper"}`}>
@@ -29,7 +29,7 @@ export function ProposalLesson({signedIn = false}:{signedIn?:boolean}) {
       <div className="grid md:grid-cols-2">
         <div className="p-5 md:p-8 flex flex-col justify-between gap-5">
           {step===0 && <div><h3 className="font-display text-2xl">Start with the request</h3>
-            <blockquote className="my-4 rounded-xl bg-emerald-50 p-4 text-sm leading-relaxed">“We’re two people looking for three nights in Udaipur. Include breakfast, airport transfers and a sunset boat ride. Budget ₹75,000.”</blockquote>
+            <blockquote className="my-4 rounded-xl bg-ok-soft p-4 text-sm leading-relaxed">“We’re two people looking for three nights in Udaipur. Include breakfast, airport transfers and a sunset boat ride. Budget ₹75,000.”</blockquote>
             <p className="text-sm text-muted">Paste a similar message into your dashboard. Check the generated day plan against the request before sending.</p></div>}
           {step===1 && <div><h3 className="font-display text-2xl">Match the occasion</h3>
             <p className="text-sm text-muted my-3">Pick a style to change the sample cover. Open Settings → Proposal to save a design for your agency.</p>

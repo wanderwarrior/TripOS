@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarDays, Eye, MapPin, Users } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { PageShell } from "@/components/page-shell";
+import { FirstTripCelebration } from "@/components/onboarding/first-trip-celebration";
 import { QuoteBuilder, type QuoteData } from "@/components/quotes/quote-builder";
 import { BookingPanel } from "@/components/bookings/booking-panel";
 import { OperationsPanel } from "@/components/operations/operations-panel";
@@ -33,9 +34,11 @@ export const dynamic = "force-dynamic";
 export default async function TripWorkspacePage(
   props: {
     params: Promise<{ id: string }>;
+    searchParams: Promise<{ welcome?: string }>;
   }
 ) {
   const params = await props.params;
+  const { welcome } = await props.searchParams;
   const { agencyId, user } = await requireAgency();
   const canEdit = user.activeAgencyRole !== "VIEWER";
   const paymentsConfigured = await isRazorpayConfiguredForAgency(agencyId);
@@ -134,7 +137,14 @@ export default async function TripWorkspacePage(
         Trips
       </Link>
 
-      {canEdit && !quoteShared && <section id="first-quote" className="scroll-mt-24 mb-4 rounded-xl border p-4 bg-white">
+      {welcome === "1" && canEdit ? (
+        <FirstTripCelebration
+          tripId={trip.id}
+          destination={trip.destination}
+          hasItinerary={Boolean(itineraryContent)}
+        />
+      ) : null}
+      {canEdit && !quoteShared && welcome !== "1" && <section id="first-quote" className="scroll-mt-24 mb-4 rounded-xl border p-4 bg-paper">
         <h2 className="font-medium">{quotes.length ? "Check your proposal before sharing" : "Next: price this trip"}</h2>
         <p className="text-sm mt-1 text-muted">{quotes.length ? "Check the itinerary, final price and terms. Copy the client link into WhatsApp or download a PDF from Preview." : "Enter hotel and transfer costs, add your markup and check the selling price. Press Save to enable the client link."}</p>
         <div className="mt-3 flex flex-wrap gap-4 text-sm underline">

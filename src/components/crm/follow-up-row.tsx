@@ -122,7 +122,7 @@ export function FollowUpRow({ task }: { task: FollowUpRowData }) {
       <button
         onClick={remove}
         disabled={isPending}
-        className="text-muted-foreground hover:text-red-600 transition-colors"
+        className="text-muted-foreground hover:text-bad-ink transition-colors"
         aria-label="Delete"
       >
         <Trash2 className="h-3.5 w-3.5" />
