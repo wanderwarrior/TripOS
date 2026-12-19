@@ -20,7 +20,7 @@ import {
   publicShareUrl,
   voucherSnapshotForRender,
 } from "@/server/services/vouchers";
-import { isPdfRenderableImage, toAbsoluteUrl } from "@/lib/asset-url";
+import { pdfImageSrc } from "@/lib/asset-url";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -57,14 +57,13 @@ export async function GET(
     voucher.content,
     voucher.assignment.trip.agencyId
   );
-  // The PDF renderer fetches images server-side and only decodes PNG/JPEG;
-  // other formats fall back to the monogram seal.
-  const pdfLogo = toAbsoluteUrl(rendered.agency.logoUrl);
+  // The PDF renderer only decodes PNG/JPEG; anything else (or an unreachable
+  // logo) falls back to the monogram seal.
   const snapshot = {
     ...rendered,
     agency: {
       ...rendered.agency,
-      logoUrl: isPdfRenderableImage(pdfLogo) ? pdfLogo : null,
+      logoUrl: await pdfImageSrc(rendered.agency.logoUrl),
     },
   };
 
