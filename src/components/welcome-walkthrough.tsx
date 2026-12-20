@@ -122,7 +122,7 @@ export function WelcomeWalkthrough({
         {/* Visual top */}
         <div className="relative bg-inkwash px-8 pt-12 pb-10 text-center overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(200,169,106,0.22),transparent_60%)]" />
-          <span className="relative inline-flex h-16 w-16 items-center justify-center rounded-[10px] bg-[var(--on-dark)]/10 border border-[var(--on-dark)]/15 text-gold-deep">
+          <span className="relative inline-flex h-16 w-16 items-center justify-center rounded-[10px] bg-on-dark/10 border border-on-dark/15 text-gold-deep">
             <Icon className="h-7 w-7" />
           </span>
         </div>

@@ -1,18 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, Sparkles } from "lucide-react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { ArrowRight, Play, Sparkles, X } from "lucide-react";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
-import { parseYouTubeId, youTubeBackgroundEmbedUrl } from "@/lib/video";
-import { Mark } from "@/components/brand";
+import { parseYouTubeId } from "@/lib/video";
 import { HeroTripGenerator } from "@/components/marketing/hero-trip-generator";
+import { HeroStage } from "@/components/marketing/home/hero-stage";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
-
-// Bundled fallbacks — used when the platform admin hasn't configured a hero
-// video in the owner console (see /admin → Marketing site).
-const DEFAULT_VIDEO = "/videos/hero.mp4";
-const DEFAULT_POSTER = "/videos/hero-poster.jpg";
 
 export function Hero({
   isAuthed = false,
@@ -24,15 +21,9 @@ export function Hero({
   posterUrl?: string | null;
 }) {
   const reduce = useReducedMotion();
-
-  const video = videoUrl?.trim() || DEFAULT_VIDEO;
-  const poster = posterUrl?.trim() || DEFAULT_POSTER;
-  // A configured URL points at a single file; the bundled default ships in two
-  // formats, so only the default gets the extra <source>.
-  const isDefaultVideo = video === DEFAULT_VIDEO;
-  // A YouTube link can't play in a bare <video>; embed it as a muted, looping,
-  // chrome-free background iframe instead.
-  const youTubeId = parseYouTubeId(video);
+  const [tour, setTour] = useState(false);
+  // The tour button only appears when the owner console has a video set.
+  const video = videoUrl?.trim() || null;
 
   const container: Variants = {
     hidden: {},
@@ -40,174 +31,121 @@ export function Hero({
   };
   const item: Variants = {
     hidden: reduce ? { opacity: 0 } : { opacity: 0, y: 16 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: EASE } },
+    show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } },
   };
 
   return (
-    <section className="relative isolate flex min-h-[85vh] items-center overflow-hidden md:min-h-[92vh]">
-      {/* Animated fallback — always present, so the hero is never blank even
-          before /videos/hero.mp4 exists. The video (when it loads) sits on
-          top and covers it. */}
+    <section className="relative isolate overflow-hidden bg-[#080f17] pb-20 pt-28 text-white md:pb-28 md:pt-32">
       <div aria-hidden className="marketing-hero-aurora absolute inset-0 -z-20" />
+      <div aria-hidden className="marketing-hero-grid absolute inset-0 -z-10" />
+      <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-b from-transparent to-[#080f17]" />
 
-      {/* Background video. Configured by the platform admin in the owner
-          console, falling back to the bundled /public/videos files. Muted +
-          playsInline so mobile browsers autoplay it. A YouTube link renders as
-          a chrome-free background iframe; anything else as a real <video>. */}
-      {!reduce &&
-        (youTubeId ? (
-          <div
-            aria-hidden
-            className="absolute inset-0 -z-10 overflow-hidden bg-inkwash"
-          >
-            <iframe
-              key={youTubeId}
-              title="Hero background"
-              src={youTubeBackgroundEmbedUrl(youTubeId)}
-              allow="autoplay; encrypted-media; picture-in-picture"
-              className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
-              // Scale a 16:9 frame to always cover the viewport.
-              style={{
-                width: "100vw",
-                height: "56.25vw",
-                minWidth: "177.78vh",
-                minHeight: "100vh",
-              }}
-            />
-          </div>
-        ) : (
-          <video
-            key={video}
-            className="absolute inset-0 -z-10 h-full w-full object-cover"
-            autoPlay
-            muted
-            loop
-            playsInline
-            // metadata (not auto): the poster paints instantly for a fast LCP
-            // while the video streams in, instead of eagerly downloading it all.
-            preload="metadata"
-            poster={poster}
-          >
-            <source src={video} type="video/mp4" />
-            {isDefaultVideo && (
-              <source src="/videos/hero.webm" type="video/webm" />
-            )}
-          </video>
-        ))}
-
-      {/* Scrim for legibility + a soft gold glow top-right. */}
-      <div
-        aria-hidden
-        className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(8,14,20,0.55)_0%,rgba(8,14,20,0.68)_50%,rgba(8,14,20,0.94)_100%)]"
-      />
-      <div
-        aria-hidden
-        className="absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_80%_0%,rgba(200,169,106,0.22),transparent_60%)]"
-      />
-
-      <motion.div
-        variants={container}
-        initial="hidden"
-        animate="show"
-        className="relative mx-auto max-w-4xl px-5 py-16 text-center md:px-10 md:py-20"
-      >
-        {/* Brand intro — the C·Stack mark stacks itself in on first paint. */}
-        <div className="brand-intro run mb-5 flex justify-center text-white">
-          <Mark size={42} title="tripOS" />
-        </div>
-
+      <motion.div variants={container} initial="hidden" animate="show" className="mx-auto max-w-5xl px-5 text-center md:px-10">
         <motion.span
           variants={item}
-          className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-[11px] uppercase tracking-[0.2em] text-white/90 backdrop-blur-sm"
+          className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] py-1 pl-1 pr-4 text-[12px] text-white/85 backdrop-blur-sm"
         >
-          <Sparkles className="h-3.5 w-3.5 text-[#e3c98f]" />
-          For Indian travel agencies
+          <span className="rounded-full bg-[#e3c98f] px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#1a1205]">New</span>
+          8 proposal designs, web and PDF
         </motion.span>
 
         <motion.h1
           variants={item}
-          className="mt-5 font-display text-[2.35rem] leading-[1.08] tracking-tight text-white sm:text-5xl md:text-6xl"
+          className="mt-6 text-balance font-display text-[2.6rem] leading-[1.04] tracking-tight sm:text-6xl md:text-[4.4rem]"
         >
-          Turn a WhatsApp enquiry into
-          <br className="hidden md:block" /> <span className="italic text-[#efcf91]">a proposal worth sending.</span>
+          Turn a WhatsApp enquiry into{" "}
+          <span className="bg-gradient-to-r from-[#f3dca8] via-[#e3c98f] to-[#c79a4c] bg-clip-text italic text-transparent">
+            a proposal worth sending.
+          </span>
         </motion.h1>
 
-        <motion.p
-          variants={item}
-          className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-white/80 md:text-lg"
-        >
-          Paste a trip request to see day one. Build a full itinerary, try your agency branding and add a quote when you’re ready to sell.
+        <motion.p variants={item} className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-white/70 md:text-lg">
+          Draft the day-by-day plan with AI, pick one of eight designs, add your
+          price, and send a link, PDF or WhatsApp message your client can say yes to.
         </motion.p>
 
-        {isAuthed ? (
-          <>
-            <motion.div
-              variants={item}
-              className="mt-8 flex flex-wrap items-center justify-center gap-3"
+        <motion.div variants={item} className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <Link
+            href={isAuthed ? "/dashboard" : "/signup"}
+            className="group inline-flex items-center gap-2 rounded-full bg-[#e3c98f] px-6 py-3.5 text-sm font-semibold text-[#1a1205] shadow-[0_10px_40px_-10px_rgba(227,201,143,0.7)] transition hover:bg-[#ecd6a4]"
+          >
+            {isAuthed ? "Go to dashboard" : "Start free trial"}
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+          <Link
+            href="#designs"
+            className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-6 py-3.5 text-sm font-medium text-white backdrop-blur-sm transition hover:bg-white/10"
+          >
+            See the designs
+          </Link>
+          {video && (
+            <button
+              type="button"
+              onClick={() => setTour(true)}
+              className="inline-flex items-center gap-2 rounded-full px-4 py-3.5 text-sm font-medium text-white/80 transition hover:text-white"
             >
-              <Link
-                href="/dashboard"
-                className="group inline-flex items-center gap-2 rounded-[10px] bg-[#e3c98f] px-6 py-3.5 text-sm font-semibold text-[#1a1205] shadow-[0_8px_30px_-8px_rgba(200,169,106,0.6)] transition-all hover:bg-[#ecd6a4]"
-              >
-                Go to dashboard
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-              <Link
-                href="#features"
-                className="inline-flex items-center gap-2 rounded-[10px] border border-white/20 bg-white/5 px-6 py-3.5 text-sm font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/10"
-              >
-                Explore features
-              </Link>
-            </motion.div>
-            <motion.p variants={item} className="mt-5 text-xs text-white/55">
-              Welcome back — pick up right where you left off.
-            </motion.p>
-          </>
-        ) : (
-          <>
-            {/* Product-led "try it" widget — the centerpiece, above the fold. */}
-            <motion.div variants={item}>
-              <HeroTripGenerator />
-            </motion.div>
-            <motion.p
-              variants={item}
-              className="mt-5 text-xs text-white/65"
-            >
-              <Link
-                href="/signup"
-                className="font-medium text-white underline-offset-4 hover:underline"
-              >
-                Build your first itinerary free
-              </Link>
-              <span className="mx-2 text-white/30">·</span>
-              <Link href="/pricing" className="hover:text-white">
-                See pricing
-              </Link>
-              <span className="mx-2 text-white/30">·</span>
-              <Link href="#practice" className="hover:text-white">Try the guided demo</Link>
-            </motion.p>
-          </>
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/20"><Play className="h-3 w-3 fill-current" /></span>
+              Watch the tour
+            </button>
+          )}
+        </motion.div>
+        {!isAuthed && (
+          <motion.p variants={item} className="mt-4 text-xs text-white/50">
+            First itinerary free · then a 7-day trial, ₹0 today · Cancel anytime
+          </motion.p>
         )}
       </motion.div>
 
-      {/* Scroll cue */}
-      {!reduce && (
-        <motion.div
-          aria-hidden
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.2, duration: 1 }}
-          className="absolute inset-x-0 bottom-7 flex justify-center"
-        >
-          <motion.span
-            animate={{ y: [0, 8, 0] }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 text-white/70"
-          >
-            <ChevronDown className="h-4 w-4" />
-          </motion.span>
-        </motion.div>
+      <motion.div
+        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 40 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.9, ease: EASE, delay: 0.35 }}
+        className="mt-12 px-3 sm:px-5 md:mt-14 md:px-10"
+      >
+        <HeroStage />
+      </motion.div>
+
+      {!isAuthed && (
+        <div id="practice" className="mx-auto mt-20 max-w-3xl scroll-mt-24 px-5 text-center md:mt-24 md:px-10">
+          <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#e3c98f]">
+            <Sparkles className="h-3.5 w-3.5" /> Try it now, no sign-up
+          </p>
+          <h2 className="mt-3 font-display text-3xl text-white md:text-4xl">Paste an enquiry. Get a day-by-day plan.</h2>
+          <HeroTripGenerator />
+        </div>
       )}
+
+      {video && <TourDialog open={tour} onOpenChange={setTour} src={video} poster={posterUrl} />}
     </section>
+  );
+}
+
+function TourDialog({ open, onOpenChange, src, poster }: { open: boolean; onOpenChange: (o: boolean) => void; src: string; poster?: string | null }) {
+  const yt = parseYouTubeId(src);
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm" />
+        <DialogPrimitive.Content aria-describedby={undefined} className="fixed left-1/2 top-1/2 z-50 w-[min(1100px,94vw)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl bg-black shadow-2xl outline-none">
+          <DialogPrimitive.Title className="sr-only">Product tour</DialogPrimitive.Title>
+          <div className="aspect-video w-full">
+            {open && (yt ? (
+              <iframe
+                title="tripOS product tour"
+                src={`https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0`}
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                allowFullScreen
+                className="h-full w-full"
+              />
+            ) : (
+              <video src={src} poster={poster ?? undefined} controls autoPlay playsInline className="h-full w-full" />
+            ))}
+          </div>
+          <DialogPrimitive.Close className="absolute right-3 top-3 rounded-full bg-black/60 p-2 text-white hover:bg-black/80" aria-label="Close">
+            <X className="h-4 w-4" />
+          </DialogPrimitive.Close>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

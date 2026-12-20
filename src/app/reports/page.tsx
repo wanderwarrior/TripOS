@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   BarChart3,
@@ -595,3 +596,5 @@ function StatusBreakdown({
     </Card>
   );
 }
+
+export const metadata: Metadata = { title: "Reports" };

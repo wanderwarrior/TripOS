@@ -16,8 +16,11 @@ type SendArgs = {
 
 export async function sendEmail(args: SendArgs): Promise<{ ok: boolean }> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from =
-    process.env.EMAIL_FROM || "tripOS <onboarding@resend.dev>";
+  // thetripos.com is a verified sending domain in Resend. Never fall back to
+  // Resend's onboarding@resend.dev test sender: Resend only delivers that to
+  // the Resend account owner, so password resets and invites to customers
+  // would silently fail. EMAIL_FROM still overrides this.
+  const from = process.env.EMAIL_FROM || "tripOS <noreply@thetripos.com>";
 
   if (!apiKey) {
     console.log(

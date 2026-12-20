@@ -90,7 +90,7 @@ export function LeadCapture() {
           type="button"
           aria-label="Close"
           onClick={() => setOpen(false)}
-          className="absolute right-3 top-3 rounded-md p-1.5 text-[var(--on-dark)]/50 transition-colors hover:bg-white/10 hover:text-[var(--on-dark)]"
+          className="absolute right-3 top-3 rounded-md p-1.5 text-on-dark/50 transition-colors hover:bg-white/10 hover:text-[var(--on-dark)]"
         >
           <X className="h-4 w-4" />
         </button>
@@ -102,7 +102,7 @@ export function LeadCapture() {
                 <Mail className="h-6 w-6" />
               </span>
               <h3 className="mt-4 font-display text-2xl">You&apos;re on the list</h3>
-              <p className="mx-auto mt-2 max-w-xs text-sm text-[var(--on-dark)]/75">
+              <p className="mx-auto mt-2 max-w-xs text-sm text-on-dark/75">
                 We&apos;ll send founding updates and early access. Want to skip
                 the line?
               </p>
@@ -122,7 +122,7 @@ export function LeadCapture() {
               <h3 className="mt-4 font-display text-2xl leading-snug">
                 Not ready to start today?
               </h3>
-              <p className="mx-auto mt-2 max-w-xs text-sm text-[var(--on-dark)]/75">
+              <p className="mx-auto mt-2 max-w-xs text-sm text-on-dark/75">
                 Join the founding list — get early access, product updates, and
                 first dibs on founding pricing before it closes.
               </p>
@@ -147,7 +147,7 @@ export function LeadCapture() {
               {error ? (
                 <p className="mt-2 text-xs text-[#f3c7c0]">{error}</p>
               ) : (
-                <p className="mt-3 text-xs text-[var(--on-dark)]/50">
+                <p className="mt-3 text-xs text-on-dark/50">
                   Or{" "}
                   <Link href="/signup" className="underline hover:text-white">
                     build your first itinerary free

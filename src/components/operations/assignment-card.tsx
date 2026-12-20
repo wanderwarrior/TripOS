@@ -66,7 +66,7 @@ import {
   VENDOR_ASSIGNMENT_STATUS_LABEL,
   VENDOR_ASSIGNMENT_STATUS_TONE,
 } from "@/lib/crm";
-import { cn, formatDate, formatINR } from "@/lib/utils";
+import { cn, formatDate, formatINR, toDateInputValue } from "@/lib/utils";
 import type {
   AssignmentRow,
   VendorOption,
@@ -239,10 +239,10 @@ export function AssignmentCard({
     title: assignment.title,
     description: assignment.description ?? "",
     startDate: assignment.startDate
-      ? assignment.startDate.toISOString().slice(0, 10)
+      ? toDateInputValue(assignment.startDate)
       : null,
     endDate: assignment.endDate
-      ? assignment.endDate.toISOString().slice(0, 10)
+      ? toDateInputValue(assignment.endDate)
       : null,
     quantity: assignment.quantity,
     totalCost: assignment.totalCost,

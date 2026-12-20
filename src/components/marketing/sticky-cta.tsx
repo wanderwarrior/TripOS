@@ -33,13 +33,13 @@ export function StickyCta({
   if (dismissed || !show) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--gold-line)] bg-inkwash/95 px-4 py-3 backdrop-blur-md md:px-6">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
+    <div className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-3xl rounded-2xl border border-white/10 bg-[#0b141d]/90 px-4 py-3 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.7)] backdrop-blur-xl md:px-5">
+      <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
           <p className="truncate text-sm font-medium text-[var(--on-dark)]">
             Run your whole agency on tripOS
           </p>
-          <p className="truncate text-xs text-[var(--on-dark)]/65">
+          <p className="truncate text-xs text-on-dark/65">
             {isOpen && spotsLeft > 0 ? (
               <>
                 <span className="font-mono tabular-nums text-[#e3c98f]">
@@ -55,7 +55,7 @@ export function StickyCta({
         <div className="flex shrink-0 items-center gap-2">
           <Link
             href="/signup"
-            className="inline-flex items-center gap-2 rounded-[10px] bg-[#e3c98f] px-5 py-2.5 text-sm font-semibold text-[#1a1205] transition-all hover:bg-[#ecd6a4]"
+            className="inline-flex items-center gap-2 rounded-full bg-[#e3c98f] px-5 py-2.5 text-sm font-semibold text-[#1a1205] transition-all hover:bg-[#ecd6a4]"
           >
             <Sparkles className="h-4 w-4" />
             Start free
@@ -68,7 +68,7 @@ export function StickyCta({
               sessionStorage.setItem("to_sticky_cta", "1");
               setDismissed(true);
             }}
-            className="rounded-md p-1.5 text-[var(--on-dark)]/50 transition-colors hover:bg-white/10 hover:text-[var(--on-dark)]"
+            className="rounded-md p-1.5 text-on-dark/50 transition-colors hover:bg-white/10 hover:text-[var(--on-dark)]"
           >
             <X className="h-4 w-4" />
           </button>

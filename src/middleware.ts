@@ -12,5 +12,5 @@ export const { auth: middleware } = NextAuth(authEdgeConfig);
 
 export const config = {
   // Match everything except static asset paths Next handles itself.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|uploads).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|uploads|samples/|destinations/).*)"],
 };

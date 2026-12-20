@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { toDateInputValue } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -42,7 +43,7 @@ export function AddPaymentDialog({
   const [method, setMethod] = useState("");
   const [reference, setReference] = useState("");
   const [paidAt, setPaidAt] = useState<string>(() =>
-    new Date().toISOString().slice(0, 10)
+    toDateInputValue()
   );
 
   function reset() {
@@ -50,7 +51,7 @@ export function AddPaymentDialog({
     setAmount(0);
     setMethod("");
     setReference("");
-    setPaidAt(new Date().toISOString().slice(0, 10));
+    setPaidAt(toDateInputValue());
   }
 
   function submit() {

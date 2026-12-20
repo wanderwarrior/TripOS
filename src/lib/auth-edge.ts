@@ -73,7 +73,11 @@ export const authEdgeConfig: NextAuthConfig = {
         path === "/robots.txt" ||
         path === "/llms.txt" ||
         path === "/opengraph-image" ||
-        path.startsWith("/uploads/");
+        path.startsWith("/uploads/") ||
+        // Static sample photos for the public template showcase.
+        path.startsWith("/samples/") ||
+        // Destination photo library (trip cards, proposal covers).
+        path.startsWith("/destinations/");
       if (isPublic) return true;
       return Boolean(auth?.user);
     },

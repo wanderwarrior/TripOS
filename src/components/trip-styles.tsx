@@ -31,7 +31,7 @@ export function TripStyles({tripId, initial, preview, editable = true, locked = 
     });
   }
   const picker = <fieldset disabled={pending} className="min-w-0">
-    <legend className="text-sm font-medium mb-3">{preview ? "02 / 03 · Choose a proposal style" : "Proposal style for this trip"}</legend>
+    <legend className="text-sm font-medium mb-3">{preview ? "02 / 03 · Choose a proposal style" : "Colours for this trip"}</legend>
     <div className="flex flex-wrap gap-2">
       {!preview && <button type="button" className="rounded-full px-3 py-2 text-sm border aria-pressed:bg-ink aria-pressed:text-white"
         aria-pressed={!selection} onClick={() => choose(null)}>Agency default</button>}
@@ -46,7 +46,7 @@ export function TripStyles({tripId, initial, preview, editable = true, locked = 
       selection ? "Saved for this trip. Applies to client links and PDFs." : preview ? "Select a style to save it with your itinerary." : "Using your agency’s branding."}</p>
   </fieldset>;
   if (!preview) return <details className="mb-5 rounded-xl border bg-white p-4">
-    <summary className="cursor-pointer text-sm font-medium">Proposal design · {selection ? style.name : "Agency default"}</summary>
+    <summary className="cursor-pointer text-sm font-medium">Proposal colours · {selection ? style.name : "Agency default"}</summary>
     <div className="mt-4">{picker}</div>
   </details>;
 

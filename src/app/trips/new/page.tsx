@@ -1,9 +1,11 @@
+import type { Metadata } from "next";
 import { getOrCreateSubscription, getEffectivePlan, isPreview } from "@/server/services/subscription";
 import Link from "next/link";
 import { PageShell } from "@/components/page-shell";
 import { NewTripTabs } from "@/components/new-trip-tabs";
 import { prisma } from "@/lib/prisma";
 import { requireAgency } from "@/lib/session";
+import { toDateInputValue } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -55,7 +57,7 @@ export default async function NewTripPage(
         leadName: contact.name,
         destination: contact.destination,
         startDate: contact.travelStartDate
-          ? contact.travelStartDate.toISOString().slice(0, 10)
+          ? toDateInputValue(contact.travelStartDate)
           : null,
         days: daysBetween(contact.travelStartDate, contact.travelEndDate),
         travelers: contact.adults,
@@ -82,3 +84,5 @@ export default async function NewTripPage(
     </PageShell>
   );
 }
+
+export const metadata: Metadata = { title: "New trip" };

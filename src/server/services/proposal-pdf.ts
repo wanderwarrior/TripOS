@@ -7,6 +7,7 @@ import type { Quote, QuoteItem, TravelSegment } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { readDay, type ItineraryContent } from "@/lib/ai";
 import { pdfImageSrc, toAbsoluteUrl } from "@/lib/asset-url";
+import { destinationPhoto } from "@/lib/destination-photos";
 import {
   buildProposalPricing,
   type LineItemCategory,
@@ -16,11 +17,13 @@ import {
   PROPOSAL_SETTINGS_SELECT,
   buildProposalAgency,
   buildProposalBranding,
+  tripStyleTheme,
   DEFAULT_SURFACE,
   DEFAULT_TINT,
   DEFAULT_ACCENT,
   type ProposalSettings,
 } from "@/lib/proposal-branding";
+import { isLegacyTemplate, resolveTemplate, type TemplateId } from "@/lib/templates";
 
 const PROPOSAL_INCLUDE = {
   items: { orderBy: { position: "asc" as const } },
@@ -44,6 +47,8 @@ const PROPOSAL_INCLUDE = {
 };
 
 export type ProposalPdfSnapshot = {
+  /** Design template; classic/editorial/minimal use the agency palette. */
+  template: TemplateId;
   trip: {
     destination: string;
     days: number;
@@ -120,7 +125,10 @@ function buildSnapshot(
         return {
           ...i,
           // Absolutize so the server-side PDF renderer can fetch them.
-          coverImageUrl: toAbsoluteUrl(i.coverImageUrl) ?? undefined,
+          // No cover uploaded? Use our photo of the destination (if we have one).
+          coverImageUrl:
+            toAbsoluteUrl(i.coverImageUrl?.trim() || destinationPhoto(quote.trip.destination)) ??
+            undefined,
           days: i.days.map((d) => {
             const day = readDay(d);
             return { ...day, imageUrl: toAbsoluteUrl(day.imageUrl) ?? undefined };
@@ -146,7 +154,8 @@ function buildSnapshot(
 
   // buildProposalBranding already validated theme/coverStyle and applied
   // defaults; minimal always forces a flat cover (no photo hero).
-  const theme = brandingData.theme;
+  const template = resolveTemplate(itinerary?.template, tripStyleTheme(quote.trip.proposalStyle) ?? settings?.proposalTheme);
+  const theme = isLegacyTemplate(template) ? template : brandingData.theme;
   const coverStyle = theme === "minimal" ? "solid" : brandingData.coverStyle;
 
   // Smart logo fallback: variant → primary → (renderer falls back to monogram).
@@ -154,6 +163,7 @@ function buildSnapshot(
   const darkLogo = toAbsoluteUrl(agencyData.logoDark ?? agencyData.logoUrl);
 
   return {
+    template,
     trip: {
       destination: quote.trip.destination,
       days: quote.trip.days,

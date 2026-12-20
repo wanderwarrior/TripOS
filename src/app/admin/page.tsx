@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
@@ -164,3 +165,5 @@ function Stat({
     </div>
   );
 }
+
+export const metadata: Metadata = { title: "Admin" };

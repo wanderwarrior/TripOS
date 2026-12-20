@@ -1,7 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, Wallet } from "lucide-react";
 import type { BookingStatus } from "@prisma/client";
 import { PageShell } from "@/components/page-shell";
+import { TripThumb } from "@/components/trip-thumb";
 import { Badge } from "@/components/ui/badge";
 import { ViewToggle } from "@/components/ui/view-toggle";
 import { InlineWhatsappBadge } from "@/components/whatsapp/inline-whatsapp-badge";
@@ -207,26 +209,22 @@ export default async function BookingsPage(
                   href={`/trips/${b.trip.id}`}
                   className="group grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr_auto] [&>div]:min-w-0 [overflow-wrap:anywhere] gap-3 xl:gap-6 items-center rounded-lg border border-line bg-paper p-5 shadow-soft transition-all hover:-translate-y-0.5 hover:border-[var(--gold-line)] hover:shadow-lift"
                 >
-                  <div>
-                    <p className="font-display text-xl text-ink leading-tight">
-                      {b.trip.destination}
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted">
-                      <span className="font-mono tabular-nums">
-                        {b.trip.days}
-                      </span>{" "}
-                      days ·{" "}
-                      <span className="font-mono tabular-nums">
-                        {b.trip.travelers}
-                      </span>{" "}
-                      travelers
-                      {b.trip.contact && ` · ${b.trip.contact.name}`}
-                    </p>
+                  <div className="flex items-center gap-3.5">
+                    <TripThumb destination={b.trip.destination} />
+                    <div className="min-w-0">
+                      <p className="font-display text-xl text-ink leading-tight">
+                        {b.trip.destination}
+                      </p>
+                      <p className="mt-0.5 text-[13px] text-muted">
+                        {b.trip.days} days · {b.trip.travelers} travellers
+                        {b.trip.contact && ` · ${b.trip.contact.name}`}
+                      </p>
+                    </div>
                   </div>
 
                   <div>
-                    <div className="flex items-baseline justify-between font-mono text-[11px] text-muted">
-                      <span>{formatINR(b.paidAmount)}</span>
+                    <div className="flex items-baseline justify-between text-[12.5px] text-muted tnum">
+                      <span>Paid {formatINR(b.paidAmount)}</span>
                       <span>{pct}%</span>
                     </div>
                     <div
@@ -280,3 +278,5 @@ export default async function BookingsPage(
     </PageShell>
   );
 }
+
+export const metadata: Metadata = { title: "Bookings" };

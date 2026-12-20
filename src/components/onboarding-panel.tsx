@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Circle, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, Circle } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireAgency } from "@/lib/session";
 import { isWhatsappConfiguredForAgency } from "@/server/services/integrations";
@@ -89,7 +89,7 @@ export async function OnboardingPanel() {
     {
       key: "design",
       label: "Pick a proposal design",
-      hint: "Six ready-made looks: luxury, honeymoon, family and more.",
+      hint: "Eight ready-made designs, from classic to postcard. Change any time.",
       href: settings ? "/settings/proposal" : "/settings/agency",
       cta: "Choose a design",
       done: Boolean(settings?.proposalSurfaceColor),
@@ -137,104 +137,95 @@ export async function OnboardingPanel() {
   const next = remainingCore[0];
   const pct = Math.round((completed / core.length) * 100);
 
+  // Compact side card: a checklist with the next step opened up. Big enough
+  // to guide a new agency, quiet enough to live beside the real work.
   return (
-    <section
-      aria-labelledby="getting-started"
-      className="mb-10 rounded-lg border border-[var(--gold-line)] bg-gold-soft p-6 md:p-8 shadow-soft"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="tc-eyebrow gold inline-flex items-center gap-2">
-            <Sparkles className="h-3 w-3" />
-            Getting started · {completed} of {core.length} done
-          </p>
-          <h2 id="getting-started" className="mt-3 font-display text-2xl md:text-3xl text-ink">
-            {completed === 0
-              ? "Send your first proposal today."
-              : `Next: ${next.label.charAt(0).toLowerCase()}${next.label.slice(1)}.`}
+    <section aria-labelledby="getting-started" className="tc-card overflow-hidden">
+      <div className="px-5 pt-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id="getting-started" className="text-[15px] font-semibold text-ink">
+            Get set up
           </h2>
-          <p className="mt-1.5 text-sm text-muted max-w-xl">
-            Each step takes a few minutes. Stuck? The{" "}
-            <Link href="/help/first-proposal" className="underline">
-              step-by-step guide
-            </Link>{" "}
-            walks through it.
-          </p>
+          <span className="text-[12.5px] text-muted tnum">
+            {completed} of {core.length} done
+          </span>
         </div>
-        <Link
-          href={next.href}
-          className="inline-flex items-center gap-2 rounded-[8px] bg-inkwash text-[var(--on-dark)] px-5 py-2.5 text-sm font-medium shadow-soft hover:bg-inkwash/90 transition-colors"
+        <div
+          className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.07]"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={pct}
+          aria-label="Getting started progress"
         >
-          {next.cta}
-          <ArrowRight className="h-4 w-4" />
-        </Link>
+          <div className="h-full rounded-full bg-gold transition-all" style={{ width: `${Math.max(pct, 4)}%` }} />
+        </div>
       </div>
 
-      <div
-        className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-paper"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={pct}
-        aria-label="Getting started progress"
-      >
-        <div className="h-full rounded-full bg-gold transition-all" style={{ width: `${pct}%` }} />
-      </div>
-
-      <ol className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <ol className="mt-3 space-y-0.5 px-2 pb-2">
         {core.map((s) => (
           <StepItem key={s.key} step={s} isNext={s.key === next.key} />
         ))}
       </ol>
 
-      {extras.length > 0 && <details className="mt-5 group">
-        <summary className="cursor-pointer text-xs uppercase tracking-[0.18em] text-gold-deep hover:text-ink">
-          When you&apos;re ready · {extras.filter((s) => s.done).length} of {extras.length}
-        </summary>
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {extras.map((s) => (
-            <StepItem key={s.key} step={s} isNext={false} />
-          ))}
-        </ul>
-      </details>}
+      {extras.length > 0 ? (
+        <details className="group border-t border-line-2 px-5 py-3">
+          <summary className="cursor-pointer list-none text-[13px] font-medium text-muted hover:text-ink">
+            More when you&apos;re ready · {extras.filter((s) => s.done).length} of {extras.length}
+          </summary>
+          <ul className="mt-2 space-y-0.5 -mx-3">
+            {extras.map((s) => (
+              <StepItem key={s.key} step={s} isNext={false} />
+            ))}
+          </ul>
+        </details>
+      ) : null}
+
+      <p className="border-t border-line-2 px-5 py-3 text-[12.5px] text-muted">
+        Stuck? The{" "}
+        <Link href="/help/first-proposal" className="font-medium text-gold-deep hover:text-ink">
+          step-by-step guide
+        </Link>{" "}
+        walks through it.
+      </p>
     </section>
   );
 }
 
 function StepItem({ step: s, isNext }: { step: Step; isNext: boolean }) {
-  return (
-    <li
-      className={
-        "flex items-start gap-3 rounded-lg border px-4 py-3 transition-colors " +
-        (s.done
-          ? "border-ok/20 bg-ok-soft/40"
-          : isNext
-            ? "border-[var(--gold-line)] bg-paper shadow-soft"
-            : "border-line bg-paper hover:border-line-2")
-      }
-    >
-      {s.done ? (
-        <CheckCircle2 className="h-4 w-4 text-ok mt-0.5 shrink-0" aria-label="Done" />
-      ) : (
-        <Circle className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" aria-hidden />
-      )}
-      <div className="flex-1 min-w-0">
-        <p className={"text-sm font-medium " + (s.done ? "text-ok line-through" : "text-ink")}>
-          {s.label}
-        </p>
-        {!s.done ? (
-          <>
-            <p className="text-xs text-muted mt-0.5">{s.hint}</p>
+  if (isNext) {
+    return (
+      <li className="rounded-[12px] border border-[var(--gold-line)] bg-gold-soft/50 p-3">
+        <div className="flex items-start gap-2.5">
+          <Circle className="mt-0.5 h-4 w-4 shrink-0 text-gold-deep" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <p className="text-[13.5px] font-medium text-ink">{s.label}</p>
+            <p className="mt-0.5 text-[12.5px] leading-snug text-muted">{s.hint}</p>
             <Link
               href={s.href}
-              className="mt-1.5 inline-flex items-center gap-1 text-[11px] uppercase tracking-[0.18em] text-gold-deep hover:text-ink"
+              className="mt-2.5 inline-flex items-center gap-1.5 rounded-[9px] bg-ink px-3 py-1.5 text-[12.5px] font-medium text-canvas transition hover:bg-ink/90"
             >
               {s.cta}
-              <ArrowRight className="h-3 w-3" />
+              <ArrowRight className="h-3.5 w-3.5" />
             </Link>
-          </>
-        ) : null}
-      </div>
+          </div>
+        </div>
+      </li>
+    );
+  }
+  return (
+    <li>
+      <Link
+        href={s.href}
+        className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[13.5px] transition hover:bg-paper-2"
+      >
+        {s.done ? (
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-ok" aria-label="Done" />
+        ) : (
+          <Circle className="h-4 w-4 shrink-0 text-faint" aria-hidden />
+        )}
+        <span className={s.done ? "text-muted line-through decoration-line" : "text-ink-2"}>{s.label}</span>
+      </Link>
     </li>
   );
 }

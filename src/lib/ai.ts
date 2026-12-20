@@ -73,6 +73,8 @@ export type ItineraryContent = {
    */
   inclusions?: string[];
   exclusions?: string[];
+  /** Design template chosen for this trip (see lib/templates). */
+  template?: string | null;
 };
 
 export type DayPlan = {

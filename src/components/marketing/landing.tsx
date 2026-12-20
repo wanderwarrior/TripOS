@@ -1,21 +1,16 @@
-import { ProposalLesson } from "@/components/proposal-lesson";
 import Link from "next/link";
 import {
   ArrowRight,
-  Calendar,
   Check,
-  Clock,
   CreditCard,
   FileText,
-  Globe,
   MessageCircle,
   Minus,
+  Palette,
+  Send,
   ShieldCheck,
   Sparkles,
-  TrendingUp,
-  Users,
   X,
-  Zap,
 } from "lucide-react";
 import { PLANS, PRICING_ORDER, formatPlanPrice } from "@/lib/plans";
 import {
@@ -28,12 +23,11 @@ import { getFoundingStatus } from "@/server/services/founding";
 import { Hero } from "@/components/marketing/hero";
 import { FoundingOffer } from "@/components/marketing/founding-offer";
 import { StickyCta } from "@/components/marketing/sticky-cta";
-import { HowItWorks } from "@/components/marketing/how-it-works";
 import { Faq } from "@/components/marketing/faq";
-import { PlatformShowcase } from "@/components/marketing/platform-showcase";
 import { Testimonials, QUOTES } from "@/components/marketing/testimonials";
+import { DesignShowcase } from "@/components/marketing/home/design-showcase";
+import { FeatureBento } from "@/components/marketing/home/feature-bento";
 import {
-  CountUp,
   Reveal,
   ScrollProgress,
   Stagger,
@@ -53,62 +47,66 @@ export async function Landing({
   return (
     <>
       <ScrollProgress />
+      {/* Narrative: the product in motion (hero) → what clients receive
+          (designs) → the four steps → everything after the yes → honest
+          comparison → why we built it → price → questions → convert. */}
       <Hero
         isAuthed={isAuthed}
         videoUrl={heroVideoUrl}
         posterUrl={heroPosterUrl}
       />
-      {/* Narrative: hook → the whole platform at a glance (second fold) →
-          credibility → agitate the problem → show the solution (overview →
-          breadth → depth) → prove it → de-risk → convert. */}
-      <ProposalLesson signedIn={isAuthed}/>
-      <PlatformShowcase />
+      <DestinationStrip />
+      <DesignShowcase signedIn={isAuthed} />
+      <FourSteps />
+      <FeatureBento />
       <CompetitorComparison />
-      <TrustBar />
-      <ProblemSection />
-      <HowItWorks />
-      <StatsBand />
       <SocialProof />
       <FounderNote />
-      <Integrations />
       <UrgencyBanner status={founding} />
       <PricingTeaser status={founding} signedIn={isAuthed} />
       <FaqSection />
-      <ClosingCta />
+      <ClosingCta signedIn={isAuthed} />
       {!isAuthed && (
-        <>
-          <StickyCta spotsLeft={founding.spotsLeft} isOpen={founding.isOpen} />
-        </>
+        <StickyCta spotsLeft={founding.spotsLeft} isOpen={founding.isOpen} />
       )}
     </>
   );
 }
 
-// --- trust bar ------------------------------------------------------------
+// --- destination strip ----------------------------------------------------
 
-const TRUST_SIGNALS = [
-  { icon: ShieldCheck, label: "GST-compliant invoicing" },
-  { icon: MessageCircle, label: "One-tap WhatsApp sharing" },
-  { icon: CreditCard, label: "INR pricing & payments" },
-  { icon: Zap, label: "Set up in minutes" },
+const DESTINATIONS = [
+  "Bali", "Dubai", "Kerala", "Ladakh", "Thailand", "Rajasthan", "Maldives",
+  "Singapore", "Kashmir", "Vietnam", "Switzerland", "Andaman", "Sri Lanka",
+  "Goa", "Japan", "Bhutan",
 ];
 
-function TrustBar() {
+const STRIP_FACTS = [
+  { icon: ShieldCheck, label: "GST-ready invoices" },
+  { icon: MessageCircle, label: "WhatsApp sharing" },
+  { icon: CreditCard, label: "INR and UPI payments" },
+  { icon: Palette, label: "Your logo on everything" },
+];
+
+// A quiet band under the hero: what the product is built around, then a slow
+// marquee of the trips agencies sell. Decorative, no claims about customers.
+function DestinationStrip() {
+  const row = [...DESTINATIONS, ...DESTINATIONS];
   return (
-    <section className="border-y border-line bg-paper-2">
-      <div className="mx-auto max-w-6xl px-5 py-8 md:px-10">
-        <p className="text-center text-sm font-medium text-ink/80">
-          Built for how Indian travel agencies actually sell
-        </p>
-        <div className="mx-auto mt-6 grid max-w-4xl grid-cols-2 gap-y-5 sm:grid-cols-4 sm:divide-x sm:divide-line">
-          {TRUST_SIGNALS.map((s) => (
-            <div
-              key={s.label}
-              className="flex items-center justify-center gap-2 px-4 text-center text-xs text-muted"
-            >
-              <s.icon className="h-4 w-4 shrink-0 text-ok" />
-              <span>{s.label}</span>
-            </div>
+    <section aria-label="Built for Indian agencies" className="border-b border-line bg-canvas">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-5 pt-8 text-sm text-ink/70 md:px-10">
+        {STRIP_FACTS.map((f) => (
+          <span key={f.label} className="inline-flex items-center gap-2">
+            <f.icon className="h-4 w-4 text-gold-deep" /> {f.label}
+          </span>
+        ))}
+      </div>
+      <div className="tc-marquee-mask relative mt-6 overflow-hidden pb-8" aria-hidden>
+        <div className="tc-dest-track flex w-max gap-3">
+          {row.map((d, i) => (
+            <span key={i} className="rounded-full border border-line bg-paper px-4 py-1.5 font-display text-[15px] italic text-ink/60">
+              {d}
+            </span>
           ))}
         </div>
       </div>
@@ -116,79 +114,37 @@ function TrustBar() {
   );
 }
 
-// --- stats band -----------------------------------------------------------
+// --- four steps -----------------------------------------------------------
 
-// Honest, verifiable claims — capability + pricing, not fabricated adoption.
-const STATS = [
-  { to: 10, suffix: " min", label: "From enquiry to a sent proposal", icon: Clock },
-  { to: 100, suffix: "%", label: "GST-compliant tax invoices", icon: ShieldCheck },
-  { to: standardMonthly("STARTER"), prefix: "₹", suffix: "/mo", label: "Simple per-agency pricing", icon: TrendingUp },
-  { to: 7, suffix: " days", label: "Free trial, ₹0 today", icon: Sparkles },
+const STEPS = [
+  { icon: MessageCircle, title: "Paste the enquiry", body: "Drop in the client's WhatsApp message or fill a short brief: where, when, who and budget." },
+  { icon: Sparkles, title: "Shape the itinerary", body: "AI drafts every day with hotels, meals and transfers. Edit anything, add flights and trains." },
+  { icon: Palette, title: "Design and price", body: "Pick one of eight designs, add supplier costs and your markup. Clients only see the selling price." },
+  { icon: Send, title: "Send and get paid", body: "Share a link, PDF or WhatsApp message, take the advance online and raise the GST invoice." },
 ];
 
-function StatsBand() {
+function FourSteps() {
   return (
-    <section className="mx-auto max-w-6xl px-5 md:px-10 py-16">
-      <Stagger className="grid grid-cols-2 gap-6 lg:grid-cols-4">
-        {STATS.map((s) => (
-          <StaggerItem key={s.label} className="text-center">
-            <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-gold-soft border border-[var(--gold-line)] text-gold-deep">
-              <s.icon className="h-5 w-5" />
-            </span>
-            <p className="mt-3 font-display text-4xl text-ink md:text-5xl">
-              <CountUp to={s.to} prefix={s.prefix} suffix={s.suffix} />
-            </p>
-            <p className="mt-1 text-sm text-muted">{s.label}</p>
-          </StaggerItem>
-        ))}
-      </Stagger>
-    </section>
-  );
-}
-
-// --- problem / agitation --------------------------------------------------
-
-const PAINS = [
-  "Proposals that take half a day to build in Word — and still look generic.",
-  "Leads slipping through the cracks across WhatsApp, notebooks and memory.",
-  "Chasing payments manually and dreading GST invoice season.",
-  "No idea which agent, source or month actually makes you money.",
-];
-
-function ProblemSection() {
-  return (
-    <section className="mx-auto max-w-5xl px-5 md:px-10 py-20">
-      <Reveal className="text-center mb-10">
-        <p className="tc-eyebrow gold">The hard truth</p>
-        <h2 className="mt-3 font-display text-3xl md:text-5xl text-ink leading-tight">
-          Your competitors are closing faster.
-          <br className="hidden md:block" /> Are you still on spreadsheets?
+    <section className="mx-auto max-w-6xl px-5 pb-24 md:px-10 md:pb-32">
+      <Reveal className="mx-auto max-w-2xl text-center">
+        <p className="tc-eyebrow gold">How it works</p>
+        <h2 className="mt-3 text-balance font-display text-4xl leading-[1.08] text-ink md:text-5xl">
+          From enquiry to advance, in one flow
         </h2>
-        <p className="mx-auto mt-4 max-w-2xl text-ink/70">
-          Every hour spent fighting tools is an hour not spent selling. The
-          agencies winning today look more professional, reply faster, and never
-          lose a lead. Here&apos;s what&apos;s quietly costing you bookings:
-        </p>
       </Reveal>
-      <Stagger className="grid gap-4 sm:grid-cols-2">
-        {PAINS.map((p) => (
-          <StaggerItem key={p}>
-            <div className="flex items-start gap-3 rounded-lg border border-line bg-paper p-5">
-              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-500">
-                <X className="h-4 w-4" />
-              </span>
-              <p className="text-sm text-ink/80 leading-relaxed">{p}</p>
-            </div>
+      <Stagger className="relative mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div aria-hidden className="absolute left-[12%] right-[12%] top-[34px] hidden h-px bg-gradient-to-r from-transparent via-[var(--gold-line)] to-transparent lg:block" />
+        {STEPS.map((st, i) => (
+          <StaggerItem key={st.title} className="relative rounded-3xl border border-line bg-paper p-6 shadow-soft">
+            <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-ink text-canvas shadow-soft">
+              <st.icon className="h-5 w-5" />
+              <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-gold text-[10px] font-bold text-[#1a1205]">{i + 1}</span>
+            </span>
+            <h3 className="mt-5 text-lg font-semibold text-ink">{st.title}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-muted">{st.body}</p>
           </StaggerItem>
         ))}
       </Stagger>
-      <Reveal className="mt-8 text-center" delay={0.1}>
-        <p className="text-sm text-ink/70">
-          tripOS replaces all of it with{" "}
-          <span className="font-semibold text-ink">one flow</span> — and your
-          customers feel the difference on the very first proposal.
-        </p>
-      </Reveal>
     </section>
   );
 }
@@ -202,7 +158,7 @@ function SocialProof() {
     <section className="bg-paper-2 py-24 md:py-28">
       <Reveal className="mx-auto max-w-3xl px-5 text-center md:px-10">
         <p className="tc-eyebrow gold">Loved by agencies</p>
-        <h2 className="mt-3 font-display text-4xl md:text-5xl text-ink">
+        <h2 className="mt-3 text-balance font-display text-4xl md:text-5xl text-ink">
           The switch they wish they&apos;d made sooner
         </h2>
         <p className="mt-3 text-sm text-muted">
@@ -302,7 +258,7 @@ function CompetitorComparison() {
     <section className="mx-auto max-w-5xl px-5 md:px-10 py-20 md:py-24">
       <Reveal className="text-center mb-10">
         <p className="tc-eyebrow gold">How we compare</p>
-        <h2 className="mt-3 font-display text-3xl md:text-5xl text-ink">
+        <h2 className="mt-3 text-balance font-display text-3xl md:text-5xl text-ink">
           tripOS vs the other travel tools
         </h2>
         <p className="mx-auto mt-3 max-w-xl text-sm md:text-base text-muted">
@@ -390,40 +346,6 @@ function CompetitorComparison() {
   );
 }
 
-// --- integrations ---------------------------------------------------------
-
-const INTEGRATIONS = [
-  { icon: MessageCircle, label: "WhatsApp share links" },
-  { icon: CreditCard, label: "Razorpay payments" },
-  { icon: FileText, label: "GST tax invoicing" },
-  { icon: Calendar, label: "Itinerary & vouchers" },
-  { icon: Globe, label: "Gmail & Google Drive" },
-  { icon: Users, label: "Team roles & access" },
-];
-
-function Integrations() {
-  return (
-    <section className="border-y border-line bg-paper-2 py-16">
-      <Reveal className="mx-auto max-w-6xl px-5 text-center md:px-10">
-        <p className="tc-eyebrow gold">Works with your stack</p>
-        <h2 className="mt-3 font-display text-3xl md:text-4xl text-ink">
-          Everything connected, nothing to wire up
-        </h2>
-      </Reveal>
-      <Stagger className="mx-auto mt-10 grid max-w-5xl grid-cols-2 gap-4 px-5 sm:grid-cols-3 md:px-10 lg:grid-cols-6">
-        {INTEGRATIONS.map((it) => (
-          <StaggerItem key={it.label}>
-            <div className="flex h-full flex-col items-center gap-2 rounded-lg border border-line bg-paper p-5 text-center">
-              <it.icon className="h-6 w-6 text-gold-deep" />
-              <span className="text-xs font-medium text-ink/80">{it.label}</span>
-            </div>
-          </StaggerItem>
-        ))}
-      </Stagger>
-    </section>
-  );
-}
-
 // --- urgency / FOMO banner ------------------------------------------------
 
 function UrgencyBanner({ status }: { status: FoundingStatus }) {
@@ -445,7 +367,7 @@ function PricingTeaser({ status, signedIn }: { status: FoundingStatus; signedIn:
     <section id="pricing" className="mx-auto max-w-6xl px-5 md:px-10 py-24 md:py-28">
       <Reveal className="text-center mb-12">
         <p className="tc-eyebrow gold">Simple pricing</p>
-        <h2 className="mt-3 font-display text-4xl md:text-5xl text-ink">
+        <h2 className="mt-3 text-balance font-display text-4xl md:text-5xl text-ink">
           Plans that grow with you
         </h2>
         <p className="mt-3 text-sm text-muted">
@@ -549,7 +471,7 @@ function FaqSection() {
     <section className="mx-auto max-w-6xl px-5 md:px-10 pb-24">
       <Reveal className="text-center mb-12">
         <p className="tc-eyebrow gold">Questions, answered</p>
-        <h2 className="mt-3 font-display text-4xl md:text-5xl text-ink">
+        <h2 className="mt-3 text-balance font-display text-4xl md:text-5xl text-ink">
           Everything you need to know
         </h2>
       </Reveal>
@@ -562,33 +484,36 @@ function FaqSection() {
 
 // --- closing CTA ----------------------------------------------------------
 
-function ClosingCta() {
+function ClosingCta({ signedIn }: { signedIn: boolean }) {
   return (
-    <section className="mx-auto max-w-6xl px-5 md:px-10 pb-24">
+    <section className="mx-auto max-w-6xl px-5 pb-24 md:px-10">
       <Reveal>
-        <div className="rounded-lg bg-inkwash text-[var(--on-dark)] px-8 py-16 text-center relative overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(200,169,106,0.18),transparent_60%)]" />
-          <div className="relative">
-            <h2 className="font-display text-4xl md:text-5xl">
-              Ready to craft better trips?
-            </h2>
-            <p className="mt-4 text-[var(--on-dark)]/75 max-w-xl mx-auto">
-              Build your first itinerary free. Then try everything for 7 days: ₹0 today, and cancel before day 7 to pay nothing.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Link
-                href="/signup"
-                className="inline-flex items-center gap-2 rounded-[8px] bg-paper px-6 py-3 text-sm font-medium text-ink hover:bg-paper-2 transition-colors"
-              >
-                Build your first itinerary free
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link href="#practice" className="rounded-lg border border-white/30 px-6 py-3 text-sm text-white">Try the interactive guide</Link>
-            </div>
-            <p className="mt-4 text-xs text-[var(--on-dark)]/55">
-              7-day free trial · ₹0 today · Cancel anytime
-            </p>
+        <div className="relative isolate overflow-hidden rounded-[28px] bg-[#080f17] px-6 py-16 text-center text-white md:px-12 md:py-20">
+          <div aria-hidden className="marketing-hero-aurora absolute inset-0 -z-20" />
+          <div aria-hidden className="marketing-hero-grid absolute inset-0 -z-10" />
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#e3c98f]">Your next enquiry</p>
+          <h2 className="mx-auto mt-4 max-w-3xl text-balance font-display text-4xl leading-[1.06] md:text-6xl">
+            Send it back as a proposal they&apos;ll remember.
+          </h2>
+          <p className="mx-auto mt-4 max-w-xl text-white/70">
+            Build your first itinerary free. Then try everything for 7 days: ₹0
+            today, and cancel before day 7 to pay nothing.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href={signedIn ? "/dashboard" : "/signup"}
+              className="group inline-flex items-center gap-2 rounded-full bg-[#e3c98f] px-6 py-3.5 text-sm font-semibold text-[#1a1205] shadow-[0_10px_40px_-10px_rgba(227,201,143,0.7)] transition hover:bg-[#ecd6a4]"
+            >
+              {signedIn ? "Go to dashboard" : "Build your first itinerary free"}
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </Link>
+            <Link href="#designs" className="rounded-full border border-white/25 bg-white/[0.06] px-6 py-3.5 text-sm font-medium text-white transition hover:bg-white/10">
+              See the designs
+            </Link>
           </div>
+          {!signedIn && (
+            <p className="mt-5 text-xs text-white/50">First itinerary free · ₹0 today · Cancel anytime</p>
+          )}
         </div>
       </Reveal>
     </section>

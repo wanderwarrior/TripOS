@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { WHATSAPP_API_ENABLED } from "@/lib/features";
 import Link from "next/link";
@@ -107,3 +108,5 @@ export default async function CommsTemplatesPage() {
     </PageShell>
   );
 }
+
+export const metadata: Metadata = { title: "Message templates" };

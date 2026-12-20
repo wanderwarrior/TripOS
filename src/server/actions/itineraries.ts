@@ -2,6 +2,7 @@
 
 import { requireDelivery, withGeneration } from "@/server/services/subscription";
 import { revalidatePath } from "next/cache";
+import { isTemplateId } from "@/lib/templates";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { assertCan, requireAgency } from "@/lib/session";
@@ -91,6 +92,12 @@ function mergeStructuredOntoAI(
   if (!existing?.days) return aiContent;
   return {
     summary: aiContent.summary,
+    // Trip-level choices the agent made survive a regenerate.
+    coverImageUrl: existing.coverImageUrl ?? aiContent.coverImageUrl ?? null,
+    heroSubtitle: existing.heroSubtitle ?? aiContent.heroSubtitle ?? null,
+    inclusions: existing.inclusions?.length ? existing.inclusions : aiContent.inclusions,
+    exclusions: existing.exclusions?.length ? existing.exclusions : aiContent.exclusions,
+    template: existing.template ?? null,
     days: aiContent.days.map((aiDay, i) => {
       const oldRaw = existing.days[i];
       if (!oldRaw) return aiDay;
@@ -370,4 +377,23 @@ export async function moveDayAction(
   revalidatePath(`/trips/${tripId}`);
   revalidatePath(`/trips/${tripId}/preview`);
   return { ok: true as const };
+}
+
+/**
+ * Choose the design template for a trip's proposal (client link, preview and
+ * PDF). Stored on the itinerary so it travels with the content; null returns
+ * to the agency default.
+ */
+export async function setTripTemplateAction(tripId: string, template: string | null) {
+  if (template !== null && !isTemplateId(template)) throw new Error("Unknown template");
+  const { itin } = await loadItinerary(tripId);
+  if (!itin) throw new Error("Generate the itinerary first");
+  const content = itin.content as unknown as ItineraryContent;
+  await prisma.itinerary.update({
+    where: { id: itin.id },
+    data: { content: { ...content, template } as unknown as object },
+  });
+  revalidatePath(`/trips/${tripId}`);
+  revalidatePath(`/trips/${tripId}/preview`);
+  return { ok: true as const, template };
 }

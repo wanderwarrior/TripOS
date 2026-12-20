@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -554,3 +555,5 @@ function CalendarCell({
     </div>
   );
 }
+
+export const metadata: Metadata = { title: "Operations" };

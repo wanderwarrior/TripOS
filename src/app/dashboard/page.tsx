@@ -6,9 +6,15 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ONBOARDED_COOKIE } from "@/lib/onboarding";
 import {
+  ArrowRight,
   CalendarClock,
+  CheckCircle2,
+  LifeBuoy,
   MessageCircle,
+  Palette,
+  Plane,
   Plus,
+  Send,
   Sparkles,
   TrendingUp,
   UserPlus,
@@ -16,6 +22,7 @@ import {
   Wallet,
 } from "lucide-react";
 import type { Prisma } from "@prisma/client";
+import { formatDistanceToNow } from "date-fns";
 import { PageShell } from "@/components/page-shell";
 import { BrandIntro } from "@/components/brand";
 import { Button } from "@/components/ui/button";
@@ -34,6 +41,9 @@ import { prisma } from "@/lib/prisma";
 import { requireAgency } from "@/lib/session";
 import { WelcomeWalkthrough } from "@/components/welcome-walkthrough";
 import { formatINR } from "@/lib/utils";
+import { LEAD_STATUS_LABEL, LEAD_STATUS_ORDER, TRIP_STATUS_LABEL } from "@/lib/crm";
+import { TripThumb } from "@/components/trip-thumb";
+import { TRIP_STATUS_DOT } from "@/lib/trip-progress";
 
 export const dynamic = "force-dynamic";
 
@@ -89,6 +99,9 @@ export default async function DashboardPage(
 
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const endOfToday = new Date(startOfToday.getTime() + 24 * 60 * 60 * 1000 - 1);
+  const twoWeeksOut = new Date(startOfToday.getTime() + 15 * 24 * 60 * 60 * 1000);
 
   const [
     leadsTotal,
@@ -98,10 +111,16 @@ export default async function DashboardPage(
     overdueCount,
     customers,
     activitiesRaw,
-    upcomingTasks,
+    dueTasks,
+    dueTaskCount,
     unreadInboundCount,
     tripsTotalAgency,
     contactsTotalAgency,
+    departing,
+    departingCount,
+    awaitingQuotes,
+    awaitingCount,
+    pipelineRaw,
   ] = await Promise.all([
     prisma.contact.count({
       where: { agencyId, deletedAt: null, ...leadFilter },
@@ -154,14 +173,23 @@ export default async function DashboardPage(
       orderBy: { createdAt: "desc" },
       take: 12,
     }),
+    // Follow-ups that are overdue or due today — "needs you today".
     prisma.task.findMany({
       where: {
         completedAt: null,
+        dueAt: { lte: endOfToday },
         contact: { agencyId, deletedAt: null, ...leadFilter },
       },
       include: { contact: { select: { id: true, name: true } } },
       orderBy: { dueAt: "asc" },
       take: 5,
+    }),
+    prisma.task.count({
+      where: {
+        completedAt: null,
+        dueAt: { lte: endOfToday },
+        contact: { agencyId, deletedAt: null, ...leadFilter },
+      },
     }),
     // Inbound WhatsApp messages in the last 7 days — proxy for "needs reply".
     prisma.whatsappMessage.count({
@@ -175,6 +203,66 @@ export default async function DashboardPage(
     // Agency-wide totals (unscoped) — drives the first-run experience.
     prisma.trip.count({ where: { agencyId, deletedAt: null } }),
     prisma.contact.count({ where: { agencyId, deletedAt: null } }),
+    // Trips leaving in the next two weeks.
+    prisma.trip.findMany({
+      where: {
+        agencyId,
+        deletedAt: null,
+        startDate: { gte: startOfToday, lt: twoWeeksOut },
+        status: { notIn: ["CANCELLED", "COMPLETED"] },
+        ...tripFilter,
+      },
+      select: {
+        id: true,
+        destination: true,
+        startDate: true,
+        status: true,
+        travelers: true,
+        contact: { select: { name: true } },
+      },
+      orderBy: { startDate: "asc" },
+      take: 4,
+    }),
+    prisma.trip.count({
+      where: {
+        agencyId,
+        deletedAt: null,
+        startDate: { gte: startOfToday, lt: twoWeeksOut },
+        status: { notIn: ["CANCELLED", "COMPLETED"] },
+        ...tripFilter,
+      },
+    }),
+    // Proposals sent and still waiting for the client's answer.
+    prisma.quote.findMany({
+      where: {
+        status: "SENT",
+        trip: { agencyId, deletedAt: null, status: { notIn: ["CANCELLED", "COMPLETED"] }, ...tripFilter },
+      },
+      select: {
+        id: true,
+        version: true,
+        updatedAt: true,
+        sellingPrice: true,
+        trip: { select: { id: true, destination: true, contact: { select: { name: true } } } },
+      },
+      distinct: ["tripId"],
+      orderBy: { updatedAt: "asc" },
+      take: 4,
+    }),
+    prisma.quote
+      .groupBy({
+        by: ["tripId"],
+        where: {
+          status: "SENT",
+          trip: { agencyId, deletedAt: null, status: { notIn: ["CANCELLED", "COMPLETED"] }, ...tripFilter },
+        },
+      })
+      .then((g) => g.length),
+    prisma.contact.groupBy({
+      by: ["status"],
+      where: { agencyId, deletedAt: null, ...leadFilter },
+      _count: { _all: true },
+    }),
   ]);
 
   const conversionPct =
@@ -183,7 +271,7 @@ export default async function DashboardPage(
   const monthLabel = now.toLocaleString("en-IN", { month: "long" });
 
   const activities = activitiesRaw as unknown as ActivityFeedItem[];
-  const followUps: FollowUpRowData[] = upcomingTasks.map((t) => ({
+  const followUps: FollowUpRowData[] = dueTasks.map((t) => ({
     id: t.id,
     title: t.title,
     dueAt: t.dueAt,
@@ -221,6 +309,20 @@ export default async function DashboardPage(
     );
   }
 
+  const pipeline = new Map(pipelineRaw.map((g) => [g.status, g._count._all]));
+  const summary = todaySummary({
+    dueTaskCount,
+    departingCount,
+    awaitingCount,
+  });
+  const dateLabel = new Intl.DateTimeFormat("en-IN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "Asia/Kolkata",
+  }).format(now);
+  const allClear = followUps.length === 0 && departing.length === 0 && awaitingQuotes.length === 0;
+
   return (
     <PageShell>
       <BrandIntro />
@@ -229,36 +331,18 @@ export default async function DashboardPage(
         firstName={user.name?.trim().split(/\s+/)[0] ?? null}
         forceOpen={searchParams.tour === "1"}
       />
-      <OnboardingPanel />
 
-      <OneTimeHint
-        id="welcome-search"
-        title="Press ⌘K (or Ctrl+K) to find anything fast"
-        variant="accent"
-        className="mb-8"
-      >
-        Search across leads, trips, vendors, and vouchers from anywhere in
-        the app — even from inside a trip workspace.
-      </OneTimeHint>
-
-      <section className="flex flex-wrap items-end justify-between gap-6 mb-7">
-        <div>
-          <p className="tc-eyebrow gold">
-            <Sparkles className="h-[13px] w-[13px]" />
-            {monthLabel}, {now.getFullYear()}
-          </p>
-          <h1 className="tc-page-title mt-2.5 text-balance">
-            {mine
-              ? `${greeting(now)}${firstName ? `, ${firstName}` : ""}.`
-              : "Agency pipeline."}
+      <section className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="min-w-0">
+          <p className="text-[13px] text-muted">{dateLabel}</p>
+          <h1 className="tc-page-title mt-1 text-balance">
+            {mine ? `${greeting(now)}${firstName ? `, ${firstName}` : ""}` : "Agency overview"}
           </h1>
-          <p className="tc-page-sub">
-            {mine
-              ? "Leads you own, follow-ups on your plate, and the revenue you're closing this month."
-              : "Everything across the agency — every teammate's leads, follow-ups and revenue."}
+          <p className="tc-page-sub max-w-2xl">
+            {mine ? summary : `Across the whole agency: ${summary.charAt(0).toLowerCase()}${summary.slice(1)}`}
           </p>
         </div>
-        <div className="flex flex-col items-end gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <ViewToggle
             param="scope"
             defaultValue="mine"
@@ -268,36 +352,34 @@ export default async function DashboardPage(
             ]}
           />
           {canEdit ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <>
               <NewLeadDialog
                 trigger={
-                  <Button>
+                  <Button variant="outline">
                     <UserPlus className="h-4 w-4" />
                     New contact
                   </Button>
                 }
               />
               <Link href="/trips/new">
-                <Button variant="outline">
+                <Button>
                   <Plus className="h-4 w-4" />
                   New trip
                 </Button>
               </Link>
-            </div>
+            </>
           ) : (
-            <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
-              Viewer access · read-only
-            </p>
+            <p className="text-sm text-muted">View-only access</p>
           )}
         </div>
       </section>
 
-      <section className={`grid gap-4 sm:grid-cols-2 mb-8 ${WHATSAPP_API_ENABLED ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
+      <section className={`mb-6 grid grid-cols-2 gap-3 md:gap-4 ${WHATSAPP_API_ENABLED ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
         <StatTile
           icon={<Users className="h-3 w-3" />}
           label="Active leads"
           value={String(leadsActive)}
-          hint={`${leadsTotal} total in pipeline`}
+          hint={`${leadsTotal} in your pipeline`}
           href="/contacts"
           tone="accent"
         />
@@ -305,23 +387,23 @@ export default async function DashboardPage(
           icon={<TrendingUp className="h-3 w-3" />}
           label="Won this month"
           value={`${leadsWonThisMonth}`}
-          hint={`${conversionPct}% conversion`}
+          hint={`${conversionPct}% of leads`}
           href="/customers"
           tone="success"
         />
         <StatTile
           icon={<Wallet className="h-3 w-3" />}
-          label="Collected this month"
+          label={`Collected in ${monthLabel}`}
           value={formatINR(revenueAgg._sum.amount ?? 0)}
-          hint={`${customers} customers on the books`}
+          hint={`${customers} customers so far`}
           href="/bookings"
           tone="navy"
         />
         <StatTile
           icon={<CalendarClock className="h-3 w-3" />}
-          label="Overdue follow-up tasks"
+          label="Overdue follow-ups"
           value={String(overdueCount)}
-          hint={overdueCount > 0 ? "Triage first" : "All clear"}
+          hint={overdueCount > 0 ? "Clear these first" : "All clear"}
           href="/follow-ups"
           tone={overdueCount > 0 ? "danger" : "default"}
         />
@@ -337,34 +419,133 @@ export default async function DashboardPage(
         ) : null}
       </section>
 
-      {/* Bento: what to do now + what happened (left), what's next (right). */}
-      <section className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-start">
-        <div>
-          <NextBestActions />
-          <SectionHeading
-            title="Recent activity"
-            cta={{ label: "All leads", href: "/contacts" }}
-          />
-          <ActivityFeed activities={activities} />
+      <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-6">
+          {/* Needs you today: the three things that lose a booking if left. */}
+          <div className="tc-card overflow-hidden">
+            <CardHead title="Needs you today" cta={{ label: "All follow-ups", href: "/follow-ups" }} />
+            {allClear ? (
+              <div className="flex items-center gap-3 px-5 py-8 text-sm text-muted">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ok-soft text-ok">
+                  <CheckCircle2 className="h-4 w-4" />
+                </span>
+                <span>
+                  <span className="font-medium text-ink">You&apos;re all caught up.</span>{" "}
+                  No follow-ups due, no trips leaving soon and no proposals waiting.
+                </span>
+              </div>
+            ) : (
+              <div className="divide-y divide-line-2">
+                {followUps.length > 0 ? (
+                  <TodayGroup
+                    icon={<CalendarClock className="h-3.5 w-3.5" />}
+                    title="Follow-ups due"
+                    count={dueTaskCount}
+                  >
+                    <ul className="space-y-2">
+                      {followUps.map((t) => (
+                        <FollowUpRow key={t.id} task={t} />
+                      ))}
+                    </ul>
+                  </TodayGroup>
+                ) : null}
+
+                {departing.length > 0 ? (
+                  <TodayGroup
+                    icon={<Plane className="h-3.5 w-3.5" />}
+                    title="Leaving in the next 2 weeks"
+                    count={departingCount}
+                    more={departingCount > departing.length ? { label: "All trips", href: "/trips" } : undefined}
+                  >
+                    <ul className="grid gap-2 sm:grid-cols-2">
+                      {departing.map((t) => (
+                        <li key={t.id}>
+                          <Link
+                            href={`/trips/${t.id}`}
+                            className="group flex items-center gap-3 rounded-[12px] border border-line bg-paper p-2 pr-3 transition hover:border-[var(--gold-line)] hover:shadow-soft"
+                          >
+                            <TripThumb destination={t.destination} />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate font-medium text-ink">{t.destination}</span>
+                              <span className="block truncate text-[12.5px] text-muted">
+                                {t.contact?.name ?? `${t.travelers} travellers`}
+                              </span>
+                            </span>
+                            <span className="shrink-0 text-right">
+                              <span className="block text-[12.5px] font-medium text-ink">{daysUntil(t.startDate!, startOfToday)}</span>
+                              <span className="inline-flex items-center gap-1 text-[11.5px] text-muted">
+                                <span className="h-1.5 w-1.5 rounded-full" style={{ background: TRIP_STATUS_DOT[t.status] }} />
+                                {TRIP_STATUS_LABEL[t.status]}
+                              </span>
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </TodayGroup>
+                ) : null}
+
+                {awaitingQuotes.length > 0 ? (
+                  <TodayGroup
+                    icon={<Send className="h-3.5 w-3.5" />}
+                    title="Proposals waiting for an answer"
+                    count={awaitingCount}
+                    more={awaitingCount > awaitingQuotes.length ? { label: "All quoted trips", href: "/trips?status=QUOTED" } : undefined}
+                  >
+                    <ul className="divide-y divide-line-2 rounded-[12px] border border-line bg-paper">
+                      {awaitingQuotes.map((q) => (
+                        <li key={q.id}>
+                          <Link
+                            href={`/trips/${q.trip.id}`}
+                            className="group flex items-center gap-3 px-3 py-2.5 transition hover:bg-paper-2"
+                          >
+                            <TripThumb destination={q.trip.destination} size="sm" />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-medium text-ink">
+                                {q.trip.destination}
+                                {q.trip.contact?.name ? <span className="font-normal text-muted"> · {q.trip.contact.name}</span> : null}
+                              </span>
+                              <span className="block text-[12.5px] text-muted">
+                                Version {q.version} sent {formatDistanceToNow(q.updatedAt, { addSuffix: true })}
+                              </span>
+                            </span>
+                            {q.sellingPrice > 0 ? (
+                              <span className="hidden shrink-0 text-sm font-medium text-ink tnum sm:block">
+                                {formatINR(q.sellingPrice)}
+                              </span>
+                            ) : null}
+                            <ArrowRight className="h-4 w-4 shrink-0 text-faint transition group-hover:translate-x-0.5 group-hover:text-gold-deep" />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </TodayGroup>
+                ) : null}
+              </div>
+            )}
+          </div>
+
+          {/* Lead pipeline: where every enquiry stands. */}
+          <div className="tc-card overflow-hidden">
+            <CardHead title="Lead pipeline" cta={{ label: "Open the board", href: "/contacts" }} />
+            <PipelineBars counts={pipeline} />
+          </div>
+
+          <div>
+            <SectionHeading title="Recent activity" cta={{ label: "All contacts", href: "/contacts" }} />
+            <ActivityFeed activities={activities} />
+          </div>
         </div>
 
-        <div>
-          <SectionHeading
-            title="Up next"
-            cta={{ label: "All follow-ups", href: "/follow-ups" }}
-          />
-          {followUps.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-line bg-paper-2 p-8 text-center text-sm text-muted-foreground">
-              Nothing scheduled. Add a follow-up from any contact.
-            </div>
-          ) : (
-            <ul className="space-y-2">
-              {followUps.map((t) => (
-                <FollowUpRow key={t.id} task={t} />
-              ))}
-            </ul>
-          )}
-        </div>
+        <aside className="space-y-6">
+          <OnboardingPanel />
+          <NextBestActions />
+          <div className="tc-card p-2">
+            <QuickLink href="/settings/proposal" icon={<Palette className="h-4 w-4" />} title="Proposal design" body="Pick one of 8 designs and add your logo" />
+            <QuickLink href="/help/first-proposal" icon={<Sparkles className="h-4 w-4" />} title="Your first proposal" body="Step by step, from enquiry to sent" />
+            <QuickLink href="/help" icon={<LifeBuoy className="h-4 w-4" />} title="Help & guides" body="Answers to common questions" />
+          </div>
+        </aside>
       </section>
     </PageShell>
   );
@@ -443,5 +624,143 @@ function SectionHeading({
         </Link>
       )}
     </div>
+  );
+}
+
+function todaySummary({
+  dueTaskCount,
+  departingCount,
+  awaitingCount,
+}: {
+  dueTaskCount: number;
+  departingCount: number;
+  awaitingCount: number;
+}) {
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const parts: string[] = [];
+  if (dueTaskCount > 0) parts.push(`${plural(dueTaskCount, "follow-up", "follow-ups")} due`);
+  if (departingCount > 0) parts.push(`${plural(departingCount, "trip", "trips")} leaving in the next 2 weeks`);
+  if (awaitingCount > 0) parts.push(`${plural(awaitingCount, "proposal", "proposals")} waiting for an answer`);
+  if (parts.length === 0) return "Nothing urgent today. A good moment to send a new proposal.";
+  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  return `You have ${list}.`;
+}
+
+function daysUntil(date: Date, startOfToday: Date) {
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const n = Math.round((d.getTime() - startOfToday.getTime()) / (24 * 60 * 60 * 1000));
+  if (n <= 0) return "Today";
+  if (n === 1) return "Tomorrow";
+  return `In ${n} days`;
+}
+
+function CardHead({ title, cta }: { title: string; cta?: { label: string; href: string } }) {
+  return (
+    <div className="flex items-center justify-between gap-3 border-b border-line-2 px-5 py-3.5">
+      <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
+      {cta ? (
+        <Link href={cta.href} className="text-[13px] font-medium text-gold-deep hover:text-ink">
+          {cta.label}
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
+function TodayGroup({
+  icon,
+  title,
+  count,
+  more,
+  children,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  count: number;
+  more?: { label: string; href: string };
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="px-5 py-4">
+      <div className="mb-3 flex items-center gap-2">
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gold-soft text-gold-deep">{icon}</span>
+        <h3 className="text-[13.5px] font-medium text-ink">{title}</h3>
+        <span className="rounded-full bg-ink/[0.06] px-2 text-[12px] font-medium text-ink-2 tnum">{count}</span>
+        {more ? (
+          <Link href={more.href} className="ml-auto text-[12.5px] text-muted hover:text-ink">
+            {more.label}
+          </Link>
+        ) : null}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+const PIPELINE_COLORS: Record<string, string> = {
+  NEW: "var(--dv-slate)",
+  CONTACTED: "var(--dv-plum)",
+  REQUIREMENT_UNDERSTOOD: "var(--dv-clay)",
+  QUOTED: "var(--dv-gold)",
+  FOLLOW_UP: "#d4b67a",
+  WON: "var(--dv-sage)",
+};
+
+function PipelineBars({ counts }: { counts: Map<string, number> }) {
+  const stages = LEAD_STATUS_ORDER.filter((s) => s !== "LOST");
+  const max = Math.max(1, ...stages.map((s) => counts.get(s) ?? 0));
+  const lost = counts.get("LOST") ?? 0;
+  const total = stages.reduce((n, s) => n + (counts.get(s) ?? 0), 0);
+  if (total === 0 && lost === 0) {
+    return (
+      <p className="px-5 py-6 text-sm text-muted">
+        No leads yet. Add your first enquiry with <span className="font-medium text-ink">New contact</span>.
+      </p>
+    );
+  }
+  return (
+    <div className="px-5 py-4">
+      <ul className="space-y-2.5">
+        {stages.map((s) => {
+          const n = counts.get(s) ?? 0;
+          return (
+            <li key={s} className="grid grid-cols-[96px_minmax(0,1fr)_32px] items-center gap-3 text-[13px]">
+              <span className="text-ink-2">{LEAD_STATUS_LABEL[s]}</span>
+              <span className="h-2.5 overflow-hidden rounded-full bg-ink/[0.05]">
+                <span
+                  className="block h-full rounded-full"
+                  style={{ width: `${n === 0 ? 0 : Math.max(4, (n / max) * 100)}%`, background: PIPELINE_COLORS[s] }}
+                />
+              </span>
+              <span className="text-right font-medium text-ink tnum">{n}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {lost > 0 ? <p className="mt-3 text-[12.5px] text-muted">{lost} marked lost</p> : null}
+    </div>
+  );
+}
+
+function QuickLink({
+  href,
+  icon,
+  title,
+  body,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  title: string;
+  body: string;
+}) {
+  return (
+    <Link href={href} className="group flex items-center gap-3 rounded-[12px] px-3 py-2.5 transition hover:bg-paper-2">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gold-soft text-gold-deep">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13.5px] font-medium text-ink">{title}</span>
+        <span className="block truncate text-[12.5px] text-muted">{body}</span>
+      </span>
+      <ArrowRight className="h-4 w-4 shrink-0 text-faint transition group-hover:translate-x-0.5 group-hover:text-gold-deep" />
+    </Link>
   );
 }

@@ -135,7 +135,7 @@ export default function ComparePage() {
           <h2 className="font-display text-3xl md:text-4xl">
             The simplest way to compare? Try it.
           </h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-[var(--on-dark)]/75">
+          <p className="mx-auto mt-3 max-w-xl text-sm text-on-dark/75">
             Run tripOS on your next real enquiry — build a proposal, raise a GST
             invoice — in about 10 minutes. Your first itinerary is free, then a 7-day free trial.
           </p>
