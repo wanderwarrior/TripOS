@@ -1,5 +1,6 @@
 "use client";
 
+import { optionLabel } from "@/lib/package-options";
 import { useState, useTransition } from "react";
 import { Check, Loader2, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -32,7 +33,7 @@ export function AcceptQuoteButton({
       const res = await acceptQuoteByTokenAction(token, optionId ?? null);
       if (res.ok) {
         setAccepted(true);
-        toast.success(optionName ? `${optionName} option accepted ✨` : "Quote accepted ✨");
+        toast.success(optionName ? `${optionLabel(optionName)} accepted ✨` : "Quote accepted ✨");
       } else {
         toast.error(res.error || "Couldn't accept");
       }

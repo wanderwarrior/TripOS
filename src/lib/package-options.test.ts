@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ItineraryContent } from "@/lib/ai";
 import { buildProposalPricing } from "@/types";
-import { applyOverrides, buildCustomerOption, comparisonRows, normalizeOverrides, stayBlocks, staysOf, upgradeDelta } from "./package-options";
+import { applyOverrides, buildCustomerOption, comparisonRows, normalizeOverrides, optionLabel, stayBlocks, staysOf, upgradeDelta } from "./package-options";
+import { normalizeMealPlan } from "./meal-plans";
 import { composeTerms, hasTripPolicies } from "./proposal-terms";
 import { pricingStateOf } from "./quote-pricing";
 import { computePricing } from "@/types";
@@ -105,5 +106,31 @@ describe("stored quote pricing", () => {
     expect(s.sellingPrice).toBe(100000); // 99,750 rounded up to ₹500
     expect(s.roundingAmount).toBe(250);
     expect(s.profit).toBe(10750);
+  });
+});
+
+describe("customer-facing labels", () => {
+  it("reads supplier meal codes as the app's meal plans, and leaves unclear ones alone", () => {
+    expect(normalizeMealPlan("BB")).toBe("Breakfast (CP)");
+    expect(normalizeMealPlan("cp")).toBe("Breakfast (CP)");
+    expect(normalizeMealPlan("Bed & Breakfast")).toBe("Breakfast (CP)");
+    expect(normalizeMealPlan("HB")).toBe("Breakfast + dinner (MAP)");
+    expect(normalizeMealPlan("MAP")).toBe("Breakfast + dinner (MAP)");
+    expect(normalizeMealPlan("Full Board")).toBe("All meals (AP)");
+    expect(normalizeMealPlan("AP")).toBe("All meals (AP)");
+    expect(normalizeMealPlan("all-inclusive")).toBe("All-inclusive (AI)");
+    expect(normalizeMealPlan("EP")).toBe("Room only (EP)");
+    expect(normalizeMealPlan("Breakfast (CP)")).toBe("Breakfast (CP)");
+    // Not a standard plan: keep what was sold.
+    expect(normalizeMealPlan("BB + 1 dinner")).toBe("BB + 1 dinner");
+    expect(normalizeMealPlan("Breakfast & lunch")).toBe("Breakfast & lunch");
+    expect(normalizeMealPlan("  ")).toBeNull();
+    expect(normalizeMealPlan(null)).toBeNull();
+  });
+
+  it("doesn't say 'Option B option'", () => {
+    expect(optionLabel("Option B")).toBe("Option B");
+    expect(optionLabel("Budget")).toBe("Budget option");
+    expect(optionLabel("Premium Options")).toBe("Premium Options");
   });
 });

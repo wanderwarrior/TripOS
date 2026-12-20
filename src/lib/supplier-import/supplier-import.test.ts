@@ -134,7 +134,7 @@ describe("plan the proposal", () => {
     expect(priced.sellingPrice).toBe(Math.round(89250 * 1.12));
     // Option B stays override the shared itinerary's hotels.
     expect(plan.options[1].overrides?.days?.["0"]).toMatchObject({ hotel: "The Samaya Seminyak", roomType: "One Bedroom Villa" });
-    expect(plan.itinerary.days[0]).toMatchObject({ hotel: "The Akmani Legian", city: "Seminyak", mealPlan: "BB" });
+    expect(plan.itinerary.days[0]).toMatchObject({ hotel: "The Akmani Legian", city: "Seminyak", mealPlan: "Breakfast (CP)" });
     expect(plan.itinerary.days[5].hotel).toBeNull(); // departure day
     expect(plan.itinerary.days[2].meals).toMatchObject({ breakfast: true, lunch: true });
     // Customer-facing text is clean; operator notes keep the supplier.

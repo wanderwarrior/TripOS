@@ -243,7 +243,7 @@ export function ImportReview(p: Props) {
           {/* issues */}
           <div className="rounded-xl border border-line bg-paper p-4">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-sm font-semibold text-ink">{issues.length ? `${issues.length} things to check` : "Nothing flagged"}</p>
+              <p className="text-sm font-semibold text-ink">{issues.length ? `${issues.length} ${issues.length === 1 ? "thing" : "things"} to check` : "Nothing flagged"}</p>
               {(["missing", "conflict", "uncertain"] as const).map((s) =>
                 counts[s] ? (
                   <span key={s} className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", SEV[s].chip)}>{counts[s]} {SEV[s].label.toLowerCase()}</span>

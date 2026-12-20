@@ -1,5 +1,6 @@
 "use server";
 
+import { optionLabel } from "@/lib/package-options";
 import { requireDelivery } from "@/server/services/subscription";
 import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
@@ -358,7 +359,7 @@ export async function acceptQuoteAction(quoteId: string) {
     await logActivity({
       contactId: quote.trip.contactId,
       type: "QUOTE_ACCEPTED",
-      title: quote.optionName ? `${quote.optionName} option accepted (quote v${quote.version})` : `Quote v${quote.version} accepted`,
+      title: quote.optionName ? `${optionLabel(quote.optionName)} accepted (quote v${quote.version})` : `Quote v${quote.version} accepted`,
       metadata: { quoteId, version: quote.version },
     });
     await logActivity({
@@ -589,7 +590,7 @@ export async function acceptQuoteByTokenAction(token: string, optionId?: string 
       contactId: quote.trip.contactId,
       type: "QUOTE_ACCEPTED",
       title: quote.optionName
-        ? `Customer chose the ${quote.optionName} option (quote v${quote.version}, via share link)`
+        ? `Customer chose: ${optionLabel(quote.optionName)} (quote v${quote.version}, via share link)`
         : `Customer accepted quote v${quote.version} (via share link)`,
       metadata: { quoteId: quote.id, version: quote.version, source: "public_share", option: quote.optionName },
     });

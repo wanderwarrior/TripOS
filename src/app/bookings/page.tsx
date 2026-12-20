@@ -1,3 +1,4 @@
+import { optionLabel } from "@/lib/package-options";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, Wallet } from "lucide-react";
@@ -250,7 +251,7 @@ export default async function BookingsPage(
                       {formatINR(b.totalAmount)}
                     </p>
                     <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-faint">
-                      {b.quote.optionName ? `${b.quote.optionName} option` : `Quote v${b.quote.version}`} · {formatDate(b.createdAt)}
+                      {b.quote.optionName ? optionLabel(b.quote.optionName) : `Quote v${b.quote.version}`} · {formatDate(b.createdAt)}
                     </p>
                   </div>
 

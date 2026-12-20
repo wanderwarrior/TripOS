@@ -7,6 +7,7 @@
 
 import type { ItineraryContent, ItineraryDay } from "@/lib/ai";
 import type { ProposalPricing } from "@/types";
+import { normalizeMealPlan } from "@/lib/meal-plans";
 
 export const OPTION_PRESETS = ["Budget", "Standard", "Premium"] as const;
 export const MAX_OPTIONS = 4;
@@ -212,7 +213,7 @@ export function comparisonRows(options: CustomerOption[]): ComparisonRow[] {
   push(
     "Meals",
     options.map((o) => {
-      const plans = [...new Set(o.stays.map((s) => s.mealPlan).filter(Boolean))];
+      const plans = [...new Set(o.stays.map((s) => normalizeMealPlan(s.mealPlan)).filter(Boolean))];
       return plans.length ? plans.join(", ") : null;
     })
   );
@@ -264,4 +265,9 @@ export function stayBlocks(itinerary: ItineraryContent | null): StayBlock[] {
     }
   });
   return blocks;
+}
+
+/** "Budget" → "Budget option"; "Option B" stays "Option B". */
+export function optionLabel(name: string): string {
+  return /\boptions?\b/i.test(name) ? name : `${name} option`;
 }

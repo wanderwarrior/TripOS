@@ -7,6 +7,7 @@
 import { inferMealsFromPlan, type ItineraryContent, type ItineraryDay } from "@/lib/ai";
 import { itemCostFromSource, type PricingItem } from "@/types";
 import type { OptionOverrides } from "@/lib/package-options";
+import { normalizeMealPlan } from "@/lib/meal-plans";
 import { optionNames, payingTravellers, unitsFor, type ImportDraft, type ImportHotel, type ImportPriceLine } from "./model";
 import { findLeaks, scrubCustomerText, scrubList, type Leak } from "./sanitize";
 
@@ -83,7 +84,7 @@ export function planProposal(draft: ImportDraft): ProposalPlan {
     const src = draft.days.find((d) => d.day === i + 1) ?? null;
     const stay = baseStays[i];
     const title = scrubCustomerText(src?.title, sup) || (i === 0 ? "Arrival" : i === dayCount - 1 ? "Departure" : `Day ${i + 1}`);
-    const mealPlan = stay?.mealPlan ?? null;
+    const mealPlan = normalizeMealPlan(stay?.mealPlan);
     const meals = { ...inferMealsFromPlan(mealPlan), ...mealsFromDay(src?.meals ?? null) };
     return {
       title: `Day ${i + 1}: ${title}`,
@@ -176,7 +177,7 @@ export function planProposal(draft: ImportDraft): ProposalPlan {
       const stays = nightlyStays(draft.hotels, opt, dayCount);
       const dayOverrides: NonNullable<OptionOverrides["days"]> = {};
       stays.forEach((h, i) => {
-        if (h) dayOverrides[String(i)] = { hotel: h.name, roomType: h.roomType, mealPlan: h.mealPlan };
+        if (h) dayOverrides[String(i)] = { hotel: h.name, roomType: h.roomType, mealPlan: normalizeMealPlan(h.mealPlan) };
       });
       const categories = [...new Set(draft.hotels.filter((h) => h.option === opt).map((h) => h.category).filter(Boolean))];
       const flights = draft.flights.filter((f) => f.option === opt);

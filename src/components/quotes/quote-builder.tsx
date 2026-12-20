@@ -1,5 +1,6 @@
 "use client";
 
+import { optionLabel } from "@/lib/package-options";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -419,7 +420,7 @@ export function QuoteBuilder({
         setFlash({
           title: "Booking confirmed ✨",
           body: activeQuote.optionName
-            ? `${activeQuote.optionName} option accepted — they're going.`
+            ? `${optionLabel(activeQuote.optionName)} accepted — they're going.`
             : `Quote v${activeQuote.version} accepted — they're going.`,
         });
         toast.success("Quote accepted — booking created");
@@ -467,7 +468,7 @@ export function QuoteBuilder({
 
   function deleteQuote() {
     if (!activeQuote) return;
-    if (!confirm(activeQuote.optionName ? `Delete the ${activeQuote.optionName} option? This cannot be undone.` : `Delete quote v${activeQuote.version}? This cannot be undone.`)) {
+    if (!confirm(activeQuote.optionName ? `Delete ${optionLabel(activeQuote.optionName)}? This cannot be undone.` : `Delete quote v${activeQuote.version}? This cannot be undone.`)) {
       return;
     }
     startMutation(async () => {
@@ -593,7 +594,7 @@ export function QuoteBuilder({
           <h2 className="font-display text-2xl text-ink">
             {activeQuote
               ? activeQuote.optionName
-                ? `${activeQuote.optionName} option`
+                ? optionLabel(activeQuote.optionName)
                 : `Version ${activeQuote.version}`
               : isNew
                 ? "New quote"
