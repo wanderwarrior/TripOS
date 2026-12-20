@@ -45,11 +45,12 @@ export function checkoutKey() { return config()?.key ?? null; }
 /**
  * Razorpay's in-page checkout only works on websites registered with the
  * merchant account: from any other host (Vercel previews, *.vercel.app) the
- * approval is declined and the account gets a risk alert. Elsewhere, send the
+ * approval is declined and the account gets a risk alert (only the apex
+ * thetripos.com is registered, not www). Elsewhere, send the
  * owner to Razorpay's hosted page instead.
  */
 export function popupCheckoutHost(host: string | null | undefined) {
-  const allowed = (process.env.TRIPOS_CHECKOUT_HOSTS || "thetripos.com,www.thetripos.com")
+  const allowed = (process.env.TRIPOS_CHECKOUT_HOSTS || "thetripos.com")
     .split(",").map(h => h.trim().toLowerCase()).filter(Boolean);
   return !!host && allowed.includes(host.toLowerCase().split(":")[0]);
 }

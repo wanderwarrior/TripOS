@@ -164,6 +164,14 @@ it('a mandate claiming a longer trial is refused',async()=>{
   await expect(syncSubscription(remote.id)).rejects.toThrow('Unexpected trial length')
   expect((await getEffectivePlan('tx')).locked).toBe(true)
 })
+it('in-page checkout only on the registered apex domain',async()=>{
+  const {popupCheckoutHost}=await import('@/server/services/agency-billing')
+  expect(popupCheckoutHost('thetripos.com')).toBe(true)
+  expect(popupCheckoutHost('TheTripOS.com:443')).toBe(true)
+  expect(popupCheckoutHost('www.thetripos.com')).toBe(false)
+  expect(popupCheckoutHost('trip-os-git-x-tripos1.vercel.app')).toBe(false)
+  expect(popupCheckoutHost(null)).toBe(false)
+})
 it('day 7: access holds while the first charge lands, then the plan activates',async()=>{
   await change('tn',{trialEndsAt:new Date(Date.now()-HOUR)})
   expect((await getEffectivePlan('tn')).locked).toBe(false)
