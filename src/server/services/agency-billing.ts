@@ -189,6 +189,9 @@ export async function syncSubscription(id: string, action: "refresh" | "cancel" 
   const end = new Date((remote.current_end || 0)*1000);
   if (state === "active" && remote.paid_count > 0 && end.getTime() > Date.now()) {
     await verifyPlan(tier);
+    if (sub.plan === tier && sub.status === "ACTIVE" && sub.currentPeriodEnd?.getTime() === end.getTime() &&
+        !sub.trialEndsAt && !sub.pendingPlan && sub.firstPaidAt &&
+        sub.providerCustomerId === (remote.customer_id || null)) return;
     await write({plan:tier,status:"ACTIVE",trialEndsAt:null,currentPeriodEnd:end,pendingPlan:null,
       firstPaidAt:sub.firstPaidAt ?? new Date(), providerCustomerId:remote.customer_id || null});
   } else if (["pending","halted","paused"].includes(state)) {

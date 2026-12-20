@@ -233,8 +233,11 @@ it('unsigned, wrong agency and authorized-only callbacks never activate',async()
 })
 it('verified paid period unlocks and replay does not extend access',async()=>{
  Object.assign(remote,{status:'active',current_end:Math.floor(Date.now()/1000)+86400,paid_count:1})
+ // Razorpay sends authenticated, activated and charged together: none may fail.
+ expect((await Promise.all([hook(),hook(),hook()])).map(r=>r.status)).toEqual([204,204,204])
+ const settled=(await current()).updatedAt
  expect((await hook()).status).toBe(204)
- expect((await hook()).status).toBe(204)
+ expect((await current()).updatedAt).toEqual(settled)
  expect((await current()).currentPeriodEnd.getTime()).toBe(remote.current_end*1000)
  await requireDelivery('qa')
 })
