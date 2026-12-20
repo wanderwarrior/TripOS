@@ -686,7 +686,7 @@ function DayBlock({
     allowPlaceholder && !day.imageUrl && activities.length >= 2;
 
   return (
-    <motion.article {...reveal} className="day">
+    <motion.article {...reveal} className="day" data-day={index + 1}>
       <div className="day-rail">
         <div className="day-num">{String(index + 1).padStart(2, "0")}</div>
         {dateLabel && <div className="day-date">{dateLabel}</div>}

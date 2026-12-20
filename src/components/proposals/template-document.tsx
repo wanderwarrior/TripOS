@@ -266,7 +266,7 @@ function JourneyDays({ c }: { c: Ctx }) {
           const date = dayDate(c.start, i);
           const moved = i > 0 && d.city && c.days[i - 1].city !== d.city;
           return (
-            <article key={i} className="tp-tl-day">
+            <article key={i} className="tp-tl-day" data-day={i + 1}>
               {moved && <div className="tp-tl-move">On to {d.city}</div>}
               <div className="tp-tl-node">{i + 1}</div>
               <div className={`tp-tl-card${d.imageUrl ? " has-photo" : ""}`}>
@@ -369,7 +369,7 @@ function PostcardDays({ c }: { c: Ctx }) {
         {c.days.map((d, i) => {
           const date = dayDate(c.start, i);
           return (
-            <article key={i} className="tp-pc-day">
+            <article key={i} className="tp-pc-day" data-day={i + 1}>
               <DayPhoto d={d} className="tp-pc-photo" />
               <div className="tp-pc-day-head">
                 <span className="tp-pc-badge">Day {i + 1}</span>
@@ -445,7 +445,7 @@ function NoirDays({ c }: { c: Ctx }) {
       {c.days.map((d, i) => {
         const date = dayDate(c.start, i);
         return (
-          <article key={i} className="tp-noir-day">
+          <article key={i} className="tp-noir-day" data-day={i + 1}>
             <div className="tp-numeral" aria-hidden>{String(i + 1).padStart(2, "0")}</div>
             <div>
               <div className="tp-meta-line">
@@ -513,7 +513,7 @@ function ExpeditionDays({ c }: { c: Ctx }) {
         {c.days.map((d, i) => {
           const date = dayDate(c.start, i);
           return (
-            <article key={i} className="tp-stage">
+            <article key={i} className="tp-stage" data-day={i + 1}>
               <aside className={`tp-stage-side${d.imageUrl ? " has-photo" : ""}`}>
                 <DayPhoto d={d} className="tp-stage-photo" />
                 <div className="tp-stage-no">Stage {String(i + 1).padStart(2, "0")}</div>
@@ -605,7 +605,7 @@ function AgendaDays({ c }: { c: Ctx }) {
         if (d.transferNote?.trim()) rows.push(["Transfer", d.transferNote.trim()]);
         if (d.notes?.trim()) rows.push(["Notes", d.notes.trim()]);
         return (
-          <article key={i} className="tp-agenda-day">
+          <article key={i} className="tp-agenda-day" data-day={i + 1}>
             <div className="tp-agenda-dayhead">
               <span className="tp-mono-num">Day {String(i + 1).padStart(2, "0")}</span>
               <span>{date ? fmt(date, { weekday: "long", day: "numeric", month: "long" }) : ""}</span>

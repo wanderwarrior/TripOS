@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createTripFromBriefAction } from "@/server/actions/trips";
+import { GeneratingScreen } from "@/components/generating-screen";
 
 const PLACEHOLDER = `e.g. 4 nights / 5 days Shimla–Manali trip. 2N Shimla, 2N Manali. Pickup ex-Delhi by Swift Dzire, drop back to Delhi. Sightseeing: Day 1 Shimla local, Day 2 Jakhu temple, Day 3 Rohtang pass, Day 4 Solang valley, Day 5 Manikaran visit and head back to Delhi. Meal plan: breakfast + dinner included.`;
 
@@ -61,6 +62,7 @@ export function TripBriefForm({
 
   return (
     <div className="mx-auto max-w-2xl">
+      {isPending && <GeneratingScreen fromBrief />}
       {contactId && contactName && (
         <div className="mb-6 flex items-center justify-center">
           <span className="inline-flex items-center gap-2 rounded-[6px] border border-line bg-paper px-4 py-1.5 text-xs uppercase tracking-[0.2em] text-muted">

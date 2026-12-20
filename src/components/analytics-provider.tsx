@@ -9,6 +9,8 @@ import { pageview } from "@/lib/analytics";
 export function AnalyticsProvider() {
   const pathname = usePathname();
   useEffect(() => {
+    // The studio preview frame is part of the studio page, not a page view.
+    if (window.self !== window.top) return;
     pageview();
   }, [pathname]);
   return null;
