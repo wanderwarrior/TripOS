@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { activitiesFor, findActivity, findCity, normalize } from "@/lib/catalog";
 
 const apiKey = process.env.GEMINI_API_KEY;
 const model = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
@@ -216,7 +217,7 @@ function inferMealsFromPlan(plan?: string | null): DayMeals {
 // AI generation
 // ---------------------------------------------------------------------------
 
-const SYSTEM = `You are a senior luxury travel curator. You write calm, premium, evocative copy. Avoid clichés and exclamation marks. Be concise but vivid. When given specific facts (hotel names, activities, inclusions), you treat them as authoritative — never substitute, invent, or omit them. Your job is to write prose that wraps those facts gracefully. You NEVER invent activities, sights, or experiences the agent did not provide: the "activities" array for a day must contain only the activities the agent listed for that day (verbatim), and stay empty when none were listed.`;
+const SYSTEM = `You are a senior travel designer at an Indian travel agency, writing the day-by-day itinerary the client will receive. Write warmly, specifically and calmly, so the traveller can picture each day and trust the plan. No clichés ("nestled", "tapestry", "hidden gem", "unforgettable", "breathtaking"), no exclamation marks, no filler. The agent's facts (cities, hotels, meal plans, activities, inclusions, transfers) are authoritative: use them exactly and never substitute, omit or invent them. Never add activities, sights, restaurants, bars, shops, operators, prices, opening hours or promises the agent did not give. You may use general knowledge of a city itself: its neighbourhoods, local dishes, climate, and approximate travel times between well-known places (say "about"). The "activities" array for a day contains only the agent's activities for that day, verbatim, and is empty when there are none.`;
 
 function budgetTier(input: GenerateInput) {
   if (!input.budget) return "Mid-range to premium";
@@ -241,103 +242,165 @@ function isStructured(plan?: DayPlan): boolean {
   );
 }
 
-function renderDayBriefs(input: GenerateInput): string {
-  if (!input.dayPlans || input.dayPlans.every((p) => !isStructured(p))) {
-    return "";
+export type DayRole =
+  | { kind: "arrival" }
+  | { kind: "transfer"; from: string; to: string }
+  | { kind: "departure" }
+  | { kind: "stay" };
+
+/**
+ * What each day is for, from the agent's route: day 1 is arrival, a change of
+ * city is a transfer day, and a final day with no activities is departure.
+ */
+export function dayRoles(input: Pick<GenerateInput, "days" | "dayPlans">): DayRole[] {
+  const plans = input.dayPlans ?? [];
+  return Array.from({ length: input.days }, (_, i): DayRole => {
+    const city = plans[i]?.city?.trim();
+    const prev = plans[i - 1]?.city?.trim();
+    if (i === 0) return { kind: "arrival" };
+    if (i === input.days - 1 && !(plans[i]?.activities?.length)) return { kind: "departure" };
+    if (city && prev && normalize(city) !== normalize(prev)) return { kind: "transfer", from: prev, to: city };
+    return { kind: "stay" };
+  });
+}
+
+function roleLine(role: DayRole): string {
+  switch (role.kind) {
+    case "arrival":
+      return "Arrival day: welcome, transfer to the hotel, check-in, then an easy pace.";
+    case "transfer":
+      return `Transfer day: check out and travel from ${role.from} to ${role.to}, then check in.`;
+    case "departure":
+      return "Departure day: breakfast, check-out and the departure transfer for the onward journey.";
+    default:
+      return "";
   }
-  const lines = input.dayPlans
-    .map((plan, i) => {
-      if (!isStructured(plan)) {
-        return `Day ${i + 1}: (no structured input — use creative judgment based on destination, pace, and interests)`;
-      }
-      const parts: string[] = [];
-      if (plan.city?.trim()) parts.push(`City: ${plan.city.trim()}`);
-      if (plan.hotel?.trim()) {
-        const hotelLine = plan.roomType?.trim()
+}
+
+/** "Name (2–3 hrs, morning. Fact: …)" for library activities, else the name. */
+function activityLine(city: string | null | undefined, name: string): string {
+  const a = findActivity(city, name);
+  if (!a) return name;
+  const when = a.time === "any" || a.time === "full" ? "" : `, ${a.time}`;
+  return `${name} (${a.duration}${when}. Fact: ${a.blurb})`;
+}
+
+function renderDayBriefs(input: GenerateInput): string {
+  const plans = input.dayPlans ?? [];
+  if (plans.every((p) => !isStructured(p))) return "";
+  const roles = dayRoles(input);
+  const lines = Array.from({ length: input.days }, (_, i) => {
+    const plan = plans[i];
+    const parts: string[] = [];
+    const role = roleLine(roles[i]);
+    if (role) parts.push(role);
+    if (plan?.city?.trim()) parts.push(`City: ${plan.city.trim()}`);
+    if (plan?.hotel?.trim()) {
+      parts.push(
+        plan.roomType?.trim()
           ? `Hotel: ${plan.hotel.trim()} (${plan.roomType.trim()})`
-          : `Hotel: ${plan.hotel.trim()}`;
-        parts.push(hotelLine);
-      } else if (plan.roomType?.trim()) {
-        parts.push(`Room type: ${plan.roomType.trim()}`);
-      }
-      if (plan.mealPlan?.trim()) parts.push(`Meal plan: ${plan.mealPlan.trim()}`);
-      if (plan.activities && plan.activities.length > 0) {
-        parts.push(`Activities (anchor the day around these): ${plan.activities.join(", ")}`);
-      }
-      if (plan.inclusions && plan.inclusions.length > 0) {
-        parts.push(`Inclusions (mention naturally): ${plan.inclusions.join(", ")}`);
-      }
-      if (plan.exclusions && plan.exclusions.length > 0) {
-        parts.push(`Exclusions (only flag if relevant): ${plan.exclusions.join(", ")}`);
-      }
-      if (plan.transferNote?.trim()) {
-        parts.push(`Transfer note: ${plan.transferNote.trim()}`);
-      }
-      return `Day ${i + 1}:\n   - ${parts.join("\n   - ")}`;
-    })
-    .join("\n\n");
+          : `Hotel: ${plan.hotel.trim()}`
+      );
+    } else if (plan?.roomType?.trim()) {
+      parts.push(`Room type: ${plan.roomType.trim()}`);
+    }
+    if (plan?.mealPlan?.trim()) parts.push(`Meal plan: ${plan.mealPlan.trim()}`);
+    if (plan?.activities && plan.activities.length > 0) {
+      parts.push(
+        `Activities, in this order: ${plan.activities.map((a) => activityLine(plan.city, a)).join("; ")}`
+      );
+    } else if (roles[i].kind === "stay") {
+      parts.push("No activities: a free day at leisure.");
+    }
+    if (plan?.inclusions && plan.inclusions.length > 0) {
+      parts.push(`Inclusions (mention naturally): ${plan.inclusions.join(", ")}`);
+    }
+    if (plan?.exclusions && plan.exclusions.length > 0) {
+      parts.push(`Exclusions (only flag if relevant): ${plan.exclusions.join(", ")}`);
+    }
+    if (plan?.transferNote?.trim()) parts.push(`Transfer note: ${plan.transferNote.trim()}`);
+    return `Day ${i + 1}:\n   - ${parts.join("\n   - ")}`;
+  }).join("\n\n");
 
   return `
 
-Per-day briefs from the agent (these are AUTHORITATIVE — use exact names, do not substitute):
+Day-by-day plan from the agent (AUTHORITATIVE: use exact names, do not substitute):
 
 ${lines}
 
-Rules when day briefs are present:
-- Use the exact hotel name and city. Do not invent or change them.
-- The "summary" prose should anchor the day around the listed activities — they are the spine.
-- Naturally weave inclusions into the prose (e.g. "your private guide will meet you at the lobby").
-- If a transfer note is provided, surface it in the "notes" field along with logistics.
-- If meal plan implies a meal at the hotel, mention it in the "foodNote" field accurately
-  (B&B = breakfast at hotel; MAP/Half-board = breakfast and dinner; AP/Full-board = all meals; AI = all-inclusive).
-- NEVER invent activities. The "activities" array must list ONLY the activities the agent provided for that day, verbatim. Do not add, substitute, or pad.
-- For days WITHOUT listed activities, return an empty "activities" array and write a calm, general summary (a free day to explore the city at leisure) WITHOUT naming specific attractions, sights, or experiences.`;
+Rules for the plan:
+- Use the exact city and hotel names. Never invent or change them.
+- Each listed activity appears in that day's "summary", in the order given; the "Fact" after an activity is reliable background, use it where it helps (a dress code or closing day belongs in "notes").
+- On arrival, transfer and departure days, describe the travel plainly and keep the rest light.
+- A day without activities is a free day: suggest the mood (a slow breakfast, a stroll, shopping, rest) without naming specific attractions.
+- If a transfer note is given, put it in "notes".
+- "foodNote" follows the meal plan exactly (CP = breakfast; MAP = breakfast and dinner; AP = all meals; AI = all-inclusive; EP = room only).`;
 }
 
-function buildPrompt(input: GenerateInput) {
+export function buildPrompt(input: GenerateInput) {
   const interests =
     input.interests.length > 0
       ? input.interests.join(", ")
       : "general sightseeing, food, and culture";
   const notes = input.notes?.trim() || "None";
   const travelersDesc = `${input.travelers} ${
-    input.travelers === 1 ? "traveler" : "travelers"
+    input.travelers === 1 ? "traveller" : "travellers"
   } (${input.travelType})`;
 
-  return `Create a highly personalized, premium travel itinerary.
+  return `Write the client itinerary for this trip.
 
-Trip Details:
+Trip details:
 
 * Destination: ${input.destination}
 * Duration: ${input.days} days
-* Travelers: ${travelersDesc}
+* Travellers: ${travelersDesc}
 * Budget level: ${budgetTier(input)}${
     input.budget ? ` (₹${input.budget.toLocaleString("en-IN")} total)` : ""
   }
-* Travel style: ${input.pace}
+* Pace: ${input.pace}
 * Interests: ${interests}
-* Hotel category preference: ${input.hotelType}
-* Special notes: ${notes}${renderDayBriefs(input)}
+* Hotel category: ${input.hotelType}
+* Agent's notes: ${notes}${renderDayBriefs(input)}
 
-Output requirements (return JSON ONLY, no commentary):
+Return JSON ONLY, no commentary:
 
 {
-  "summary": "2-3 sentence overview of the entire trip",
+  "summary": "2–3 sentences on the whole journey: the route, its rhythm and what makes it right for these travellers.",
   "days": [
     {
-      "title": "Day 1: Arrival & welcome",
-      "summary": "A single calm paragraph (3-5 sentences) describing the day's flow — what they'll experience, the mood, the highlights. Do NOT split into morning/afternoon/evening.",
-      "activities": ["ONLY the activities the agent listed for this day, verbatim — empty array if none"],
-      "foodNote": "Specific dining recommendation or meal-plan note (1 sentence).",
-      "notes": "Logistics + insider tips: transfers, distances, what to carry, hidden gems."
+      "title": "Day 1: a short, specific headline for the day (at most 8 words after the colon)",
+      "summary": "One paragraph of 3–5 sentences that walks through the day in order, morning to evening, naming the day's activities.",
+      "activities": ["only the agent's activities for this day, verbatim; [] if none"],
+      "foodNote": "One sentence: what the meal plan covers, plus a local dish worth trying or how vegetarian and Jain travellers are catered for. No restaurant names.",
+      "notes": "1–3 short practical tips for the day: timings, dress code, what to carry, approximate travel times."
     }
   ]
 }
 
 Produce exactly ${input.days} day(s).
-Activities — STRICT: the "activities" array must contain ONLY the activities the agent listed for that day in the per-day briefs, copied verbatim. NEVER invent, add, substitute, or pad activities. If a day has no listed activities, return an empty "activities" array and let the summary describe a relaxed free day WITHOUT naming any specific attraction.
-Keep summary prose vivid but tight. No overpacking. Mention rest where the pace warrants it.
-Personalize for traveler type: Honeymoon → romantic; Family → kid-friendly; Luxury → premium; Solo → flexible.`;
+Write for Indian travellers: mention vegetarian food where it helps, and keep advice practical.
+Tone by travel type: Honeymoon → romantic and private; Family → easy pacing, kid-friendly; Luxury → refined and unhurried; Budget → good value, no upsell.`;
+}
+
+/**
+ * Keeps the model to the agent's facts: each day's activities are exactly
+ * the agent's (never the model's), and the agent's city and meal plan win.
+ */
+export function enforcePlan(content: ItineraryContent, input: GenerateInput): ItineraryContent {
+  const plans = input.dayPlans;
+  if (!plans?.length) return { ...content, days: content.days.map((d) => ({ ...d, activities: [] })) };
+  return {
+    ...content,
+    days: content.days.map((day, i) => {
+      const plan = plans[i];
+      return {
+        ...day,
+        city: plan?.city ?? day.city ?? null,
+        mealPlan: plan?.mealPlan ?? day.mealPlan ?? null,
+        activities: plan?.activities ?? [],
+      };
+    }),
+  };
 }
 
 export async function generateItineraryAI(
@@ -359,7 +422,7 @@ export async function generateItineraryAI(
     const raw = response.text ?? "{}";
     const parsed = JSON.parse(raw) as ItineraryContent;
     if (!parsed?.days?.length) throw new Error("Empty itinerary");
-    return parsed;
+    return enforcePlan(parsed, input);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn("[gemini] falling back to mock itinerary —", msg);
@@ -475,8 +538,14 @@ export async function regenerateDayAI(
     );
   }
   if (plan?.mealPlan?.trim()) briefLines.push(`Meal plan: ${plan.mealPlan.trim()}`);
+  const role = roleLine(dayRoles(input)[dayIndex] ?? { kind: "stay" });
+  if (role) briefLines.unshift(role);
   if (plan?.activities && plan.activities.length > 0) {
-    briefLines.push(`Activities to anchor the day: ${plan.activities.join(", ")}`);
+    briefLines.push(
+      `Activities, in this order: ${plan.activities.map((a) => activityLine(plan.city, a)).join("; ")}`
+    );
+  } else {
+    briefLines.push("No activities: describe the travel or a free day without naming specific attractions.");
   }
   if (plan?.inclusions && plan.inclusions.length > 0) {
     briefLines.push(`Inclusions: ${plan.inclusions.join(", ")}`);
@@ -496,9 +565,9 @@ ${briefLines.length > 0 ? briefLines.join("\n") : "(no structured brief — use 
 Return JSON ONLY in this exact shape (just this single day, no array):
 {
   "title": "Day ${dayIndex + 1}: ...",
-  "summary": "A single calm paragraph (3-5 sentences) describing the day's flow — what they'll experience, the mood, the highlights. Do NOT split into morning/afternoon/evening.",
-  "foodNote": "Specific dining recommendation (1 sentence).",
-  "notes": "Logistics + insider tips: transfers, distances, what to carry, hidden gems."
+  "summary": "One paragraph of 3–5 sentences that walks through the day in order, naming the day's activities.",
+  "foodNote": "One sentence: what the meal plan covers, plus a local dish worth trying or how vegetarian travellers are catered for. No restaurant names.",
+  "notes": "1–3 short practical tips: timings, dress code, what to carry, approximate travel times."
 }`;
 
   try {
@@ -545,13 +614,19 @@ export async function suggestActivitiesAI(args: {
   interests: string[];
   excluding?: string[];
 }): Promise<string[]> {
+  // Checked library first: real, well-known activities with no guesswork.
+  const skip = new Set((args.excluding ?? []).map(normalize));
+  const library = activitiesFor(args.city, { travelType: args.travelType })
+    .filter((a) => !skip.has(normalize(a.name)))
+    .map((a) => a.name);
+  if (findCity(args.city)) return library.slice(0, 8);
+
   const fallback = [
     `${args.city} city walk`,
     `${args.city} signature museum`,
     `Local market`,
     `Sunset viewpoint`,
     `Iconic temple or landmark`,
-    `Renowned restaurant`,
   ];
   if (!genai) return fallback;
 
@@ -613,43 +688,67 @@ export function blankDay(index: number): ItineraryDay {
   };
 }
 
+function mealSentence(plan?: string | null): string {
+  const meals = inferMealsFromPlan(plan);
+  const covered = [meals.breakfast && "breakfast", meals.lunch && "lunch", meals.dinner && "dinner"].filter(
+    Boolean
+  ) as string[];
+  if (covered.length === 0) return "Meals are at your own pace today; vegetarian options are easy to find.";
+  const list = covered.length > 1 ? `${covered.slice(0, -1).join(", ")} and ${covered[covered.length - 1]}` : covered[0];
+  return `${list[0].toUpperCase()}${list.slice(1)} at the hotel ${covered.length > 1 ? "are" : "is"} included; vegetarian options are available.`;
+}
+
+/** Offline itinerary (no Gemini key, or the model failed): plain, accurate prose. */
 function mockItinerary(input: GenerateInput): ItineraryContent {
+  const roles = dayRoles(input);
+  const cityNames = [
+    ...new Set((input.dayPlans ?? []).map((p) => p.city?.trim()).filter((c): c is string => Boolean(c))),
+  ];
+  const route = cityNames.length > 0 ? cityNames.join(", ") : input.destination;
   return {
-    summary: `A ${input.days}-day ${input.travelType.toLowerCase()} journey through ${input.destination}, paced ${input.pace.toLowerCase()} and centered on ${
-      input.interests.length > 0
-        ? input.interests.slice(0, 3).join(", ")
-        : "the destination's signature experiences"
-    }.`,
+    summary: `A ${input.days}-day ${input.travelType.toLowerCase()} journey through ${route}, at a ${input.pace.toLowerCase()} pace.`,
     days: Array.from({ length: input.days }, (_, i) => {
       const plan = input.dayPlans?.[i];
-      const hotelLine = plan?.hotel
-        ? `at ${plan.hotel}${plan.roomType ? ` (${plan.roomType})` : ""}`
-        : "at the hotel";
-      const activityList =
-        plan?.activities && plan.activities.length > 0 ? plan.activities : null;
+      const role = roles[i];
+      const city = plan?.city?.trim() || input.destination;
+      const hotel = plan?.hotel?.trim() ? plan.hotel.trim() : "your hotel";
+      const acts = plan?.activities ?? [];
+      const facts = acts
+        .map((a) => findActivity(plan?.city, a))
+        .filter((a): a is NonNullable<typeof a> => Boolean(a));
+      const plural = acts.length > 1;
+      const actSentence = acts.length
+        ? `The day is planned around ${acts.length > 1 ? `${acts.slice(0, -1).join(", ")} and ${acts[acts.length - 1]}` : acts[0]}.`
+        : "";
 
-      const summary = activityList
-        ? `Begin with breakfast ${hotelLine}, then a curated visit to ${activityList.slice(0, 2).join(" and ")}. After a relaxed lunch, the afternoon unfolds with ${activityList.slice(2, 4).join(", ") || "a signature experience"}. End the day with sunset views and a chef-led dinner.`
-        : `Begin gently with breakfast ${hotelLine}, followed by a curated walk through a quiet quarter of the city. A signature lunch at a local favorite leads into a private experience handpicked for the day's theme. Evening sunset views from a curated vantage point, followed by a chef-led dinner.`;
+      let title: string;
+      let summary: string;
+      if (role.kind === "arrival") {
+        title = `Day ${i + 1}: Arrival in ${city}`;
+        summary = `Welcome to ${city}. After arrival you transfer to ${hotel} and check in. ${actSentence || "The rest of the day is free to rest and settle in."}`;
+      } else if (role.kind === "transfer") {
+        title = `Day ${i + 1}: ${role.from} to ${role.to}`;
+        summary = `After breakfast, check out and travel from ${role.from} to ${role.to}, then check in at ${hotel}. ${actSentence || "The rest of the day is at leisure."}`;
+      } else if (role.kind === "departure") {
+        title = `Day ${i + 1}: Departure`;
+        summary = "Enjoy a last breakfast, then check out for your departure transfer and onward journey.";
+      } else if (acts.length) {
+        title = `Day ${i + 1}: ${acts[0].replace(/\s*\(.*\)$/, "")}${plural ? " and more" : ""}`;
+        summary = `A day to explore ${city}. ${actSentence} Evenings are yours to enjoy at leisure.`;
+      } else {
+        title = `Day ${i + 1}: ${city} at leisure`;
+        summary = `A free day in ${city}: a slow breakfast, time to wander and shop, and an evening at your own pace.`;
+      }
 
+      const tips = facts.map((f) => f.blurb).slice(0, 2);
       return {
-        title: `Day ${i + 1}: ${
-          i === 0
-            ? "Arrival & leisure"
-            : i === input.days - 1
-              ? "Farewell & departure"
-              : plan?.city
-                ? `Exploring ${plan.city}`
-                : `Exploring ${input.destination}`
-        }`,
-        summary,
-        activities: activityList ?? [],
-        foodNote: plan?.mealPlan
-          ? `Meal plan: ${plan.mealPlan}. Dine ${hotelLine} where included; reservations made on your behalf elsewhere.`
-          : `Local specialty for lunch, regional thali for dinner. Reservations made on your behalf.`,
-        notes: plan?.transferNote
-          ? `${plan.transferNote}. ${plan.inclusions?.length ? "Inclusions: " + plan.inclusions.join(", ") + "." : ""} Carry a light layer for evenings.`
-          : `Local transfers via private car (15–20 min between stops). Carry a light layer for evenings. Insider tip: ask the concierge for the off-menu dessert.`,
+        title,
+        summary: summary.trim(),
+        activities: acts,
+        foodNote: mealSentence(plan?.mealPlan),
+        notes: plan?.transferNote?.trim()
+          ? [plan.transferNote.trim(), ...tips].join(" ")
+          : tips.join(" ") || "Carry a copy of your passport and keep some local currency for small purchases.",
       };
     }),
   };
