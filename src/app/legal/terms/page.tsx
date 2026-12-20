@@ -3,7 +3,7 @@ import { LegalDoc } from "@/components/marketing/legal-doc";
 import { PLANS, TRIAL_DAYS } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Terms of Service · tripOS" };
+export const metadata = { title: "Terms of Service" };
 
 export default function TermsPage() {
   return (
