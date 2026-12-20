@@ -402,6 +402,7 @@ export function TripWizard({ prefill }: { prefill?: PrefillFromLead }) {
                       }}
                       suggest={destinationSuggestions}
                       onPick={(sug) => pickDestination(sug.key)}
+                      autoHighlight
                       autoFocus
                     />
                     <div className="flex flex-wrap gap-1.5 pt-1">
@@ -475,6 +476,7 @@ export function TripWizard({ prefill }: { prefill?: PrefillFromLead }) {
                             onChange={(t) => updateStop(s.id, { city: t })}
                             suggest={citySuggestions}
                             onPick={(sug) => updateStop(s.id, { city: sug.label })}
+                            autoHighlight
                             className="flex-1"
                           />
                           {stops.length > 1 && (
