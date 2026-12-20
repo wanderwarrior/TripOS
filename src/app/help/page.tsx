@@ -30,7 +30,7 @@ import {
 
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "Help · tripOS",
+  title: "Help",
   alternates: { canonical: "/help" },
 };
 

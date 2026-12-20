@@ -3,7 +3,7 @@ import { LegalDoc } from "@/components/marketing/legal-doc";
 import { TRIAL_MANDATE_DAYS } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Refund Policy · tripOS" };
+export const metadata = { title: "Refund Policy" };
 
 export default function RefundPage() {
   return (

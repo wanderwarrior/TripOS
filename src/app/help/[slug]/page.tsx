@@ -17,7 +17,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   const params = await props.params;
   const a = articleBySlug(params.slug);
   return {
-    title: a ? `${a.title} · Help · tripOS` : "Help · tripOS",
+    title: a ? `${a.title} · Help` : "Help",
     alternates: { canonical: `/help/${params.slug}` },
   };
 }
