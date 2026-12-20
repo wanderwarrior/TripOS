@@ -13,7 +13,8 @@ export function CookieConsent() {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setShow(getConsent() === null);
+    // Never inside the studio's preview frame: the page around it shows one.
+    setShow(getConsent() === null && window.self === window.top);
   }, []);
 
   // Publish the banner's height so toasts (components/ui/sonner.tsx) sit

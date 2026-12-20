@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarDays, Clock, Eye, User, Users } from "lucide-react";
+import { ArrowLeft, CalendarDays, Clock, Eye, User, Users, Wand2 } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { getOrCreateSubscription, isPreview } from "@/server/services/subscription";
 import { billingReady, trialEligible } from "@/server/services/agency-billing";
@@ -282,6 +282,14 @@ export default async function TripWorkspacePage(
             ) : null}
             {proposal && (
               <TripDesignControl tripId={trip.id} data={proposal.data} value={proposal.template} canEdit={canEdit} />
+            )}
+            {proposal?.data.itinerary && (
+              <Link href={`/trips/${trip.id}/studio`}>
+                <Button variant="outline" size="sm">
+                  <Wand2 className="h-3.5 w-3.5" />
+                  Customize
+                </Button>
+              </Link>
             )}
             <Link href={`/trips/${trip.id}/preview`}>
               <Button variant="accent" size="sm">

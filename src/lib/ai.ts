@@ -180,7 +180,7 @@ export function writeDay(d: ItineraryDay): ItineraryDay {
  * dropping meals before, because the first-match-wins regex would stop at
  * "BB" and never see the "+D".
  */
-function inferMealsFromPlan(plan?: string | null): DayMeals {
+export function inferMealsFromPlan(plan?: string | null): DayMeals {
   if (!plan) return {};
   const t = plan.trim().toUpperCase();
 

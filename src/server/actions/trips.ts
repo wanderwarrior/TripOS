@@ -2,7 +2,7 @@
 
 import { TRIP_STYLES } from "@/lib/proposal-branding";
 import { revalidatePath } from "next/cache";
-import { withGeneration } from "@/server/services/subscription";
+import { getOrCreateSubscription, isPreview, withGeneration } from "@/server/services/subscription";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -48,6 +48,15 @@ const tripSchema = z.object({
 });
 
 export type CreateTripInput = z.infer<typeof tripSchema>;
+
+// Where a new trip opens: the customizer, so the agent sees the client's view
+// straight away. First-trip onboarding keeps its welcome tour on the trip
+// page, and preview agencies (who see a teaser there) never get the studio.
+async function nextStep(tripId: string, agencyId: string, onboarding?: boolean) {
+  if (onboarding) return `/trips/${tripId}?welcome=1`;
+  const subscription = await getOrCreateSubscription(agencyId);
+  return isPreview(subscription) ? `/trips/${tripId}` : `/trips/${tripId}/studio`;
+}
 
 export async function createTripAction(input: CreateTripInput) {
   const data = tripSchema.parse(input);
@@ -149,7 +158,7 @@ export async function createTripAction(input: CreateTripInput) {
     revalidatePath(`/contacts/${trip.contactId}`);
   }
   revalidatePath("/");
-  redirect(`/trips/${trip.id}${data.onboarding ? "?welcome=1" : ""}`);
+  redirect(await nextStep(trip.id, user.activeAgencyId, data.onboarding));
 }
 
 // ---------------------------------------------------------------------------
@@ -192,6 +201,7 @@ export async function createTripFromBriefAction(
   const trip = await withGeneration(user.activeAgencyId, async () => {
     const result = await generateTripFromBriefAI(data.brief);
     if (!result.itinerary.days.length) throw new Error("No itinerary generated. Please try again.");
+    const photos = await attachTripPhotos(result.itinerary, result.trip.destination);
 
     return prisma.trip.create({
       data: {
@@ -212,7 +222,7 @@ export async function createTripFromBriefAction(
         notes: [result.trip.notes.trim(), `— Source brief —\n${data.brief.trim()}`]
           .filter(Boolean)
           .join("\n\n"),
-        itineraries: { create: { version: 1, content: result.itinerary as unknown as object } },
+        itineraries: { create: { version: 1, content: photos as unknown as object } },
       },
     });
 
@@ -231,7 +241,7 @@ export async function createTripFromBriefAction(
     revalidatePath(`/contacts/${trip.contactId}`);
   }
   revalidatePath("/");
-  redirect(`/trips/${trip.id}${data.onboarding ? "?welcome=1" : ""}`);
+  redirect(await nextStep(trip.id, user.activeAgencyId, data.onboarding));
 }
 
 export async function updateTripStatusAction(

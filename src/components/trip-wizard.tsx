@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/select";
 import { SuggestInput, type Suggestion } from "@/components/ui/suggest-input";
 import { createTripAction, type CreateTripInput } from "@/server/actions/trips";
+import { GeneratingScreen } from "@/components/generating-screen";
 import {
   activitiesFor,
   findActivity,
@@ -41,6 +42,7 @@ import {
   suggestDays,
   type DayShape,
 } from "@/lib/catalog";
+import { DEFAULT_MEAL_PLAN, MEAL_PLANS } from "@/lib/meal-plans";
 import { cn } from "@/lib/utils";
 
 const STEPS = [
@@ -62,16 +64,7 @@ const TRAVEL_TYPES: CreateTripInput["travelType"][] = [
 const DEFAULT_HOTEL: CreateTripInput["hotelType"] = "Boutique";
 const DEFAULT_PACE: CreateTripInput["pace"] = "Moderate";
 
-// Stored value embeds both a label and the industry code so the AI prompt and
-// inferMealsFromPlan() both read it cleanly.
-const MEAL_PLANS = [
-  { value: "Room only (EP)", short: "Room only" },
-  { value: "Breakfast (CP)", short: "Breakfast" },
-  { value: "Breakfast + dinner (MAP)", short: "Half board" },
-  { value: "All meals (AP)", short: "Full board" },
-  { value: "All-inclusive (AI)", short: "All-inclusive" },
-] as const;
-const DEFAULT_MEAL = "Breakfast (CP)";
+const DEFAULT_MEAL = DEFAULT_MEAL_PLAN;
 
 let _id = 0;
 const uid = () => `r${_id++}`;
@@ -358,6 +351,13 @@ export function TripWizard({ prefill }: { prefill?: PrefillFromLead }) {
 
   return (
     <div className="mx-auto max-w-2xl">
+      {isPending && (
+        <GeneratingScreen
+          destination={destination}
+          days={Math.max(1, totalDays)}
+          stops={stops.map((s) => ({ city: s.city, nights: s.nights }))}
+        />
+      )}
       {prefill && (
         <div className="mb-6 flex items-center justify-center">
           <span className="inline-flex items-center gap-2 rounded-[6px] border border-line bg-paper px-4 py-1.5 text-xs uppercase tracking-[0.2em] text-muted">
