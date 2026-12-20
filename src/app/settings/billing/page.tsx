@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { Check } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { ActivationCheck, UpgradeButton } from "@/components/settings/upgrade-button";
@@ -6,7 +7,7 @@ import { PlanPicker } from "@/components/billing/plan-picker";
 import { RazorpayCheckout } from "@/components/billing/razorpay-checkout";
 import { requireAgency } from "@/lib/session";
 import { getEffectivePlan, getOrCreateSubscription, isPreview, seatUsage } from "@/server/services/subscription";
-import { billingReady, checkoutKey, trialEligible } from "@/server/services/agency-billing";
+import { billingReady, checkoutKey, popupCheckoutHost, trialEligible } from "@/server/services/agency-billing";
 import { manageBilling } from "@/server/actions/agency-billing";
 import { PLANS, PRICING_ORDER, TRIAL_MANDATE_DAYS, formatPlanPrice } from "@/lib/plans";
 import { formatDate } from "@/lib/utils";
@@ -41,7 +42,7 @@ export default async function BillingPage(props: {
   const next = access.pendingPlan ? PLANS[access.pendingPlan] : null;
   // A Razorpay subscription exists but its mandate isn't confirmed yet: the
   // owner still has to approve autopay (or the webhook is on its way).
-  const key = checkoutKey();
+  const key = popupCheckoutHost((await headers()).get("host")) ? checkoutKey() : null;
   const awaiting = !!id?.startsWith("sub_") && !access.mandate && (access.needsUpgrade || access.trialActive);
 
   const status = isPreview(sub)
@@ -70,7 +71,7 @@ export default async function BillingPage(props: {
       ? "Everything is unlocked. Your work stays saved whatever you decide."
       : access.graceUntil
         ? `From ${formatDate(access.graceUntil)}, client links, PDFs and new trips need a plan. Nothing is deleted.`
-        : keepTrial
+        : keepTrial || (awaiting && access.trialActive && sub.trialEndsAt)
           ? `Your trial runs until ${formatDate(sub.trialEndsAt!)}. Set up autopay now and the first charge happens only when it ends.`
           : access.needsUpgrade
             ? "Your work stays saved. Unlock branded PDFs, shareable links and more trips."
@@ -150,18 +151,29 @@ export default async function BillingPage(props: {
                   again.
                 </p>
               </>
-            ) : awaiting && key ? (
+            ) : awaiting ? (
               <div className="space-y-3">
                 <p className="font-medium text-ink">
                   One step left: approve autopay on Razorpay
                   {eligible || access.trialActive ? " to start your free trial." : " to activate your plan."}
                 </p>
-                <RazorpayCheckout
-                  keyId={key}
-                  subscriptionId={id!}
-                  autoOpen={searchParams.pay === "1"}
-                  prefill={{ name: user.name ?? undefined, email: user.email }}
-                />
+                {key ? (
+                  <RazorpayCheckout
+                    keyId={key}
+                    subscriptionId={id!}
+                    autoOpen={searchParams.pay === "1"}
+                    prefill={{ name: user.name ?? undefined, email: user.email }}
+                  />
+                ) : (
+                  <form action={manageBilling}>
+                    <input type="hidden" name="id" value={id!} />
+                    <input type="hidden" name="action" value="resume" />
+                    <UpgradeButton label="Approve autopay on Razorpay" />
+                    <p className="mt-2 text-sm text-muted">
+                      You&rsquo;ll approve on Razorpay&rsquo;s secure page. Then come back to this page.
+                    </p>
+                  </form>
+                )}
               </div>
             ) : (
               access.needsUpgrade && (
@@ -182,7 +194,7 @@ export default async function BillingPage(props: {
                   <UpgradeButton label={action === "resume" ? "Continue checkout" : "Refresh status"} />
                 </form>
               ))}
-              {awaiting && !searchParams.approved && (
+              {awaiting && key && !searchParams.approved && (
                 <form action={manageBilling}>
                   <input type="hidden" name="id" value={id} />
                   <input type="hidden" name="action" value="resume" />

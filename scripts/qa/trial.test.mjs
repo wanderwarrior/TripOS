@@ -6,10 +6,12 @@ const fixture=vi.hoisted(()=>require(process.cwd()+'/scripts/qa/qa-adapter.cjs')
 const actor=vi.hoisted(()=>({agency:'tn',user:'u-tn'}))
 const mail=vi.hoisted(()=>[])
 const redirects=vi.hoisted(()=>[])
+const request=vi.hoisted(()=>({host:'thetripos.com'}))
 vi.mock('server-only',()=>({}))
 vi.mock('@/lib/prisma',()=>({prisma:fixture.prisma}))
 vi.mock('next/cache',()=>({revalidatePath:vi.fn()}))
 vi.mock('next/navigation',()=>({redirect:url=>{redirects.push(url)}}))
+vi.mock('next/headers',()=>({headers:async()=>new Headers({host:request.host})}))
 vi.mock('@/lib/auth',()=>({auth:async()=>({user:{id:actor.user,activeAgencyId:actor.agency,activeAgencyRole:'OWNER'}}),signIn:vi.fn()}))
 vi.mock('@/lib/notify',()=>({notifyAdmin:vi.fn()}))
 vi.mock('@/lib/email',async original=>({...await original(),sendEmail:async args=>{mail.push(args);return {ok:true}}}))
@@ -152,7 +154,11 @@ it('restarting autopay keeps the original trial end: no second trial',async()=>{
   expect(row.pendingPlan).toBe('PRO')
 })
 it('a mandate claiming a longer trial is refused',async()=>{
-  await pick('tx','STARTER')
+  // Razorpay declines in-page approvals from unregistered hosts (previews):
+  // there the owner goes to Razorpay's hosted page.
+  request.host='trip-os-git-x-tripos1.vercel.app'
+  expect(await pick('tx','STARTER')).toMatch(/^https:\/\/rzp\.io\/rzp\/sub_tx/)
+  request.host='thetripos.com'
   const remote=await remoteFor('tx')
   Object.assign(remote,{status:'authenticated',start_at:sec(Date.now()+30*DAY)})
   await expect(syncSubscription(remote.id)).rejects.toThrow('Unexpected trial length')
