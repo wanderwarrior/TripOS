@@ -13,22 +13,22 @@ export function UpgradeButton({label}:{label:string}) {
 
 // Re-read webhook-confirmed access while the billing screen is visible.
 // Never start or retry a payment from a timer.
-export function ActivationCheck() {
+export function ActivationCheck({ every = 10000, times = 12 }: { every?: number; times?: number }) {
   const router = useRouter();
   useEffect(() => {
-    let remaining = 12;
+    let remaining = times;
     const check = () => {
       if (!document.hidden && remaining > 0) {
         remaining--;
         router.refresh();
       }
     };
-    const timer = window.setInterval(check, 10000);
+    const timer = window.setInterval(check, every);
     document.addEventListener("visibilitychange", check);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", check);
     };
-  }, [router]);
+  }, [router, every, times]);
   return null;
 }

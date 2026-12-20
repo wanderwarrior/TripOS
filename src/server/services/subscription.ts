@@ -156,7 +156,9 @@ function resolve(sub: Subscription): EffectivePlan {
     ...base,
     locked: base.needsUpgrade && !inGrace && !chargePending,
     graceUntil: inGrace ? grace : null,
-    mandate: base.trialActive && !!sub.providerSubId?.startsWith("sub_"),
+    // pendingPlan is written only once Razorpay confirms the approved mandate,
+    // so an opened but unapproved checkout never reads as autopay.
+    mandate: base.trialActive && !!sub.providerSubId?.startsWith("sub_") && !!sub.pendingPlan,
     pendingPlan: sub.pendingPlan ?? null,
   };
 }

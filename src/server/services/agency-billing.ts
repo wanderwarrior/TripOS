@@ -39,6 +39,9 @@ function config() {
 
 export function billingReady() { return !!config(); }
 
+/** Public key id for Razorpay's browser checkout (never the secret). */
+export function checkoutKey() { return config()?.key ?? null; }
+
 export function validSignature(raw: string, signature: string) {
   const cfg = config();
   if (!cfg || !/^[a-f0-9]{64}$/i.test(signature)) return false;
@@ -114,7 +117,9 @@ export async function startCheckout(agencyId: string, tier: Tier) {
   if (!/^sub_[a-zA-Z0-9]+$/.test(remote.id) || remote.plan_id !== plan_id ||
       remote.notes?.agencyId !== agencyId || remote.quantity !== 1 ||
       (startSec !== null && remote.start_at !== startSec)) throw new Error("Incorrect subscription");
-  await prisma.subscription.update({where:{agencyId,providerSubId:claim},data:{providerSubId:remote.id,cancelAtPeriodEnd:false,pendingPlan:tier,checkoutStartedAt:sub.checkoutStartedAt ?? new Date()}});
+  // pendingPlan stays empty until the approved mandate is confirmed (see
+  // syncSubscription): reminders, the trial banner and the day-7 hold rely on it.
+  await prisma.subscription.update({where:{agencyId,providerSubId:claim},data:{providerSubId:remote.id,cancelAtPeriodEnd:false,pendingPlan:null,checkoutStartedAt:sub.checkoutStartedAt ?? new Date()}});
   return checkoutUrl(remote);
 }
 

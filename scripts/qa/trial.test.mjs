@@ -82,13 +82,17 @@ it('a plan pick needs the autopay consent',async()=>{
   expect(created).toHaveLength(0)
 })
 it('new agency: picking a plan schedules the first charge 7 days out, ₹0 today',async()=>{
+  // The owner returns to Billing, which opens Razorpay's checkout over the page.
   const url=await pick('tn','STARTER')
-  expect(url).toMatch(/^https:\/\/rzp\.io\/rzp\/sub_tn/)
+  expect(url).toBe('/settings/billing?pay=1')
+  expect((await remoteFor('tn')).id).toMatch(/^sub_tn/)
   const body=created.at(-1)
   expect(Math.abs(body.start_at*1000-Date.now()-7*DAY)).toBeLessThan(60000)
   expect(body.expire_by).toBeLessThanOrEqual(body.start_at)
   const row=await sub('tn')
-  expect(row).toMatchObject({pendingPlan:'STARTER',trialEndsAt:null})
+  // No plan is queued until Razorpay confirms the approved mandate.
+  expect(row).toMatchObject({pendingPlan:null,trialEndsAt:null})
+  expect((await getEffectivePlan('tn')).mandate).toBe(false)
   expect(row.upgradeOpenedAt).toBeTruthy()
   // Until the owner approves the mandate nothing unlocks.
   await syncSubscription(row.providerSubId)
@@ -127,7 +131,9 @@ it('cancelling during the trial charges nothing and keeps access to the trial en
   const ends=(await sub('tn')).trialEndsAt.getTime()
   Object.assign(actor,{agency:'tn',user:'u-tn'})
   const form=new FormData();form.set('action','cancel');form.set('id',(await sub('tn')).providerSubId)
+  redirects.length=0
   await manageBilling(form)
+  expect(redirects[0]).toBe('/settings/billing?cancelled=1')
   const row=await sub('tn')
   expect(row).toMatchObject({providerSubId:null,pendingPlan:null,status:'TRIALING',plan:'TRIAL'})
   expect(row.trialEndsAt.getTime()).toBe(ends)
@@ -137,6 +143,7 @@ it('restarting autopay keeps the original trial end: no second trial',async()=>{
   const ends=(await sub('tn')).trialEndsAt.getTime()
   await pick('tn','PRO')
   expect(created.at(-1).start_at).toBe(sec(ends))
+  expect(await getEffectivePlan('tn')).toMatchObject({mandate:false,trialActive:true,locked:false})
   const remote=await remoteFor('tn')
   remote.status='authenticated'
   await syncSubscription(remote.id)
@@ -178,6 +185,18 @@ it('a legacy trial keeps unlimited AI and can set up autopay for its own end dat
   const ends=(await sub('lg')).trialEndsAt.getTime()
   await pick('lg','STARTER')
   expect(created.at(-1).start_at).toBe(sec(ends))
+  // Opening checkout is not autopay: no trial banner, no charge reminder.
+  expect(await getEffectivePlan('lg')).toMatchObject({mandate:false,pendingPlan:null,trialActive:true})
+  const at=new Date(ends-2*DAY)
+  mail.length=0
+  expect((await sendTrialReminders(at)).due).toBe(0)
+  const remote=await remoteFor('lg')
+  remote.status='authenticated'
+  await syncSubscription(remote.id)
+  expect((await sub('lg')).trialEndsAt.getTime()).toBe(ends)
+  expect(await getEffectivePlan('lg')).toMatchObject({mandate:true,pendingPlan:'STARTER'})
+  expect(await sendTrialReminders(at)).toEqual({due:1,sent:1})
+  expect(mail.at(-1).to).toBe('lg@example.invalid')
 })
 it('a lapsed agency gets no trial: autopay starts today',async()=>{
   await pick('lp','STARTER')

@@ -3,18 +3,21 @@ import { Check } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { ActivationCheck, UpgradeButton } from "@/components/settings/upgrade-button";
 import { PlanPicker } from "@/components/billing/plan-picker";
+import { RazorpayCheckout } from "@/components/billing/razorpay-checkout";
 import { requireAgency } from "@/lib/session";
 import { getEffectivePlan, getOrCreateSubscription, isPreview, seatUsage } from "@/server/services/subscription";
-import { billingReady, trialEligible } from "@/server/services/agency-billing";
+import { billingReady, checkoutKey, trialEligible } from "@/server/services/agency-billing";
 import { manageBilling } from "@/server/actions/agency-billing";
 import { PLANS, PRICING_ORDER, TRIAL_MANDATE_DAYS, formatPlanPrice } from "@/lib/plans";
 import { formatDate } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Billing · tripOS" };
+export const metadata = { title: "Billing" };
 
-export default async function BillingPage(props: { searchParams: Promise<{ check?: string }> }) {
+export default async function BillingPage(props: {
+  searchParams: Promise<{ check?: string; pay?: string; approved?: string; cancelled?: string }>;
+}) {
   const searchParams = await props.searchParams;
   const { agencyId, user } = await requireAgency();
   const sub = await getOrCreateSubscription(agencyId);
@@ -36,6 +39,10 @@ export default async function BillingPage(props: { searchParams: Promise<{ check
   const keepTrial = access.trialActive && !!sub.trialEndsAt && !sub.firstPaidAt && !id;
   const showPicker = owner && ready && !id && (access.needsUpgrade || keepTrial);
   const next = access.pendingPlan ? PLANS[access.pendingPlan] : null;
+  // A Razorpay subscription exists but its mandate isn't confirmed yet: the
+  // owner still has to approve autopay (or the webhook is on its way).
+  const key = checkoutKey();
+  const awaiting = !!id?.startsWith("sub_") && !access.mandate && (access.needsUpgrade || access.trialActive);
 
   const status = isPreview(sub)
     ? "Free itinerary · trial not started"
@@ -97,6 +104,12 @@ export default async function BillingPage(props: { searchParams: Promise<{ check
             </Link>
           </div>
         )}
+        {searchParams.cancelled && !id && (
+          <p role="status" className="mb-6 rounded-xl bg-ok-soft p-4 text-ok-ink">
+            Autopay cancelled. Nothing will be charged
+            {access.trialActive && sub.trialEndsAt ? `, and you keep access until ${formatDate(sub.trialEndsAt)}` : ""}.
+          </p>
+        )}
         {searchParams.check && (
           <p role="alert" className="mb-6 rounded-xl bg-warn-soft p-4 text-warn-ink">
             We couldn&rsquo;t confirm the change. Refresh your status before trying again. Contact support if a
@@ -129,28 +142,64 @@ export default async function BillingPage(props: { searchParams: Promise<{ check
                 </p>
               </div>
             ) : null}
-            {access.needsUpgrade && (
+            {awaiting && searchParams.approved ? (
               <>
-                <ActivationCheck />
-                <p>
-                  After approving on Razorpay, stay here while we check activation. If you already approved,
-                  refresh the status instead of paying again.
+                <ActivationCheck every={3000} times={40} />
+                <p role="status" className="font-medium text-ink">
+                  Approved on Razorpay. Confirming it now; this usually takes a few seconds. Please don&rsquo;t pay
+                  again.
                 </p>
               </>
+            ) : awaiting && key ? (
+              <div className="space-y-3">
+                <p className="font-medium text-ink">
+                  One step left: approve autopay on Razorpay
+                  {eligible || access.trialActive ? " to start your free trial." : " to activate your plan."}
+                </p>
+                <RazorpayCheckout
+                  keyId={key}
+                  subscriptionId={id!}
+                  autoOpen={searchParams.pay === "1"}
+                  prefill={{ name: user.name ?? undefined, email: user.email }}
+                />
+              </div>
+            ) : (
+              access.needsUpgrade && (
+                <>
+                  <ActivationCheck />
+                  <p>
+                    After approving on Razorpay, stay here while we check activation. If you already approved,
+                    refresh the status instead of paying again.
+                  </p>
+                </>
+              )
             )}
-            <div className="flex flex-wrap gap-3">
-              {(access.needsUpgrade ? ["resume", "refresh"] : ["refresh"]).map((action) => (
+            <div className="flex flex-wrap items-center gap-3">
+              {(access.needsUpgrade && !awaiting ? ["resume", "refresh"] : ["refresh"]).map((action) => (
                 <form action={manageBilling} key={action}>
                   <input type="hidden" name="id" value={id} />
                   <input type="hidden" name="action" value={action} />
                   <UpgradeButton label={action === "resume" ? "Continue checkout" : "Refresh status"} />
                 </form>
               ))}
+              {awaiting && !searchParams.approved && (
+                <form action={manageBilling}>
+                  <input type="hidden" name="id" value={id} />
+                  <input type="hidden" name="action" value="resume" />
+                  <button type="submit" className="text-sm text-muted underline">
+                    Pop-up not opening? Use Razorpay&rsquo;s page instead
+                  </button>
+                </form>
+              )}
             </div>
             {!sub.cancelAtPeriodEnd && (
               <details>
                 <summary className="cursor-pointer">
-                  {access.mandate ? "Cancel the trial before you're charged" : "Cancel subscription or pending checkout"}
+                  {access.mandate
+                    ? "Cancel the trial before you're charged"
+                    : awaiting
+                      ? "Cancel this checkout"
+                      : "Cancel subscription or pending checkout"}
                 </summary>
                 <form action={manageBilling} className="mt-3">
                   <input type="hidden" name="id" value={id} />
@@ -158,7 +207,9 @@ export default async function BillingPage(props: { searchParams: Promise<{ check
                   <p className="mb-3">
                     {access.mandate
                       ? `This cancels autopay now. Nothing is charged, and you keep access until ${formatDate(sub.trialEndsAt!)}.`
-                      : "This stops future renewals. Access continues through the paid period."}
+                      : awaiting
+                        ? "This cancels the autopay request you haven't approved yet. Nothing is charged."
+                        : "This stops future renewals. Access continues through the paid period."}
                   </p>
                   <UpgradeButton label="Confirm cancellation" />
                 </form>
