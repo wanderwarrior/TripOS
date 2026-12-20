@@ -211,7 +211,9 @@ export default async function BillingPage(props: {
                     ? "Cancel the trial before you're charged"
                     : awaiting
                       ? "Cancel this checkout"
-                      : "Cancel subscription or pending checkout"}
+                      : sub.firstPaidAt && !access.needsUpgrade
+                        ? "Cancel subscription"
+                        : "Cancel subscription or pending checkout"}
                 </summary>
                 <form action={manageBilling} className="mt-3">
                   <input type="hidden" name="id" value={id} />
