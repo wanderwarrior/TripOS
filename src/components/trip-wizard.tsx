@@ -1,15 +1,20 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useCallback, useMemo, useState, useTransition, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
   ArrowRight,
+  Car,
+  Globe,
   Loader2,
   MapPin,
+  PlaneLanding,
+  PlaneTakeoff,
   Plus,
   Sparkles,
   Trash2,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +27,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SuggestInput, type Suggestion } from "@/components/ui/suggest-input";
 import { createTripAction, type CreateTripInput } from "@/server/actions/trips";
+import {
+  activitiesFor,
+  findActivity,
+  findRegion,
+  getCity,
+  getRegion,
+  normalize,
+  searchCities,
+  searchDestinations,
+  suggestDays,
+  type DayShape,
+} from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
 const STEPS = [
@@ -59,7 +77,12 @@ let _id = 0;
 const uid = () => `r${_id++}`;
 
 type Stop = { id: string; city: string; nights: number; mealPlan: string };
-type DayActivity = { id: string; day: number; text: string };
+/** `auto`: pre-filled from the library; replaced if the route changes. */
+type DayActivity = { id: string; day: number; text: string; auto?: boolean };
+
+const QUICK_DESTINATIONS = [
+  "Thailand", "Dubai", "Bali", "Singapore & Malaysia", "Vietnam", "Europe", "Kerala", "Jammu & Kashmir",
+];
 
 type PrefillFromLead = {
   contactId: string;
@@ -79,6 +102,9 @@ export function TripWizard({ prefill }: { prefill?: PrefillFromLead }) {
 
   // --- form state ---
   const [destination, setDestination] = useState(prefill?.destination ?? "");
+  const [regionId, setRegionId] = useState<string | null>(
+    () => findRegion(prefill?.destination)?.id ?? null
+  );
   const [travelType, setTravelType] =
     useState<CreateTripInput["travelType"]>("Luxury");
   const [startDate, setStartDate] = useState<string>(prefill?.startDate ?? "");
@@ -88,8 +114,9 @@ export function TripWizard({ prefill }: { prefill?: PrefillFromLead }) {
   ]);
 
   const [activities, setActivities] = useState<DayActivity[]>([]);
-  const [draftActivity, setDraftActivity] = useState("");
-  const [draftDay, setDraftDay] = useState(1);
+  const [drafts, setDrafts] = useState<Record<number, string>>({});
+  const [autoFill, setAutoFill] = useState(true);
+  const [filledFor, setFilledFor] = useState("");
 
   const [adults, setAdults] = useState(prefill?.travelers ?? 2);
   const [children, setChildren] = useState(0);
@@ -118,6 +145,20 @@ export function TripWizard({ prefill }: { prefill?: PrefillFromLead }) {
   );
   const totalDays = dayMap.length; // nights + 1 (departure)
 
+  const dayShapes: DayShape[] = useMemo(
+    () =>
+      dayMap.map((d, i) => ({
+        city: d.city,
+        index: i,
+        arrival: i === 0,
+        departure: Boolean(d.departure) && i > 0,
+        transfer: i > 0 && !d.departure && normalize(d.city) !== normalize(dayMap[i - 1].city),
+      })),
+    [dayMap]
+  );
+  const travelMonth = startDate ? new Date(startDate).getMonth() + 1 : null;
+  const region = getRegion(regionId);
+
   // --- stop helpers ---
   function addStop() {
     setStops((s) => [...s, { id: uid(), city: "", nights: 2, mealPlan: DEFAULT_MEAL }]);
@@ -129,16 +170,97 @@ export function TripWizard({ prefill }: { prefill?: PrefillFromLead }) {
     setStops((s) => s.map((x) => (x.id === id ? { ...x, ...p } : x)));
   }
 
-  function addActivity() {
-    const text = draftActivity.trim();
-    if (!text) return;
-    const day = Math.min(Math.max(1, draftDay), Math.max(1, totalDays));
-    setActivities((a) => [...a, { id: uid(), day, text }]);
-    setDraftActivity("");
+  function pickDestination(key: string) {
+    const [kind, id] = key.split(":");
+    const r = kind === "region" ? getRegion(id) : getRegion(getCity(id)?.region);
+    const city = kind === "city" ? getCity(id) : r?.cities.length === 1 ? getCity(r.cities[0]) : undefined;
+    setDestination(kind === "city" ? (city?.name ?? destination) : (r?.name ?? destination));
+    setRegionId(r?.id ?? null);
+    if (city) {
+      setStops((s) =>
+        s.length === 1 && !s[0].city.trim() ? [{ ...s[0], city: city.name }] : s
+      );
+    }
+  }
+
+  /** Add a popular city: fills the first empty stop, else adds a stop. */
+  function addCity(name: string) {
+    setStops((s) => {
+      const empty = s.find((x) => !x.city.trim());
+      if (empty) return s.map((x) => (x.id === empty.id ? { ...x, city: name } : x));
+      return [...s, { id: uid(), city: name, nights: 2, mealPlan: s[s.length - 1]?.mealPlan ?? DEFAULT_MEAL }];
+    });
+  }
+
+  /**
+   * Pre-fill each day the agent hasn't planned with well-known activities
+   * from the library. Re-runs only when the route, travel type or month
+   * changed, and never touches what the agent added themselves.
+   */
+  function fillDays(force = false) {
+    const signature = JSON.stringify([dayShapes, travelType, travelMonth]);
+    if (!force && signature === filledFor) return;
+    setFilledFor(signature);
+    setActivities((current) => {
+      const own = current.filter((a) => !a.auto && a.day <= totalDays);
+      const plan = suggestDays(dayShapes, {
+        travelType,
+        month: travelMonth,
+        taken: own.map((a) => a.text),
+      });
+      const auto = plan.flatMap((list, i) =>
+        own.some((a) => a.day === i + 1)
+          ? []
+          : list.map((a) => ({ id: uid(), day: i + 1, text: a.name, auto: true }))
+      );
+      return [...own, ...auto];
+    });
+  }
+
+  function toggleAutoFill() {
+    const next = !autoFill;
+    setAutoFill(next);
+    if (next) fillDays(true);
+    else {
+      setActivities((a) => a.filter((x) => !x.auto));
+      setFilledFor("");
+    }
+  }
+
+  function addActivity(day: number, text: string) {
+    const clean = text.trim();
+    if (!clean) return;
+    setActivities((a) =>
+      a.some((x) => x.day === day && normalize(x.text) === normalize(clean))
+        ? a
+        : [...a, { id: uid(), day, text: clean }]
+    );
+    setDrafts((d) => ({ ...d, [day]: "" }));
   }
   function removeActivity(id: string) {
     setActivities((a) => a.filter((x) => x.id !== id));
   }
+
+  const destinationSuggestions = useCallback(
+    (q: string): Suggestion[] =>
+      searchDestinations(q).map((h) => ({
+        key: `${h.kind}:${h.id}`,
+        label: h.name,
+        sub: h.sub,
+        icon: h.kind === "city" ? <MapPin className="h-3.5 w-3.5" /> : <Globe className="h-3.5 w-3.5" />,
+      })),
+    []
+  );
+  const citySuggestions = useCallback(
+    (q: string): Suggestion[] =>
+      searchCities(q, regionId).map((c) => ({
+        key: c.id,
+        label: c.name,
+        sub: c.label,
+        icon: <MapPin className="h-3.5 w-3.5" />,
+      })),
+    [regionId]
+  );
 
   function next() {
     setError(null);
@@ -159,6 +281,7 @@ export function TripWizard({ prefill }: { prefill?: PrefillFromLead }) {
         setError("That's a long one — keep it under 30 days.");
         return;
       }
+      if (autoFill) fillDays();
     }
     setStep((s) => Math.min(s + 1, STEPS.length - 1));
   }
@@ -269,15 +392,42 @@ export function TripWizard({ prefill }: { prefill?: PrefillFromLead }) {
                 <>
                   <div className="space-y-2">
                     <Label htmlFor="destination">Country or region</Label>
-                    <Input
+                    <SuggestInput
                       id="destination"
-                      placeholder="e.g. Thailand"
+                      placeholder="Start typing: Thailand, Dubai, Kerala…"
                       value={destination}
-                      onChange={(e) => setDestination(e.target.value)}
+                      onChange={(t) => {
+                        setDestination(t);
+                        setRegionId(findRegion(t)?.id ?? null);
+                      }}
+                      suggest={destinationSuggestions}
+                      onPick={(sug) => pickDestination(sug.key)}
                       autoFocus
                     />
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {QUICK_DESTINATIONS.map((name) => {
+                        const hit = searchDestinations(name, 1)[0];
+                        if (!hit) return null;
+                        const on = normalize(destination) === normalize(hit.name);
+                        return (
+                          <button
+                            key={name}
+                            type="button"
+                            onClick={() => pickDestination(`${hit.kind}:${hit.id}`)}
+                            className={cn(
+                              "rounded-full border px-3 py-1 text-xs transition-colors",
+                              on
+                                ? "border-inkwash bg-inkwash text-[var(--on-dark)]"
+                                : "border-line bg-paper-2 text-ink hover:border-[var(--gold-line)]"
+                            )}
+                          >
+                            {hit.name}
+                          </button>
+                        );
+                      })}
+                    </div>
                     <p className="text-xs text-muted pt-1">
-                      The big picture — you&apos;ll add the cities next.
+                      The big picture. You&apos;ll add the cities next.
                     </p>
                   </div>
                   <div className="space-y-2">
@@ -315,12 +465,16 @@ export function TripWizard({ prefill }: { prefill?: PrefillFromLead }) {
                           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-gold-soft text-gold-deep">
                             <MapPin className="h-3.5 w-3.5" />
                           </span>
-                          <Input
-                            placeholder={`City ${i + 1} — e.g. ${
-                              i === 0 ? "Bangkok" : "Pattaya"
+                          <SuggestInput
+                            aria-label={`City ${i + 1}`}
+                            placeholder={`City ${i + 1}, e.g. ${
+                              (region && getCity(region.cities[Math.min(i, region.cities.length - 1)])?.name) ||
+                              (i === 0 ? "Bangkok" : "Pattaya")
                             }`}
                             value={s.city}
-                            onChange={(e) => updateStop(s.id, { city: e.target.value })}
+                            onChange={(t) => updateStop(s.id, { city: t })}
+                            suggest={citySuggestions}
+                            onPick={(sug) => updateStop(s.id, { city: sug.label })}
                             className="flex-1"
                           />
                           {stops.length > 1 && (
@@ -376,6 +530,30 @@ export function TripWizard({ prefill }: { prefill?: PrefillFromLead }) {
                     <Plus className="h-3.5 w-3.5" />
                     Add another city
                   </Button>
+                  {region && region.cities.length > 1 && (
+                    <div className="space-y-2">
+                      <p className="text-[11px] uppercase tracking-[0.2em] text-muted">
+                        Popular in {region.name}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {region.cities
+                          .map((id) => getCity(id))
+                          .filter((c) => c && !stops.some((x) => normalize(x.city) === normalize(c.name)))
+                          .slice(0, 10)
+                          .map((c) => (
+                            <button
+                              key={c!.id}
+                              type="button"
+                              onClick={() => addCity(c!.name)}
+                              className="inline-flex items-center gap-1 rounded-full border border-line bg-paper px-3 py-1 text-xs text-ink hover:border-[var(--gold-line)] transition-colors"
+                            >
+                              <Plus className="h-3 w-3 text-gold-deep" />
+                              {c!.name}
+                            </button>
+                          ))}
+                      </div>
+                    </div>
+                  )}
                   {totalNights > 0 && (
                     <p className="text-sm text-muted">
                       <span className="font-mono tabular-nums text-ink font-medium">
@@ -395,83 +573,144 @@ export function TripWizard({ prefill }: { prefill?: PrefillFromLead }) {
               {/* STEP 2 — activities by day */}
               {step === 2 && (
                 <>
-                  <p className="text-sm text-muted -mt-2">
-                    Add things they want to do and pin each to a day. We&apos;ll
-                    build the day around them — anything you skip, we fill in.
-                  </p>
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <Input
-                      placeholder="e.g. Floating market tour"
-                      value={draftActivity}
-                      onChange={(e) => setDraftActivity(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          addActivity();
-                        }
-                      }}
-                      className="flex-1"
-                    />
-                    <Select
-                      value={String(Math.min(Math.max(1, draftDay), totalDays || 1))}
-                      onValueChange={(v) => setDraftDay(Number(v))}
+                  <div className="-mt-2 flex items-start justify-between gap-4">
+                    <p className="text-sm text-muted">
+                      {autoFill
+                        ? "We've pre-filled well-known activities from our checked list. Remove any, add your own, or tap an idea."
+                        : "Add what they want to do on each day. Days you leave empty become free days."}
+                    </p>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={autoFill}
+                      onClick={toggleAutoFill}
+                      className="flex shrink-0 items-center gap-2 text-xs text-muted"
                     >
-                      <SelectTrigger className="sm:w-44">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Array.from({ length: totalDays }).map((_, i) => (
-                          <SelectItem key={i} value={String(i + 1)}>
-                            {dayLabel(i + 1, dayMap)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Button variant="outline" onClick={addActivity}>
-                      <Plus className="h-3.5 w-3.5" />
-                      Add
-                    </Button>
+                      <span
+                        className={cn(
+                          "relative h-5 w-9 rounded-full transition-colors",
+                          autoFill ? "bg-gold-deep" : "bg-line"
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "absolute top-0.5 h-4 w-4 rounded-full bg-paper shadow-soft transition-all",
+                            autoFill ? "left-[18px]" : "left-0.5"
+                          )}
+                        />
+                      </span>
+                      Pre-fill
+                    </button>
                   </div>
 
-                  <div className="space-y-4">
-                    {Array.from({ length: totalDays }).map((_, i) => {
-                      const dayActs = activities.filter((a) => a.day === i + 1);
-                      if (dayActs.length === 0) return null;
+                  <div className="space-y-3">
+                    {dayShapes.map((shape, i) => {
+                      const day = i + 1;
+                      const city = shape.city;
+                      const dayActs = activities.filter((a) => a.day === day);
+                      const onTrip = new Set(activities.map((a) => normalize(a.text)));
+                      const ideas = activitiesFor(city, { travelType })
+                        .filter((a) => !onTrip.has(normalize(a.name)))
+                        .filter((a) => !a.months || !travelMonth || a.months.includes(travelMonth))
+                        .slice(0, shape.departure ? 0 : 4);
                       return (
-                        <div key={i}>
-                          <p className="text-[11px] uppercase tracking-[0.2em] text-gold-deep mb-2">
-                            {dayLabel(i + 1, dayMap)}
-                          </p>
-                          <div className="space-y-1.5">
-                            {dayActs.map((a) => (
-                              <div
+                        <div key={i} className="rounded-[10px] border border-line bg-paper-2 p-3">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-gold-deep">
+                              Day {day}
+                            </span>
+                            <span className="text-sm font-medium text-ink truncate">{city || "—"}</span>
+                            {shape.arrival && <DayBadge icon={<PlaneLanding className="h-3 w-3" />} label="Arrival" />}
+                            {shape.transfer && <DayBadge icon={<Car className="h-3 w-3" />} label="Transfer" />}
+                            {shape.departure && <DayBadge icon={<PlaneTakeoff className="h-3 w-3" />} label="Departure" />}
+                          </div>
+
+                          {dayActs.length > 0 && (
+                            <ul className="mt-2 space-y-1.5">
+                              {dayActs.map((a) => {
+                                const lib = findActivity(city, a.text);
+                                return (
+                                  <li
+                                    key={a.id}
+                                    className="flex items-start gap-2 rounded-[8px] border border-line bg-paper px-3 py-2"
+                                  >
+                                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold-deep" />
+                                    <div className="min-w-0 flex-1">
+                                      <p className="text-sm text-ink">
+                                        {a.text}
+                                        {lib && (
+                                          <span className="ml-2 text-xs text-muted">{lib.duration}</span>
+                                        )}
+                                      </p>
+                                      {lib && (
+                                        <p className="text-xs text-muted line-clamp-1" title={lib.blurb}>
+                                          {lib.blurb}
+                                        </p>
+                                      )}
+                                    </div>
+                                    {a.auto && (
+                                      <span title="Suggested from the TripOS library" className="mt-0.5 text-gold-deep">
+                                        <Sparkles className="h-3.5 w-3.5" />
+                                      </span>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => removeActivity(a.id)}
+                                      className="mt-0.5 text-muted hover:text-bad"
+                                      aria-label={`Remove ${a.text}`}
+                                    >
+                                      <X className="h-3.5 w-3.5" />
+                                    </button>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          )}
+                          {dayActs.length === 0 && (
+                            <p className="mt-1.5 text-xs text-faint italic">
+                              {shape.departure
+                                ? "Check-out and departure transfer."
+                                : shape.arrival
+                                  ? "Arrival and check-in, the rest of the day at leisure."
+                                  : "Free day at leisure."}
+                            </p>
+                          )}
+
+                          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                            <SuggestInput
+                              aria-label={`Add an activity to day ${day}`}
+                              placeholder={city ? `Add an activity in ${city}…` : "Add an activity…"}
+                              value={drafts[day] ?? ""}
+                              onChange={(t) => setDrafts((d) => ({ ...d, [day]: t }))}
+                              suggest={(q) => {
+                                const key = normalize(q);
+                                return activitiesFor(city, { travelType })
+                                  .filter((a) => !dayActs.some((x) => normalize(x.text) === normalize(a.name)))
+                                  .filter((a) => !key || normalize(a.name).includes(key))
+                                  .slice(0, 8)
+                                  .map((a) => ({ key: a.id, label: a.name, sub: a.duration }));
+                              }}
+                              onPick={(sug) => addActivity(day, sug.label)}
+                              onEnter={(text) => addActivity(day, text)}
+                              className="min-w-[200px] flex-1"
+                              inputClassName="h-8 text-xs"
+                            />
+                            {ideas.map((a) => (
+                              <button
                                 key={a.id}
-                                className="flex items-center gap-2 rounded-[8px] border border-line bg-paper-2 px-3 py-2"
+                                type="button"
+                                title={a.blurb}
+                                onClick={() => addActivity(day, a.name)}
+                                className="inline-flex items-center gap-1 rounded-full border border-line bg-paper px-2.5 py-1 text-xs text-ink hover:border-[var(--gold-line)] transition-colors"
                               >
-                                <span className="h-1.5 w-1.5 rounded-full bg-gold-deep shrink-0" />
-                                <span className="flex-1 text-sm text-ink">
-                                  {a.text}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => removeActivity(a.id)}
-                                  className="text-muted hover:text-bad"
-                                  aria-label="Remove activity"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
-                              </div>
+                                <Plus className="h-3 w-3 text-gold-deep" />
+                                {a.name}
+                              </button>
                             ))}
                           </div>
                         </div>
                       );
                     })}
-                    {activities.length === 0 && (
-                      <p className="text-sm text-faint italic">
-                        No must-dos yet — that&apos;s fine, we&apos;ll suggest a
-                        full day-by-day plan.
-                      </p>
-                    )}
                   </div>
                 </>
               )}
@@ -591,15 +830,13 @@ export function TripWizard({ prefill }: { prefill?: PrefillFromLead }) {
   );
 }
 
-function dayLabel(
-  day: number,
-  dayMap: { city: string; departure?: boolean }[]
-): string {
-  const entry = dayMap[day - 1];
-  const city = entry?.city?.trim();
-  const tail = city ? ` · ${city}` : "";
-  const dep = entry?.departure ? " (departure)" : "";
-  return `Day ${day}${tail}${dep}`;
+function DayBadge({ icon, label }: { icon: ReactNode; label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-gold-soft px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-gold-deep">
+      {icon}
+      {label}
+    </span>
+  );
 }
 
 function Pills<T extends string>({

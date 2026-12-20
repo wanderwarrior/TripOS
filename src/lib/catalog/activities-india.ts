@@ -1,0 +1,457 @@
+import type { CityRows } from "./rows";
+
+// India. Long-running sights and experiences only, no prices.
+export const INDIA: CityRows = {
+  delhi: [
+    ["Red Fort", "culture", "1h", "am", "family culture", "Mughal fort of red sandstone in Old Delhi, a UNESCO World Heritage Site."],
+    ["Chandni Chowk rickshaw ride", "food", "2h", "am", "culture budget", "Cycle-rickshaw through Old Delhi's lanes, with time for street food and Jama Masjid."],
+    ["Qutub Minar", "culture", "1h", "pm", "family culture", "Twelfth-century minaret and ruins in Mehrauli, a UNESCO World Heritage Site."],
+    ["Humayun's Tomb", "culture", "1h", "pm", "couples culture", "Garden tomb that inspired the Taj Mahal; calm, green and photogenic."],
+    ["India Gate & Kartavya Path", "sight", "1h", "eve", "family budget", "War memorial and ceremonial boulevard, lit up in the evening."],
+    ["Swaminarayan Akshardham", "spiritual", "half", "pm", "family culture", "Vast carved temple complex with exhibitions and an evening water show; phones are not allowed inside."],
+    ["Lotus Temple", "spiritual", "1h", "pm", "family budget", "Baháʼí house of worship shaped like a lotus flower, open to all faiths."],
+  ],
+  agra: [
+    ["Taj Mahal at sunrise", "culture", "2h", "am", "couples family culture", "The marble mausoleum in soft morning light; the Taj Mahal is closed on Fridays."],
+    ["Agra Fort", "culture", "1h", "am", "family culture", "Red sandstone Mughal fort with views across the Yamuna to the Taj."],
+    ["Mehtab Bagh sunset", "sight", "1h", "eve", "couples", "Riverside Mughal garden facing the Taj Mahal, best at sunset."],
+    ["Fatehpur Sikri", "culture", "2h", "pm", "culture", "Akbar's abandoned red sandstone capital, about an hour from Agra."],
+  ],
+  varanasi: [
+    ["Ganga Aarti at Dashashwamedh Ghat", "spiritual", "eve", "eve", "family couples culture", "The nightly fire ceremony on the ghats, best watched from a boat."],
+    ["Sunrise boat ride on the Ganga", "spiritual", "1h", "am", "couples culture", "Rowing past the ghats at dawn as the city wakes."],
+    ["Kashi Vishwanath Temple", "spiritual", "1h", "am", "family culture", "One of the twelve Jyotirlingas, reached through the Kashi Vishwanath Corridor."],
+    ["Sarnath", "spiritual", "half", "pm", "family culture", "Where the Buddha gave his first sermon; Dhamek Stupa and the museum."],
+  ],
+  ayodhya: [
+    ["Shri Ram Janmabhoomi Mandir darshan", "spiritual", "2h", "am", "family culture", "Darshan at the Ram Mandir; phones and bags go in the lockers."],
+    ["Hanuman Garhi", "spiritual", "1h", "am", "family culture", "Hilltop Hanuman temple reached by a flight of steps."],
+    ["Saryu Aarti at Ram ki Paidi", "spiritual", "eve", "eve", "family culture", "Evening aarti on the banks of the Saryu."],
+    ["Kanak Bhawan", "spiritual", "1h", "pm", "family culture", "Temple dedicated to Sita and Ram, known for its gilded idols."],
+  ],
+  "mathura-vrindavan": [
+    ["Shri Krishna Janmabhoomi", "spiritual", "1h", "am", "family culture", "Temple complex at the birthplace of Lord Krishna in Mathura."],
+    ["Banke Bihari Temple", "spiritual", "1h", "am", "family culture", "Vrindavan's most visited Krishna temple; very crowded on weekends and festivals."],
+    ["Prem Mandir evening lights", "spiritual", "1h", "eve", "family couples", "White marble temple in Vrindavan, lit in changing colours after dark."],
+    ["ISKCON Vrindavan", "spiritual", "1h", "pm", "family culture", "Krishna Balaram Mandir, known for its kirtan."],
+    ["Govardhan Parikrama", "spiritual", "half", "am", "culture", "Circuit of Govardhan Hill, done on foot or by vehicle."],
+  ],
+  prayagraj: [
+    ["Triveni Sangam boat ride", "spiritual", "2h", "am", "family culture", "Boat to the confluence of the Ganga, Yamuna and mythical Saraswati."],
+    ["Anand Bhawan", "culture", "1h", "pm", "family culture", "The Nehru family's ancestral home, now a museum."],
+  ],
+  jaipur: [
+    ["Amber Fort", "culture", "half", "am", "family couples culture", "Hilltop Rajput fort with mirror halls; go early to beat the heat and the queues."],
+    ["City Palace", "culture", "1h", "pm", "family culture", "Royal residence and museum in the heart of the old city."],
+    ["Hawa Mahal", "sight", "1h", "pm", "family budget", "The five-storey 'Palace of Winds' with its honeycomb windows."],
+    ["Jantar Mantar", "culture", "1h", "pm", "culture", "Eighteenth-century astronomical observatory, a UNESCO World Heritage Site."],
+    ["Nahargarh Fort sunset", "sight", "1h", "eve", "couples", "Hill fort with sweeping views over the Pink City at sunset."],
+    ["Chokhi Dhani village evening", "culture", "eve", "eve", "family kids", "Rajasthani village-style evening with folk dance and a traditional vegetarian dinner."],
+    ["Johari & Bapu Bazaar shopping", "shopping", "2h", "pm", "budget", "Old-city bazaars for jewellery, block-print textiles and mojaris."],
+  ],
+  udaipur: [
+    ["City Palace Udaipur", "culture", "2h", "am", "family couples culture", "Sprawling lakeside palace complex and museum."],
+    ["Lake Pichola boat ride", "cruise", "1h", "eve", "couples family", "Sunset boat on Lake Pichola, usually with a stop at Jag Mandir."],
+    ["Saheliyon ki Bari", "sight", "1h", "am", "family", "Garden of fountains and lotus pools built for the royal ladies."],
+    ["Dharohar folk dance at Bagore ki Haveli", "show", "1h", "eve", "family culture", "Evening Rajasthani folk dance show in a lakeside haveli."],
+    ["Sajjangarh Monsoon Palace", "sight", "1h", "eve", "couples", "Hilltop palace with sunset views over the lakes."],
+    ["Kumbhalgarh Fort & Ranakpur Temple", "culture", "full", "full", "culture", "Day trip to the fort with India's longest wall and the marble Jain temple at Ranakpur."],
+  ],
+  jodhpur: [
+    ["Mehrangarh Fort", "culture", "2h", "am", "family couples culture", "Massive cliff-top fort and museum above the blue city."],
+    ["Jaswant Thada", "culture", "1h", "am", "culture", "White marble cenotaph next to Mehrangarh."],
+    ["Umaid Bhawan Palace Museum", "culture", "1h", "pm", "luxury culture", "Art Deco palace; part is a museum, part a hotel and royal residence."],
+    ["Clock Tower market walk", "shopping", "1h", "eve", "budget", "Sardar Market for spices, textiles and street snacks."],
+  ],
+  jaisalmer: [
+    ["Jaisalmer Fort", "culture", "2h", "am", "family culture", "A living sandstone fort with homes, shops and Jain temples inside."],
+    ["Patwon ki Haveli", "culture", "1h", "am", "culture", "Cluster of five intricately carved merchant havelis."],
+    ["Sam Sand Dunes camel safari & cultural evening", "adventure", "eve", "eve", "family couples kids", "Camel or jeep ride on the dunes at sunset, then folk music and dinner at a desert camp."],
+    ["Gadisar Lake", "sight", "1h", "am", "couples budget", "Historic water reservoir with temples and boating, lovely at sunrise."],
+    ["Kuldhara abandoned village", "culture", "1h", "pm", "adventure", "Deserted village of the Paliwal Brahmins, usually combined with Sam."],
+  ],
+  pushkar: [
+    ["Brahma Temple", "spiritual", "1h", "am", "family culture", "One of very few temples dedicated to Lord Brahma."],
+    ["Pushkar Lake ghats", "spiritual", "1h", "eve", "couples culture", "Sacred lake ringed by 52 ghats; evening aarti on the ghats."],
+    ["Savitri Mata Temple ropeway", "spiritual", "1h", "am", "family", "Ropeway to a hilltop temple with views over Pushkar."],
+    ["Ajmer Sharif Dargah", "spiritual", "1h", "pm", "culture", "Shrine of Khwaja Moinuddin Chishti, about 30 minutes from Pushkar."],
+  ],
+  ranthambore: [
+    ["Ranthambore jeep safari", "nature", "half", "am", "family adventure", "Morning or afternoon safari in Ranthambore National Park, known for tigers; book zones in advance. The core zones close in the monsoon.", "10-6"],
+    ["Ranthambore Fort & Ganesh Temple", "culture", "2h", "pm", "culture", "Hill fort inside the park with the Trinetra Ganesh Temple."],
+  ],
+  "mount-abu": [
+    ["Dilwara Jain Temples", "spiritual", "1h", "pm", "culture", "Marble Jain temples with extraordinary carving; strict dress code, no photography."],
+    ["Nakki Lake boating", "sight", "1h", "eve", "family couples", "Boating on the lake at the centre of town."],
+    ["Guru Shikhar", "sight", "1h", "am", "family", "The highest point of the Aravallis, with a small temple at the top."],
+  ],
+  bikaner: [
+    ["Junagarh Fort", "culture", "2h", "am", "culture", "Fort with richly painted palaces, never conquered."],
+    ["Karni Mata Temple, Deshnoke", "spiritual", "1h", "pm", "culture", "The famous temple of rats, 30 km from Bikaner."],
+  ],
+  amritsar: [
+    ["Golden Temple (Harmandir Sahib)", "spiritual", "2h", "am", "family couples culture", "The holiest Sikh shrine; cover your head, and eat at the langar if you like."],
+    ["Wagah–Attari border ceremony", "show", "half", "pm", "family culture", "The evening flag-lowering ceremony at the border; arrive early for seats."],
+    ["Jallianwala Bagh", "culture", "1h", "am", "family culture", "Memorial garden to the 1919 massacre, near the Golden Temple."],
+    ["Partition Museum", "culture", "1h", "pm", "culture", "Museum of the 1947 Partition at the Town Hall."],
+  ],
+  shimla: [
+    ["Mall Road & The Ridge", "sight", "2h", "eve", "family couples budget", "Shimla's pedestrian heart, with Christ Church and colonial buildings."],
+    ["Kufri excursion", "nature", "half", "am", "family kids", "Hill station near Shimla with pony rides and snow in winter."],
+    ["Jakhoo Temple", "spiritual", "1h", "am", "family", "Hanuman temple on Shimla's highest hill, with a large statue."],
+    ["Kalka–Shimla toy train", "sight", "half", "am", "family couples", "UNESCO heritage narrow-gauge railway through tunnels and pine forest."],
+  ],
+  manali: [
+    ["Solang Valley", "adventure", "half", "am", "family adventure kids", "Ropeway, paragliding and snow activities, depending on season."],
+    ["Atal Tunnel & Sissu", "nature", "full", "full", "family couples", "Drive through the Atal Tunnel to the Lahaul valley; roads can close after heavy snow."],
+    ["Rohtang Pass", "nature", "full", "full", "adventure family", "High mountain pass; needs a permit and is open roughly May to November.", "5-11"],
+    ["Hadimba Devi Temple", "spiritual", "1h", "am", "family culture", "Wooden pagoda-style temple in a cedar forest."],
+    ["Old Manali & Vashisht hot springs", "relax", "2h", "pm", "couples budget", "Cafés in Old Manali and the natural hot springs at Vashisht temple."],
+    ["Beas river rafting in Kullu", "adventure", "2h", "am", "adventure", "Rafting near Kullu, mostly in the warmer months.", "4-10"],
+  ],
+  dharamshala: [
+    ["Tsuglagkhang (Dalai Lama Temple)", "spiritual", "1h", "am", "culture couples", "The main temple complex in McLeod Ganj."],
+    ["Bhagsu waterfall walk", "nature", "1h", "pm", "family budget", "Short walk from McLeod Ganj to the waterfall and Bhagsunag temple."],
+    ["Triund trek", "adventure", "full", "full", "adventure", "Popular day or overnight hike with views of the Dhauladhar range."],
+    ["Norbulingka Institute", "culture", "1h", "pm", "culture", "Centre for Tibetan arts with gardens and workshops."],
+  ],
+  dalhousie: [
+    ["Khajjiar meadow", "nature", "half", "am", "family couples", "Meadow and lake ringed by deodar forest, 24 km from Dalhousie."],
+    ["Panchpula", "nature", "1h", "pm", "family", "Streams and small waterfalls near Dalhousie."],
+  ],
+  kasol: [
+    ["Manikaran Sahib", "spiritual", "1h", "am", "family culture", "Gurudwara and hot springs on the Parvati river."],
+    ["Chalal village walk", "nature", "1h", "pm", "budget adventure", "Easy riverside walk from Kasol."],
+  ],
+  spiti: [
+    ["Key Monastery", "spiritual", "1h", "am", "culture adventure", "Hilltop Tibetan Buddhist monastery above the Spiti river."],
+    ["Chandratal Lake", "nature", "full", "full", "adventure", "High-altitude lake, reachable only in summer.", "6-10"],
+  ],
+  srinagar: [
+    ["Dal Lake shikara ride", "cruise", "1h", "eve", "couples family", "Shikara ride past floating gardens and markets, best at sunset."],
+    ["Mughal Gardens", "sight", "half", "am", "family couples", "Nishat Bagh, Shalimar Bagh and Chashme Shahi above the Dal Lake."],
+    ["Shankaracharya Temple", "spiritual", "1h", "am", "culture", "Hilltop Shiva temple with views over Srinagar."],
+    ["Indira Gandhi Tulip Garden", "nature", "1h", "am", "family couples", "Asia's largest tulip garden, open for a few weeks in spring (late March to April).", "3-4"],
+    ["Houseboat stay on Dal or Nigeen Lake", "relax", "eve", "eve", "couples luxury", "Night on a carved cedar houseboat."],
+  ],
+  gulmarg: [
+    ["Gulmarg Gondola", "adventure", "half", "am", "family adventure", "Cable car to Kongdori and, weather permitting, Apharwat; book tickets online."],
+    ["Skiing or snow play", "adventure", "half", "pm", "adventure kids", "Ski lessons and snow activities in winter.", "12-3"],
+    ["Pony ride to the meadows", "nature", "1h", "pm", "family kids", "Pony ride across the Gulmarg meadows in summer.", "5-10"],
+  ],
+  pahalgam: [
+    ["Betaab Valley", "nature", "2h", "am", "family couples", "Green valley on the Lidder river."],
+    ["Aru Valley", "nature", "2h", "pm", "family couples", "Meadows and pine forest 12 km from Pahalgam."],
+    ["Chandanwari", "nature", "2h", "am", "family", "Valley on the Amarnath Yatra route, with snow well into summer."],
+  ],
+  sonamarg: [
+    ["Thajiwas Glacier", "nature", "half", "am", "family adventure", "Pony ride or walk to the glacier."],
+  ],
+  katra: [
+    ["Mata Vaishno Devi Yatra", "spiritual", "full", "full", "family culture", "Trek, pony or helicopter to the holy cave; register for the yatra slip in advance."],
+  ],
+  leh: [
+    ["Shanti Stupa", "spiritual", "1h", "eve", "couples culture", "White hilltop stupa with sunset views over Leh."],
+    ["Leh Palace", "culture", "1h", "am", "culture", "Seventeenth-century royal palace above the old town."],
+    ["Thiksey & Hemis Monasteries", "spiritual", "half", "am", "culture", "Two of Ladakh's grandest monasteries; Thiksey's morning prayers are moving."],
+    ["Magnetic Hill & Sangam", "sight", "half", "pm", "family", "The 'gravity hill' and the confluence of the Indus and Zanskar."],
+    ["Hall of Fame", "culture", "1h", "pm", "family culture", "Army museum honouring soldiers who served in Ladakh."],
+  ],
+  nubra: [
+    ["Khardung La drive", "nature", "half", "am", "adventure", "One of the world's highest motorable passes, on the way to Nubra; needs an inner line permit."],
+    ["Hunder sand dunes & Bactrian camels", "adventure", "1h", "pm", "family kids", "Cold desert dunes with double-humped camel rides."],
+    ["Diskit Monastery", "spiritual", "1h", "am", "culture", "Oldest monastery in Nubra with a large Maitreya Buddha."],
+  ],
+  pangong: [
+    ["Pangong Lake", "nature", "half", "pm", "couples family", "High-altitude lake that changes colour through the day; reached via Chang La. Nights are cold."],
+  ],
+  rishikesh: [
+    ["Ganga Aarti at Parmarth Niketan", "spiritual", "eve", "eve", "family couples culture", "Evening aarti on the ghats of Parmarth Niketan ashram."],
+    ["White water rafting on the Ganga", "adventure", "half", "am", "adventure", "Rafting from Shivpuri or Marine Drive, usually September to June.", "9-6"],
+    ["Laxman Jhula & Ram Jhula area", "sight", "1h", "pm", "family budget", "Walk the suspension-bridge area with its cafés and temples."],
+    ["Beatles Ashram", "culture", "1h", "am", "culture", "Ruins of the Maharishi ashram, covered in murals."],
+    ["Yoga class", "relax", "1h", "am", "couples", "Drop-in class in the 'yoga capital of the world'."],
+  ],
+  haridwar: [
+    ["Ganga Aarti at Har Ki Pauri", "spiritual", "eve", "eve", "family culture", "The famous evening aarti at Haridwar's most sacred ghat."],
+    ["Mansa Devi Temple ropeway", "spiritual", "1h", "am", "family", "Ropeway to the hilltop Mansa Devi temple."],
+    ["Chandi Devi Temple", "spiritual", "1h", "am", "family culture", "Temple on Neel Parvat, reached by ropeway."],
+  ],
+  mussoorie: [
+    ["Mall Road", "sight", "1h", "eve", "family couples budget", "The hill station's promenade."],
+    ["Kempty Falls", "nature", "2h", "am", "family kids", "Waterfall 15 km from Mussoorie."],
+    ["Gun Hill ropeway", "sight", "1h", "pm", "family", "Ropeway from Mall Road to a viewpoint over the Doon valley."],
+  ],
+  nainital: [
+    ["Naini Lake boating", "sight", "1h", "pm", "family couples", "Rowing or pedal boat on the lake."],
+    ["Naina Devi Temple", "spiritual", "1h", "am", "family", "Temple on the northern shore of the lake."],
+    ["Snow View Point", "sight", "1h", "am", "family", "Cable car to a viewpoint of the Himalayan peaks."],
+    ["Lake tour: Bhimtal, Sattal & Naukuchiatal", "nature", "half", "am", "family couples", "Drive around the lakes near Nainital."],
+  ],
+  "jim-corbett": [
+    ["Corbett jeep safari", "nature", "half", "am", "family adventure", "Safari in one of Corbett's zones; book permits in advance. Most zones close in the monsoon.", "10-6"],
+    ["Garjia Devi Temple", "spiritual", "1h", "pm", "family", "Temple on a rock in the Kosi river."],
+  ],
+  auli: [
+    ["Skiing in Auli", "adventure", "full", "full", "adventure", "Ski slopes with Nanda Devi views, in winter when snow allows.", "1-3"],
+  ],
+  goa: [
+    ["North Goa beaches", "relax", "half", "pm", "family couples budget", "Baga, Calangute, Candolim and Anjuna, with beach shacks and water sports."],
+    ["Fort Aguada", "sight", "1h", "pm", "family", "Seventeenth-century Portuguese fort and lighthouse."],
+    ["Old Goa churches", "culture", "2h", "am", "family culture", "Basilica of Bom Jesus and Sé Cathedral, a UNESCO World Heritage Site."],
+    ["Mandovi river cruise", "cruise", "1h", "eve", "family couples", "Evening cruise from Panaji with Goan music and dance."],
+    ["Dudhsagar Falls", "nature", "full", "full", "adventure family", "Four-tiered waterfall on the Goa–Karnataka border; jeep access usually October to May.", "10-5"],
+    ["Spice plantation tour", "nature", "half", "am", "family", "Guided walk through a spice farm near Ponda, usually with a Goan lunch."],
+    ["Water sports at Calangute & Baga", "water", "2h", "am", "adventure kids", "Parasailing, jet ski and banana rides; operate outside the monsoon.", "10-5"],
+    ["South Goa beaches", "relax", "half", "pm", "couples luxury", "Quieter Palolem, Colva and Cabo de Rama."],
+  ],
+  mumbai: [
+    ["Gateway of India & Elephanta Caves", "culture", "half", "am", "family culture", "Ferry from the Gateway to the rock-cut cave temples; the caves are closed on Mondays."],
+    ["Marine Drive sunset", "sight", "1h", "eve", "couples budget", "The 'Queen's Necklace' promenade at dusk."],
+    ["Siddhivinayak Temple", "spiritual", "1h", "am", "family", "Mumbai's best-known Ganesh temple."],
+    ["South Mumbai heritage drive", "culture", "2h", "pm", "family culture", "CSMT, Kala Ghoda, Flora Fountain and Dhobi Ghat."],
+  ],
+  lonavala: [
+    ["Tiger's Leap & Lion's Point", "sight", "1h", "am", "family", "Cliff-edge viewpoints over the Sahyadri valleys, best in the monsoon."],
+    ["Karla & Bhaja Caves", "culture", "2h", "am", "culture", "Ancient Buddhist rock-cut caves."],
+    ["Bhushi Dam", "nature", "1h", "pm", "family", "Popular monsoon spot where water flows over steps."],
+  ],
+  mahabaleshwar: [
+    ["Arthur's Seat", "sight", "1h", "am", "family couples", "Viewpoint over the Savitri valley."],
+    ["Venna Lake", "sight", "1h", "eve", "family kids", "Boating and pony rides."],
+    ["Pratapgad Fort", "culture", "2h", "pm", "culture", "Shivaji Maharaj's hill fort."],
+    ["Strawberry farms", "food", "1h", "pm", "family kids", "Fresh strawberries, roughly November to April.", "11-4"],
+  ],
+  aurangabad: [
+    ["Ajanta Caves", "culture", "full", "full", "culture", "Buddhist cave murals, a UNESCO World Heritage Site; closed on Mondays."],
+    ["Ellora Caves", "culture", "half", "am", "family culture", "Hindu, Buddhist and Jain caves including the Kailasa temple; closed on Tuesdays."],
+    ["Bibi ka Maqbara", "culture", "1h", "pm", "family", "Mughal tomb modelled on the Taj Mahal."],
+    ["Grishneshwar Jyotirlinga", "spiritual", "1h", "am", "family culture", "One of the twelve Jyotirlingas, next to Ellora."],
+  ],
+  ahmedabad: [
+    ["Sabarmati Ashram", "culture", "1h", "am", "family culture", "Gandhi's home and the start of the Dandi March."],
+    ["Adalaj Stepwell", "culture", "1h", "am", "culture", "Five-storey carved stepwell from 1499."],
+    ["Old city heritage walk", "culture", "2h", "am", "culture", "Pols, havelis and mosques of India's first UNESCO World Heritage City."],
+    ["Akshardham Gandhinagar", "spiritual", "2h", "eve", "family", "Temple complex with an evening water show."],
+  ],
+  kutch: [
+    ["White Rann at sunset", "nature", "eve", "eve", "family couples", "The salt desert at Dhordo, best around full moon; Rann Utsav runs roughly November to February.", "11-2"],
+    ["Kala Dungar", "sight", "1h", "am", "family", "Highest point in Kutch, with views over the Rann."],
+    ["Bhuj Aina Mahal & Prag Mahal", "culture", "2h", "am", "culture", "Royal palaces of Bhuj."],
+    ["Craft villages", "shopping", "half", "pm", "culture", "Bhujodi and Hodka for weaving, embroidery and mud work."],
+  ],
+  kevadia: [
+    ["Statue of Unity viewing gallery", "sight", "2h", "am", "family", "The world's tallest statue, with a gallery inside at 153 m; closed on Mondays."],
+    ["Statue of Unity laser show", "show", "1h", "eve", "family kids", "Evening light and sound show projected on the statue."],
+    ["Jungle Safari & Cactus Garden", "nature", "2h", "pm", "family kids", "Zoological park and gardens around Ekta Nagar."],
+  ],
+  dwarka: [
+    ["Dwarkadhish Temple", "spiritual", "1h", "am", "family culture", "Krishna temple, one of the Char Dham."],
+    ["Bet Dwarka via Sudarshan Setu", "spiritual", "half", "am", "family culture", "Island temple of Krishna, reached by the cable-stayed bridge."],
+    ["Nageshwar Jyotirlinga", "spiritual", "1h", "pm", "family culture", "One of the twelve Jyotirlingas, near Dwarka."],
+  ],
+  somnath: [
+    ["Somnath Temple", "spiritual", "1h", "am", "family culture", "The first of the twelve Jyotirlingas, on the Arabian Sea."],
+    ["Somnath light and sound show", "show", "1h", "eve", "family", "Evening show on the temple's history."],
+  ],
+  "sasan-gir": [
+    ["Gir lion safari", "nature", "half", "am", "family adventure", "Jeep safari in Gir National Park, home of the Asiatic lion; permits online, park closed mid-June to mid-October.", "10-6"],
+    ["Devalia Safari Park", "nature", "1h", "pm", "family kids", "Fenced interpretation zone with near-certain lion sightings."],
+  ],
+  khajuraho: [
+    ["Western Group of Temples", "culture", "2h", "am", "couples culture", "Chandela temples famed for their sculpture, a UNESCO World Heritage Site."],
+    ["Khajuraho light and sound show", "show", "1h", "eve", "family", "Evening show narrated in the temple grounds."],
+    ["Panna National Park safari", "nature", "half", "am", "adventure", "Tiger reserve 30 km from Khajuraho."],
+  ],
+  ujjain: [
+    ["Mahakaleshwar Jyotirlinga", "spiritual", "2h", "am", "family culture", "One of the twelve Jyotirlingas; the dawn Bhasma Aarti needs advance booking."],
+    ["Shri Mahakal Lok", "spiritual", "1h", "eve", "family", "Temple corridor with sculptures, lit up at night."],
+    ["Omkareshwar Jyotirlinga", "spiritual", "full", "full", "family culture", "Island temple on the Narmada, about 140 km from Ujjain."],
+  ],
+  bandhavgarh: [
+    ["Bandhavgarh jeep safari", "nature", "half", "am", "adventure family", "Safari in a reserve known for a high tiger density; core zones close in the monsoon.", "10-6"],
+  ],
+  kanha: [
+    ["Kanha jeep safari", "nature", "half", "am", "adventure family", "Sal forest and meadows, home of the barasingha; core zones close in the monsoon.", "10-6"],
+  ],
+  kochi: [
+    ["Fort Kochi heritage walk", "culture", "2h", "am", "family culture", "St Francis Church, Dutch Cemetery and colonial streets."],
+    ["Chinese fishing nets", "sight", "1h", "eve", "couples budget", "The cantilevered nets on the Fort Kochi waterfront at sunset."],
+    ["Mattancherry Palace & Jew Town", "culture", "2h", "pm", "culture", "Dutch Palace murals, the Paradesi Synagogue and antique shops."],
+    ["Kathakali performance", "show", "1h", "eve", "culture couples", "Classical Kerala dance-drama; arrive early to watch the make-up."],
+  ],
+  munnar: [
+    ["Tea gardens & Tea Museum", "nature", "2h", "am", "family couples", "Rolling estates and the museum on tea processing."],
+    ["Eravikulam National Park", "nature", "half", "am", "family", "Home of the Nilgiri tahr; usually closed for calving around February to March.", "4-1"],
+    ["Mattupetty Dam & Echo Point", "sight", "half", "pm", "family kids", "Lake, boating and the echo point on the Top Station road."],
+    ["Top Station", "sight", "2h", "am", "couples", "Viewpoint on the Kerala–Tamil Nadu border, best on a clear morning."],
+  ],
+  thekkady: [
+    ["Periyar Lake boat ride", "nature", "2h", "am", "family", "Boat through the tiger reserve, watching for elephants and bison."],
+    ["Spice plantation tour", "nature", "2h", "pm", "family culture", "Cardamom, pepper and vanilla on a guided farm walk."],
+    ["Kalaripayattu show", "show", "1h", "eve", "family kids", "Kerala's martial art in a short evening show."],
+    ["Bamboo rafting in Periyar", "adventure", "half", "am", "adventure", "Guided forest trek and rafting run by the forest department."],
+  ],
+  alleppey: [
+    ["Houseboat cruise on the backwaters", "cruise", "full", "full", "couples family luxury", "Overnight or day cruise on a kettuvallam with meals cooked on board."],
+    ["Shikara ride", "cruise", "2h", "pm", "couples budget", "Small boat through narrow canals the houseboats cannot reach."],
+    ["Marari Beach", "relax", "2h", "eve", "couples", "Quiet beach 15 km north of Alleppey."],
+  ],
+  kumarakom: [
+    ["Kumarakom Bird Sanctuary", "nature", "2h", "am", "family", "Walk on Vembanad Lake, best in the early morning."],
+    ["Vembanad Lake sunset cruise", "cruise", "2h", "eve", "couples", "Sunset on Kerala's largest lake."],
+  ],
+  kovalam: [
+    ["Lighthouse Beach", "relax", "half", "pm", "couples family", "Kovalam's main crescent beach."],
+    ["Padmanabhaswamy Temple", "spiritual", "1h", "am", "family culture", "Thiruvananthapuram's temple; Hindus only, with a strict dress code (dhoti, saree)."],
+    ["Poovar backwater cruise", "cruise", "2h", "pm", "couples", "Mangroves and the golden sand estuary."],
+    ["Ayurvedic massage", "relax", "1h", "pm", "couples luxury", "Traditional Kerala Ayurveda session."],
+  ],
+  varkala: [
+    ["Varkala Cliff walk", "sight", "2h", "eve", "couples budget", "Cliff-top path of cafés above Papanasam beach."],
+    ["Janardhana Swamy Temple", "spiritual", "1h", "am", "culture", "Two-thousand-year-old Vishnu temple."],
+  ],
+  wayanad: [
+    ["Edakkal Caves", "culture", "2h", "am", "culture", "Neolithic rock carvings; a steep climb."],
+    ["Banasura Sagar Dam", "nature", "2h", "pm", "family", "India's largest earth dam, with boating."],
+    ["Pookode Lake", "nature", "1h", "pm", "family kids", "Freshwater lake with boating."],
+  ],
+  bengaluru: [
+    ["Lalbagh Botanical Garden", "nature", "1h", "am", "family", "Historic garden with the glass house."],
+    ["Bangalore Palace", "culture", "1h", "pm", "culture", "Tudor-style palace of the Wadiyars."],
+    ["Nandi Hills sunrise", "nature", "half", "am", "couples adventure", "Hill fort 60 km away, above the clouds on many mornings."],
+    ["ISKCON Temple Bengaluru", "spiritual", "1h", "eve", "family", "Large Krishna temple on Hare Krishna Hill."],
+  ],
+  mysuru: [
+    ["Mysore Palace", "culture", "2h", "am", "family couples culture", "Indo-Saracenic palace of the Wadiyars; illuminated on Sunday evenings and festivals."],
+    ["Chamundi Hills", "spiritual", "1h", "am", "family", "Chamundeshwari temple and the Nandi monolith."],
+    ["Brindavan Gardens", "sight", "2h", "eve", "family kids", "Terraced gardens below KRS dam, with an evening musical fountain."],
+    ["Srirangapatna", "culture", "2h", "pm", "culture", "Tipu Sultan's island capital and summer palace."],
+  ],
+  coorg: [
+    ["Abbey Falls", "nature", "1h", "am", "family", "Waterfall in the coffee estates near Madikeri."],
+    ["Dubare Elephant Camp", "nature", "2h", "am", "family kids", "Forest department camp on the Kaveri where you can watch elephants bathe."],
+    ["Namdroling Monastery", "spiritual", "1h", "pm", "family culture", "The Golden Temple at Bylakuppe, a Tibetan settlement."],
+    ["Raja's Seat sunset", "sight", "1h", "eve", "couples", "Garden viewpoint in Madikeri."],
+    ["Coffee plantation walk", "nature", "2h", "am", "couples", "Guided walk through a Coorg coffee estate."],
+  ],
+  hampi: [
+    ["Virupaksha Temple", "spiritual", "1h", "am", "culture", "Still-active temple at the heart of the Vijayanagara ruins."],
+    ["Vittala Temple & Stone Chariot", "culture", "2h", "am", "family culture", "The iconic stone chariot and musical pillars."],
+    ["Coracle ride on the Tungabhadra", "water", "1h", "pm", "family kids", "Round basket boat on the river."],
+    ["Hemakuta Hill sunset", "sight", "1h", "eve", "couples", "Sunset over the boulder landscape."],
+  ],
+  chikmagalur: [
+    ["Mullayanagiri", "nature", "half", "am", "adventure", "Karnataka's highest peak."],
+    ["Coffee estate visit", "nature", "2h", "pm", "couples", "Where coffee was first grown in India."],
+  ],
+  chennai: [
+    ["Kapaleeshwarar Temple, Mylapore", "spiritual", "1h", "am", "culture", "Dravidian Shiva temple with a colourful gopuram."],
+    ["Marina Beach", "sight", "1h", "eve", "family budget", "One of the world's longest urban beaches."],
+    ["Fort St George", "culture", "1h", "pm", "culture", "First English fortress in India, now with a museum."],
+  ],
+  mahabalipuram: [
+    ["Shore Temple", "culture", "1h", "am", "family culture", "Eighth-century granite temple by the sea, a UNESCO World Heritage Site."],
+    ["Pancha Rathas & Arjuna's Penance", "culture", "2h", "am", "culture", "Monolithic temples and the giant open-air relief."],
+  ],
+  ooty: [
+    ["Nilgiri Mountain Railway", "sight", "half", "am", "family couples", "UNESCO heritage toy train between Ooty and Coonoor or Mettupalayam; book well ahead."],
+    ["Government Botanical Garden", "nature", "1h", "am", "family", "Hillside garden laid out in 1848."],
+    ["Ooty Lake boating", "sight", "1h", "pm", "family kids", "Row and pedal boats on the lake."],
+    ["Doddabetta Peak", "sight", "1h", "am", "family", "Highest point of the Nilgiris."],
+  ],
+  kodaikanal: [
+    ["Kodai Lake boating & cycling", "sight", "2h", "pm", "family couples", "Star-shaped lake with boating and a cycle path around it."],
+    ["Coaker's Walk", "sight", "1h", "am", "couples", "Cliff-side walkway with valley views."],
+    ["Pillar Rocks", "sight", "1h", "am", "family", "Three granite pillars rising from the valley."],
+  ],
+  madurai: [
+    ["Meenakshi Amman Temple", "spiritual", "2h", "am", "family culture", "Vast temple of towering, painted gopurams; dress modestly."],
+    ["Thirumalai Nayakkar Palace", "culture", "1h", "pm", "culture", "Seventeenth-century palace with a light and sound show in the evening."],
+  ],
+  rameswaram: [
+    ["Ramanathaswamy Temple", "spiritual", "2h", "am", "family culture", "Jyotirlinga temple known for its long pillared corridors and holy wells."],
+    ["Dhanushkodi", "sight", "half", "pm", "family", "The ghost town at the tip of the island, where two seas meet."],
+    ["Pamban Bridge & Kalam Memorial", "sight", "1h", "pm", "family", "Sea bridge views and the Dr APJ Abdul Kalam National Memorial."],
+  ],
+  kanyakumari: [
+    ["Vivekananda Rock Memorial & Thiruvalluvar Statue", "spiritual", "2h", "am", "family culture", "Ferry to the rock memorials at India's southern tip."],
+    ["Sunrise and sunset at the tip", "sight", "1h", "eve", "couples family", "Where the Arabian Sea, Bay of Bengal and Indian Ocean meet."],
+  ],
+  pondicherry: [
+    ["French Quarter walk", "culture", "2h", "am", "couples culture", "Yellow colonial villas, bougainvillea and the Promenade."],
+    ["Auroville & Matrimandir viewpoint", "spiritual", "half", "am", "culture", "Experimental township; the Matrimandir is seen from a viewpoint unless booked in advance."],
+    ["Paradise Beach", "relax", "half", "pm", "family couples", "Reached by a short boat ride from Chunnambar."],
+  ],
+  "port-blair": [
+    ["Cellular Jail & light and sound show", "culture", "eve", "pm", "family culture", "The colonial-era prison, now a national memorial, with an evening show."],
+    ["Ross Island (Netaji Subhas Chandra Bose Dweep)", "culture", "2h", "am", "family", "Ruins of the British headquarters, reclaimed by banyan trees."],
+    ["North Bay Island", "water", "half", "am", "family kids", "Glass-bottom boat, snorkelling and sea walk."],
+    ["Chidiya Tapu sunset", "sight", "1h", "eve", "couples", "Southern tip of South Andaman, known for sunsets."],
+  ],
+  havelock: [
+    ["Radhanagar Beach", "relax", "half", "pm", "couples family", "Often ranked among Asia's best beaches; stay for sunset."],
+    ["Elephant Beach snorkelling", "water", "half", "am", "family kids adventure", "Boat to a reef beach with snorkelling and sea walk."],
+    ["Discover scuba dive", "adventure", "half", "am", "adventure couples", "Intro dive with a certified instructor; no experience needed."],
+  ],
+  neil: [
+    ["Natural Bridge", "sight", "1h", "am", "family", "Natural rock arch, best seen at low tide."],
+    ["Laxmanpur Beach sunset", "sight", "1h", "eve", "couples", "Wide white beach on the west coast of Neil."],
+  ],
+  puri: [
+    ["Jagannath Temple", "spiritual", "2h", "am", "family culture", "One of the Char Dham; only Hindus may enter."],
+    ["Konark Sun Temple", "culture", "half", "pm", "family culture", "Thirteenth-century temple carved as a chariot, a UNESCO World Heritage Site."],
+    ["Chilika Lake dolphins", "nature", "half", "am", "family kids", "Boat from Satapada to see Irrawaddy dolphins."],
+  ],
+  bhubaneswar: [
+    ["Lingaraj Temple", "spiritual", "1h", "am", "culture", "Eleventh-century Kalinga-style Shiva temple."],
+    ["Udayagiri & Khandagiri Caves", "culture", "2h", "am", "culture", "Jain rock-cut caves from the second century BCE."],
+    ["Dhauli Shanti Stupa", "spiritual", "1h", "eve", "family", "Peace pagoda where the Kalinga war was fought."],
+  ],
+  kolkata: [
+    ["Victoria Memorial", "culture", "2h", "am", "family culture", "Marble memorial and museum set in gardens."],
+    ["Dakshineswar Kali Temple & Belur Math", "spiritual", "half", "am", "family culture", "Riverside temple and the Ramakrishna Mission headquarters, linked by ferry."],
+    ["Howrah Bridge & Mullick Ghat flower market", "sight", "1h", "am", "culture", "The cantilever bridge and the flower market beneath it."],
+    ["Kumartuli potters' quarter", "culture", "1h", "pm", "culture", "Where clay idols for Durga Puja are made."],
+  ],
+  darjeeling: [
+    ["Tiger Hill sunrise", "nature", "2h", "am", "couples family", "Sunrise over Kanchenjunga; leave around 4 a.m."],
+    ["Darjeeling Himalayan Railway joyride", "sight", "2h", "pm", "family kids", "UNESCO heritage toy train to Ghoom via the Batasia Loop."],
+    ["Himalayan Mountaineering Institute & zoo", "culture", "2h", "am", "family kids", "Everest museum and the Padmaja Naidu Himalayan Zoological Park."],
+    ["Tea estate visit", "nature", "1h", "pm", "couples", "Factory tour and tasting at a Darjeeling estate."],
+  ],
+  gangtok: [
+    ["Tsomgo Lake & Baba Mandir", "nature", "full", "full", "family couples", "Glacial lake at 12,300 ft; needs a permit arranged through a registered agent."],
+    ["Nathu La Pass", "nature", "full", "full", "adventure", "Border pass with China; Indian nationals only, with a permit."],
+    ["MG Marg evening", "shopping", "1h", "eve", "family budget", "Gangtok's pedestrian high street."],
+    ["Rumtek Monastery", "spiritual", "2h", "am", "culture", "Seat of the Karmapa lineage."],
+    ["Gangtok ropeway & viewpoints", "sight", "half", "pm", "family", "Ropeway, Ganesh Tok and Hanuman Tok."],
+  ],
+  pelling: [
+    ["Pelling Skywalk & Chenrezig statue", "sight", "1h", "am", "family", "Glass skywalk beside a giant Chenrezig statue."],
+    ["Pemayangtse Monastery", "spiritual", "1h", "am", "culture", "One of Sikkim's oldest monasteries."],
+    ["Khecheopalri Lake", "nature", "1h", "pm", "family", "Sacred lake in the forest."],
+  ],
+  lachung: [
+    ["Yumthang Valley", "nature", "full", "full", "family couples", "The 'Valley of Flowers', with rhododendrons in spring; needs a permit."],
+    ["Zero Point (Yumesamdong)", "nature", "half", "am", "adventure", "Snow point at around 15,000 ft, beyond Yumthang."],
+  ],
+  shillong: [
+    ["Umiam Lake", "nature", "1h", "am", "family", "Reservoir on the way into Shillong."],
+    ["Mawlynnong & living root bridge", "nature", "full", "full", "family culture", "'Asia's cleanest village' and the Riwai root bridge."],
+    ["Dawki & the Umngot river", "nature", "full", "full", "couples", "Boating on the famously clear river, best November to April.", "11-4"],
+    ["Laitlum Canyons", "nature", "2h", "am", "adventure", "Cliff-top viewpoint over the valleys."],
+  ],
+  cherrapunji: [
+    ["Nohkalikai Falls", "nature", "1h", "am", "family", "One of India's tallest plunge waterfalls."],
+    ["Mawsmai Cave", "adventure", "1h", "pm", "family kids", "Short, lit limestone cave."],
+    ["Double Decker Root Bridge trek", "adventure", "full", "full", "adventure", "Steep trek of about 3,500 steps to Nongriat."],
+  ],
+  guwahati: [
+    ["Kamakhya Temple", "spiritual", "2h", "am", "family culture", "One of the Shakti Peethas, on Nilachal Hill."],
+    ["Brahmaputra sunset cruise", "cruise", "2h", "eve", "couples", "Evening river cruise."],
+  ],
+  kaziranga: [
+    ["Kaziranga jeep safari", "nature", "half", "am", "family adventure", "Safari to see the one-horned rhino; the park is usually open November to April.", "11-4"],
+  ],
+};
