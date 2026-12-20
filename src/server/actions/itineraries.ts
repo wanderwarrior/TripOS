@@ -7,6 +7,8 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { assertCan, requireAgency } from "@/lib/session";
 import { dayNumberForDate } from "@/lib/utils";
+import { z } from "zod";
+import { anotherPhoto, attachTripPhotos } from "@/server/services/trip-photos";
 import {
   blankDay,
   generateItineraryAI,
@@ -165,8 +167,9 @@ export async function regenerateItineraryAction(tripId: string) {
     dayPlans: dayPlans.length > 0 ? dayPlans : undefined,
   }));
 
+  // Days that still have no photo (older trips, new days) get one now.
   const merged = normalizeContent(
-    mergeStructuredOntoAI(aiContent, existingContent)
+    await attachTripPhotos(mergeStructuredOntoAI(aiContent, existingContent), trip.destination)
   );
 
   if (existing) {
@@ -396,4 +399,30 @@ export async function setTripTemplateAction(tripId: string, template: string | n
   revalidatePath(`/trips/${tripId}`);
   revalidatePath(`/trips/${tripId}/preview`);
   return { ok: true as const, template };
+}
+
+const anotherPhotoSchema = z.object({
+  target: z.union([z.literal("cover"), z.number().int().min(0).max(60)]),
+  city: z.string().max(120).nullable().optional(),
+  activities: z.array(z.string().max(200)).max(20).optional(),
+  taken: z.array(z.string().max(500).nullable()).max(80),
+});
+
+/**
+ * A different stock photo for the cover or a day, based on the editor's
+ * current city and activities. Returns the URL; the editor saves it.
+ */
+export async function anotherPhotoAction(
+  tripId: string,
+  input: z.infer<typeof anotherPhotoSchema>
+): Promise<{ url: string | null }> {
+  const trip = await requireTrip(tripId);
+  const data = anotherPhotoSchema.parse(input);
+  const url = await anotherPhoto(
+    data.target === "cover"
+      ? { kind: "cover", destination: trip.destination }
+      : { kind: "day", destination: trip.destination, city: data.city, activities: data.activities },
+    data.taken
+  );
+  return { url };
 }

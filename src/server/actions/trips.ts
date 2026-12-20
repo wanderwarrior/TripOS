@@ -8,6 +8,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { assertCan, requireAgency } from "@/lib/session";
 import { generateItineraryAI, generateTripFromBriefAI } from "@/lib/ai";
+import { attachTripPhotos } from "@/server/services/trip-photos";
 import { logActivity } from "@/server/helpers/log-activity";
 import { recomputeContactStatus } from "@/server/helpers/contact-status";
 
@@ -125,8 +126,12 @@ export async function createTripAction(input: CreateTripInput) {
           }
         : content;
 
+    // A photo on the cover and every day (stock photos copied to our storage,
+    // bundled destination photos if the photo service is slow or down).
+    const withPhotos = await attachTripPhotos(merged, trip.destination);
+
     return prisma.trip.create({ data: {
-      ...trip, itineraries: { create: { version: 1, content: merged as unknown as object } },
+      ...trip, itineraries: { create: { version: 1, content: withPhotos as unknown as object } },
     } });
   });
 

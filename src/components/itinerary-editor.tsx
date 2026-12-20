@@ -35,6 +35,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AiGeneratingPanel } from "@/components/brand";
 import { ChipInput } from "@/components/ui/chip-input";
 import { ImageUpload } from "@/components/ui/image-upload";
+import { StockPhotoButton } from "@/components/stock-photo-button";
 import { PillToggle } from "@/components/ui/pill-toggle";
 import {
   DropdownMenu,
@@ -319,6 +320,16 @@ export function ItineraryEditor({
               height="h-40"
               label="Click or drop a cover image"
             />
+            <StockPhotoButton
+              tripId={tripId}
+              target="cover"
+              value={content.coverImageUrl}
+              taken={[content.coverImageUrl, ...content.days.map((d) => d.imageUrl)]}
+              onChange={(url) => {
+                setDirty(true);
+                setContent((c) => (c ? { ...c, coverImageUrl: url } : c));
+              }}
+            />
           </div>
         )}
         {view === "detailed" && (
@@ -363,6 +374,7 @@ export function ItineraryEditor({
               index={i}
               totalDays={content.days.length}
               previousDay={i > 0 ? content.days[i - 1] : undefined}
+              takenPhotos={[content.coverImageUrl, ...content.days.map((d) => d.imageUrl)]}
               onChange={(d) => updateDay(i, d)}
               segments={segments.filter((s) => s.dayNumber === i + 1)}
               view={view}
@@ -415,6 +427,7 @@ function DayCard({
   index,
   totalDays,
   previousDay,
+  takenPhotos,
   onChange,
   segments = [],
   view,
@@ -427,6 +440,7 @@ function DayCard({
   index: number;
   totalDays: number;
   previousDay?: ItineraryDay;
+  takenPhotos: (string | null | undefined)[];
   onChange: (d: ItineraryDay) => void;
   segments?: TravelSegment[];
   view: View;
@@ -760,12 +774,23 @@ function DayCard({
               <SectionLabel icon={<ImageIcon className="h-3 w-3" />}>
                 Day image
               </SectionLabel>
-              <ImageUpload
-                value={day.imageUrl}
-                onChange={(url) => patch("imageUrl", url)}
-                height="h-32"
-                label="Upload day banner"
-              />
+              <div>
+                <ImageUpload
+                  value={day.imageUrl}
+                  onChange={(url) => patch("imageUrl", url)}
+                  height="h-32"
+                  label="Upload day banner"
+                />
+                <StockPhotoButton
+                  tripId={tripId}
+                  target={index}
+                  value={day.imageUrl}
+                  city={day.city}
+                  activities={day.activities}
+                  taken={takenPhotos}
+                  onChange={(url) => patch("imageUrl", url)}
+                />
+              </div>
             </div>
             <div className="grid sm:grid-cols-[180px_1fr] gap-3 items-start">
               <SectionLabel icon={<Sparkles className="h-3 w-3" />}>

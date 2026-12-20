@@ -1,8 +1,13 @@
 import "server-only";
-import { writeFile, mkdir } from "fs/promises";
-import { join } from "path";
+import { writeFile, mkdir, readFile, stat } from "fs/promises";
+import { dirname, join } from "path";
 import { randomBytes } from "crypto";
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 // Object storage for user uploads (logos, proposal cover images, hero video).
@@ -113,4 +118,73 @@ export async function presignUpload(
   });
   const uploadUrl = await getSignedUrl(client(), cmd, { expiresIn: 600 });
   return { uploadUrl, publicUrl: `${R2_PUBLIC_BASE_URL}/${key}` };
+}
+
+// --- Named objects -----------------------------------------------------------------
+// For content we key ourselves (cached stock photos and their search results),
+// so the same photo is stored once and reused by every trip.
+
+/** Public URL of an object stored under `key`. */
+export function objectUrl(key: string): string {
+  return isR2Configured ? `${R2_PUBLIC_BASE_URL}/${key}` : `/${key}`;
+}
+
+function localPath(key: string): string {
+  return join(process.cwd(), "public", ...key.split("/"));
+}
+
+/** Store `body` under `key` (overwriting) and return its public URL. */
+export async function putObject(
+  key: string,
+  body: Buffer | string,
+  contentType: string,
+  cacheControl = "public, max-age=31536000, immutable"
+): Promise<string> {
+  if (isR2Configured) {
+    await client().send(
+      new PutObjectCommand({
+        Bucket: R2_BUCKET,
+        Key: key,
+        Body: body,
+        ContentType: contentType,
+        CacheControl: cacheControl,
+      })
+    );
+  } else {
+    await mkdir(dirname(localPath(key)), { recursive: true });
+    await writeFile(localPath(key), body);
+  }
+  return objectUrl(key);
+}
+
+/** The object's bytes and last-modified time, or null if it doesn't exist. */
+export async function readObject(
+  key: string
+): Promise<{ body: Buffer; lastModified: Date } | null> {
+  try {
+    if (isR2Configured) {
+      const out = await client().send(new GetObjectCommand({ Bucket: R2_BUCKET, Key: key }));
+      const bytes = await out.Body?.transformToByteArray();
+      if (!bytes) return null;
+      return { body: Buffer.from(bytes), lastModified: out.LastModified ?? new Date(0) };
+    }
+    const [body, info] = await Promise.all([readFile(localPath(key)), stat(localPath(key))]);
+    return { body, lastModified: info.mtime };
+  } catch {
+    return null;
+  }
+}
+
+/** Whether an object exists under `key`. */
+export async function objectExists(key: string): Promise<boolean> {
+  try {
+    if (isR2Configured) {
+      await client().send(new HeadObjectCommand({ Bucket: R2_BUCKET, Key: key }));
+    } else {
+      await stat(localPath(key));
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
