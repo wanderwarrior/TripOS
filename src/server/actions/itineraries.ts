@@ -1,5 +1,6 @@
 "use server";
 
+import { requireDelivery, withGeneration } from "@/server/services/subscription";
 import { revalidatePath } from "next/cache";
 import { isTemplateId } from "@/lib/templates";
 import type { Prisma } from "@prisma/client";
@@ -25,6 +26,7 @@ import {
 async function requireTrip(tripId: string) {
   const { agencyId } = await requireAgency();
   await assertCan("trip:update");
+  await requireDelivery(agencyId);
   const trip = await prisma.trip.findFirst({
     where: { id: tripId, agencyId },
   });
@@ -150,7 +152,7 @@ export async function regenerateItineraryAction(tripId: string) {
   const existingContent = (existing?.content ?? null) as ItineraryContent | null;
   const dayPlans = extractDayPlans(existingContent);
 
-  const aiContent = await generateItineraryAI({
+  const aiContent = await withGeneration(trip.agencyId, () => generateItineraryAI({
     destination: trip.destination,
     days: trip.days,
     travelType: trip.travelType,
@@ -161,7 +163,7 @@ export async function regenerateItineraryAction(tripId: string) {
     interests: trip.interests,
     notes: trip.notes,
     dayPlans: dayPlans.length > 0 ? dayPlans : undefined,
-  });
+  }));
 
   const merged = normalizeContent(
     mergeStructuredOntoAI(aiContent, existingContent)

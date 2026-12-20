@@ -11,6 +11,7 @@ import {
   PROPOSAL_SETTINGS_SELECT,
   buildProposalAgency,
   buildProposalBranding,
+  tripStyleTheme,
 } from "@/lib/proposal-branding";
 
 export const dynamic = "force-dynamic";
@@ -56,8 +57,8 @@ export default async function PublicQuotePage(
   const settings = quote.trip.agency.settings;
   // Before Settings → Agency is saved, the signup name stands in.
   const proposalAgency = buildProposalAgency(settings, quote.trip.agency.name);
-  const proposalBranding = buildProposalBranding(settings);
-  const template = resolveTemplate(itinerary?.template, settings?.proposalTheme);
+  const proposalBranding = buildProposalBranding(settings, quote.trip.proposalStyle);
+  const template = resolveTemplate(itinerary?.template, tripStyleTheme(quote.trip.proposalStyle) ?? settings?.proposalTheme);
   const agencyName = proposalAgency.name;
 
   // Customer-safe pricing — selling amounts only, no cost / markup / profit

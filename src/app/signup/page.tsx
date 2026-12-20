@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import { AuthSplit } from "@/components/auth/auth-split";
-import { TRIAL_DAYS } from "@/lib/plans";
 import { SignupForm } from "@/components/auth/signup-form";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { getSessionUser } from "@/lib/session";
@@ -28,8 +27,8 @@ export default async function SignupPage() {
         Create your agency account
       </h1>
       <p className="mt-1.5 mb-7 text-sm text-muted">
-        Try every feature free for {TRIAL_DAYS} days. No card or sales call
-        required.
+        Build your first itinerary free, no sales call. Then open, edit and
+        send it with a 7-day free trial: ₹0 today, cancel anytime.
       </p>
       {googleEnabled ? (
         <div className="mb-5">

@@ -17,6 +17,7 @@ import {
   PROPOSAL_SETTINGS_SELECT,
   buildProposalAgency,
   buildProposalBranding,
+  tripStyleTheme,
   DEFAULT_SURFACE,
   DEFAULT_TINT,
   DEFAULT_ACCENT,
@@ -97,6 +98,7 @@ function buildSnapshot(
   quote: Quote & {
     items: QuoteItem[];
     trip: {
+      proposalStyle: string | null;
       destination: string;
       days: number;
       travelers: number;
@@ -113,7 +115,7 @@ function buildSnapshot(
 ): ProposalPdfSnapshot {
   const settings = quote.trip.agency.settings;
   const agencyData = buildProposalAgency(settings, quote.trip.agency.name);
-  const brandingData = buildProposalBranding(settings);
+  const brandingData = buildProposalBranding(settings, quote.trip.proposalStyle);
 
   // Same readDay normalization the HTML renderer applies.
   const rawItin = quote.trip.itineraries[0]?.content;
@@ -152,7 +154,7 @@ function buildSnapshot(
 
   // buildProposalBranding already validated theme/coverStyle and applied
   // defaults; minimal always forces a flat cover (no photo hero).
-  const template = resolveTemplate(itinerary?.template, settings?.proposalTheme);
+  const template = resolveTemplate(itinerary?.template, tripStyleTheme(quote.trip.proposalStyle) ?? settings?.proposalTheme);
   const theme = isLegacyTemplate(template) ? template : brandingData.theme;
   const coverStyle = theme === "minimal" ? "solid" : brandingData.coverStyle;
 

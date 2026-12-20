@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LegalDoc } from "@/components/marketing/legal-doc";
+import { TRIAL_MANDATE_DAYS } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Refund Policy" };
@@ -15,17 +16,23 @@ export default function RefundPage() {
 
       <h2>1. Free trial</h2>
       <p>
-        New agencies start on a free trial with no charge and no card required.
-        You will only be billed if you choose a paid plan.
+        Your first itinerary is free. The {TRIAL_MANDATE_DAYS}-day free trial
+        starts when the agency owner chooses a plan and approves autopay.
+        Nothing is charged during the trial; any small verification charge
+        your bank places is refunded. Cancel from Billing before the trial
+        ends and you will not be charged. Otherwise the first monthly charge is
+        made on the day the trial ends, and we email the owner before it.
       </p>
 
       <h2>2. Cancellation</h2>
       <p>
-        You can cancel a paid plan at any time by writing to us through the{" "}
+        The agency owner can cancel an online subscription at any time from
+        Billing. For a plan paid another way, write to us through the{" "}
         <Link href="/contact">contact form</Link> from your registered email
-        address. Cancellation stops future billing; your plan stays active until
-        the end of the period you have paid for, after which your agency
-        continues with Starter features.
+        address. Cancellation stops future renewals; your plan stays active
+        until the end of the period you have paid for. After that your work
+        stays saved, but PDFs, shareable links and new trips need an active
+        plan.
       </p>
 
       <h2>3. Refunds</h2>

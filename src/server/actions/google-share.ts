@@ -9,6 +9,7 @@
 //
 // Both authorize via the active agency's tenancy before touching the quote.
 
+import { requireDelivery } from "@/server/services/subscription";
 import { randomBytes } from "crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -85,6 +86,7 @@ export async function saveProposalToDriveAction(
   quoteId: string
 ): Promise<Result<{ link: string }>> {
   const { agencyId } = await requireAgency();
+  await requireDelivery(agencyId);
 
   const conn = await getGoogleConnection(agencyId);
   if (!conn) return { ok: false, error: "Connect a Google account in Settings → Integrations first." };
@@ -129,6 +131,7 @@ export async function emailProposalAction(
 ): Promise<Result<{ to: string }>> {
   const { quoteId, to, message } = emailSchema.parse(input);
   const { agencyId } = await requireAgency();
+  await requireDelivery(agencyId);
 
   const conn = await getGoogleConnection(agencyId);
   if (!conn) return { ok: false, error: "Connect a Google account in Settings → Integrations first." };

@@ -37,7 +37,8 @@ export async function getPlatformStats(): Promise<PlatformStats> {
       }),
       prisma.subscription.groupBy({
         by: ["plan"],
-        where: { status: "ACTIVE" },
+        where: { status: "ACTIVE", plan:{in:["STARTER","PRO"]}, cancelAtPeriodEnd:false,
+          firstPaidAt:{not:null}, providerSubId:{startsWith:"sub_"}, currentPeriodEnd:{gt:new Date()} },
         _count: { _all: true },
       }),
     ]);
@@ -55,7 +56,7 @@ export async function getPlatformStats(): Promise<PlatformStats> {
   return {
     agencies,
     byStatus,
-    paying: byStatus.ACTIVE,
+    paying: activePlanGroups.reduce((n,g)=>n+g._count._all,0),
     trialing: byStatus.TRIALING,
     users,
     trips,
@@ -381,4 +382,21 @@ export async function getAgencyActivityMap(
   }
 
   return map;
+}
+
+// One row per agency, so refreshes, webhook retries and staff clicks never
+// inflate the counts. Use signup time for the cohort, not payment time.
+export async function getConversionStats(now = new Date()) {
+  const since = new Date(now.getTime() - 30 * 86400000);
+  const cohort = {previewSignupAt:{gte:since,lte:now}};
+  const [counts, stalled, stopped] = await Promise.all([
+    prisma.subscription.aggregate({where:cohort, _count:{
+      previewSignupAt:true, previewReadyAt:true, upgradeOpenedAt:true,
+      checkoutStartedAt:true, firstPaidAt:true,
+    }}),
+    prisma.subscription.count({where:{...cohort,firstPaidAt:null,
+      checkoutStartedAt:{lte:new Date(now.getTime()-86400000)}}}),
+    prisma.subscription.count({where:{renewalStoppedAt:{gte:since,lte:now}}}),
+  ]);
+  return {...counts._count,stalled,stopped};
 }

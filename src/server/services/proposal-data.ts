@@ -10,6 +10,7 @@ import {
   PROPOSAL_SETTINGS_SELECT,
   buildProposalAgency,
   buildProposalBranding,
+  tripStyleTheme,
 } from "@/lib/proposal-branding";
 import { resolveTemplate } from "@/lib/templates";
 
@@ -56,7 +57,7 @@ export async function loadProposalData(tripId: string, agencyId: string) {
   return {
     trip,
     quote,
-    template: resolveTemplate(itinerary?.template, settings?.proposalTheme),
+    template: resolveTemplate(itinerary?.template, tripStyleTheme(trip.proposalStyle) ?? settings?.proposalTheme),
     data: {
       trip: {
         destination: trip.destination,
@@ -69,7 +70,7 @@ export async function loadProposalData(tripId: string, agencyId: string) {
       pricing,
       segments: trip.travelSegments,
       agency: buildProposalAgency(settings, trip.agency.name),
-      branding: buildProposalBranding(settings),
+      branding: buildProposalBranding(settings, trip.proposalStyle),
       recipientName: trip.contact?.name ?? null,
       meta: { version: quote?.version, preparedAt, validityDays: 14 },
     },

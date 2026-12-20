@@ -1,4 +1,5 @@
 import "server-only";
+import { standardProPrice, standardStarterPrice } from "@/lib/plans";
 
 // Minimal transactional email sender. Uses Resend's REST API when
 // RESEND_API_KEY is configured (no SDK dependency — plain fetch). When it
@@ -85,6 +86,59 @@ export function teamInviteEmail(opts: {
         `<p>tripOS is where the team builds itineraries, sends proposals and tracks bookings. Accept the invite to set your password and get started.</p>` +
         `<p style="color:#9A9A9A;font-size:12px">The link is valid for 14 days. If you weren't expecting this, you can ignore this email.</p>`,
       cta: { label: "Accept invite", url: opts.url },
+    }),
+  };
+}
+
+/**
+ * Courtesy reminder before the first autopay charge at the end of the free
+ * trial. (Banks also send their own pre-debit notice.)
+ */
+export function trialReminderEmail(opts: {
+  agencyName: string;
+  planName: string;
+  amount: string;
+  chargeDate: string;
+  billingUrl: string;
+}): { subject: string; html: string; text: string } {
+  const agency = opts.agencyName.trim() || "your agency";
+  const lead = `${agency}'s free trial of tripOS ends on ${opts.chargeDate}. On that day your ${opts.planName} plan starts and ${opts.amount} is charged through the autopay you approved, then monthly until you cancel.`;
+  const cancel = `Not ready? Cancel in Billing before ${opts.chargeDate} and you won't be charged. Your trips stay saved either way.`;
+  return {
+    subject: `Your tripOS trial ends on ${opts.chargeDate}`,
+    text: `${lead}\n\n${cancel}\n\nManage your plan: ${opts.billingUrl}`,
+    html: brandedEmail({
+      heading: `Your trial ends on ${esc(opts.chargeDate)}`,
+      bodyHtml: `<p>${esc(lead)}</p><p>${esc(cancel)}</p>`,
+      cta: { label: "Manage plan", url: opts.billingUrl },
+    }),
+  };
+}
+
+/**
+ * One-time notice to agencies that used tripOS before paid plans: from
+ * lockDate, client links, PDFs and new trips need a plan. Nothing is deleted.
+ */
+export function billingNoticeEmail(opts: {
+  agencyName: string;
+  lockDate: string;
+  trialActive: boolean;
+  billingUrl: string;
+}): { subject: string; html: string; text: string } {
+  const agency = opts.agencyName.trim() || "your agency";
+  const lead = opts.trialActive
+    ? `${agency}'s free trial of tripOS runs until ${opts.lockDate}. After that, sharing client links, downloading PDFs and creating new trips need a paid plan.`
+    : `tripOS now has paid plans. From ${opts.lockDate}, sharing client links, downloading PDFs and creating new trips for ${agency} need a plan.`;
+  const keep = `Nothing is deleted: your trips, quotes, contacts and bookings stay saved, and links you already sent keep working. Starter is ${standardStarterPrice} a month and Pro ${standardProPrice}; pick one in Billing whenever you are ready.`;
+  return {
+    subject: opts.trialActive
+      ? `Your tripOS trial runs until ${opts.lockDate}`
+      : `tripOS plans start on ${opts.lockDate}`,
+    text: `${lead}\n\n${keep}\n\nChoose a plan: ${opts.billingUrl}`,
+    html: brandedEmail({
+      heading: opts.trialActive ? "Your trial and what comes next" : `Plans start on ${esc(opts.lockDate)}`,
+      bodyHtml: `<p>${esc(lead)}</p><p>${esc(keep)}</p>`,
+      cta: { label: "Choose a plan", url: opts.billingUrl },
     }),
   };
 }

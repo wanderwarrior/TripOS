@@ -151,7 +151,7 @@ export default async function HelpPage() {
             <p className="text-xs text-muted">
               {signedIn
                 ? "Replay the quick welcome walkthrough."
-                : "Start a free 14-day trial. No card, no sales call."}
+                : "Build your first itinerary free, then try everything for 7 days. No sales call."}
             </p>
           </div>
         </div>

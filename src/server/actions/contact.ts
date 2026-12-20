@@ -79,7 +79,7 @@ export async function submitContactAction(
     html: brandedEmail({
       heading: `Thanks, ${name.split(/\s+/)[0]}!`,
       bodyHtml:
-        "<p>We've received your message and a member of our team will get back to you shortly.</p><p>In the meantime, you're welcome to start a free trial — no card required.</p>",
+        "<p>We've received your message and a member of our team will get back to you shortly.</p><p>In the meantime, you're welcome to build your first itinerary free and start a 7-day free trial.</p>",
       cta: {
         label: "Start free trial",
         url: `${siteUrl()}/signup`,

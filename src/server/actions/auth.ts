@@ -11,7 +11,6 @@ import { getSessionUser } from "@/lib/session";
 import { brandedEmail, sendEmail } from "@/lib/email";
 import { clientIpFrom, rateLimit } from "@/lib/rate-limit";
 import { notifyAdmin } from "@/lib/notify";
-import { TRIAL_DAYS } from "@/lib/plans";
 
 function publicBase(): string {
   return (
@@ -91,7 +90,7 @@ export async function signupAction(input: SignupInput) {
     });
 
     const agency = await tx.agency.create({
-      // Open signup — active immediately on a 14-day trial. Phone is still
+      // Open signup — active immediately on a single preview. Phone is still
       // captured as a sales lead for the owner console.
       data: {
         name: data.agencyName.trim(),
@@ -105,13 +104,14 @@ export async function signupAction(input: SignupInput) {
       data: { userId: user.id, agencyId: agency.id, role: "OWNER" },
     });
 
-    // Every new agency starts on a 14-day full-access trial.
+    // Every new agency starts with one free itinerary, then the 7-day autopay trial.
     await tx.subscription.create({
       data: {
         agencyId: agency.id,
         plan: "TRIAL",
         status: "TRIALING",
-        trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000),
+        trialEndsAt: null,
+        previewSignupAt: new Date(),
       },
     });
   });

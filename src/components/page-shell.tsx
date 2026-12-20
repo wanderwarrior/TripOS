@@ -13,7 +13,7 @@ import { isPlatformAdminEmail } from "@/lib/platform-admin";
 import { getEffectivePlan } from "@/server/services/subscription";
 import { prisma } from "@/lib/prisma";
 import type { NavCounts } from "@/lib/nav";
-import { cn } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import { ThemeSync } from "@/components/theme/theme-sync";
 
 export async function PageShell({
@@ -44,6 +44,7 @@ export async function PageShell({
                   trialActive: plan.trialActive,
                   trialDaysLeft: plan.trialDaysLeft,
                   needsUpgrade: plan.needsUpgrade,
+                  mandate: plan.mandate,
                 }
               : undefined
           }
@@ -72,11 +73,19 @@ function PlanBanner({
   plan: Awaited<ReturnType<typeof getEffectivePlan>>;
 }) {
   // Lapsed trial / inactive subscription — strongest nudge.
+  if (plan.needsUpgrade && plan.status === "TRIALING" && !plan.trialEndsAt) return null;
+  // Existing agency inside the launch grace window: still working, told when plans start.
+  if (plan.graceUntil) {
+    return (
+      <BannerBar tone="warn">
+        From {formatDate(plan.graceUntil)}, client links, PDFs and new trips need a plan. Your work stays saved.
+      </BannerBar>
+    );
+  }
   if (plan.needsUpgrade) {
     return (
       <BannerBar tone="danger">
-        Your free trial has ended. Your trips, quotes and clients are safe —
-        you&apos;re on Starter features (up to 3 seats) until you pick a plan.
+        Your saved work is here. Choose a plan to create and send proposals.
       </BannerBar>
     );
   }
@@ -87,7 +96,9 @@ function PlanBanner({
         {plan.trialDaysLeft === 0
           ? "Your trial ends today."
           : `${plan.trialDaysLeft} day${plan.trialDaysLeft === 1 ? "" : "s"} left in your free trial.`}{" "}
-        Nothing is deleted when it ends — pick a plan to keep every feature.
+        {plan.mandate
+          ? "Your plan starts automatically when it ends; manage or cancel it in Billing."
+          : "Nothing is deleted when it ends — pick a plan to keep creating and sending proposals."}
       </BannerBar>
     );
   }

@@ -91,7 +91,7 @@ export function Hero({
         </motion.div>
         {!isAuthed && (
           <motion.p variants={item} className="mt-4 text-xs text-white/50">
-            14-day free trial · No card required · Made for Indian travel agencies
+            First itinerary free · then a 7-day trial, ₹0 today · Cancel anytime
           </motion.p>
         )}
       </motion.div>

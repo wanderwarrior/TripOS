@@ -20,7 +20,7 @@ export const metadata = {
   alternates: { canonical: "/pricing" },
   title: "Pricing",
   description:
-    `Simple per-agency pricing for tripOS — the operating system for Indian travel agencies. From ${standardStarterPrice}/month, billed per agency (not per seat). Start with a 14-day free trial, no card required.`,
+    `Simple per-agency pricing for tripOS — the operating system for Indian travel agencies. From ${standardStarterPrice}/month, billed per agency (not per seat). Build your first itinerary free, then try everything for 7 days.`,
 };
 
 const COMPARISON: { label: string; key: "starter" | "pro-only" }[] = [
@@ -36,8 +36,8 @@ const COMPARISON: { label: string; key: "starter" | "pro-only" }[] = [
 
 const FAQ = [
   {
-    q: "Do I need a credit card to start?",
-    a: `No. Try all features for 14 days without a card.`,
+    q: "Do I pay anything to try tripOS?",
+    a: `Not to start: your first itinerary is free to build. To open it in full, share it or export a PDF, pick Starter or Pro and approve autopay on Razorpay. Nothing is charged for 7 days, though your bank may place a small verification charge and refund it. Cancel in Billing before day 7 and you pay nothing.`,
   },
   {
     q: "What counts as a 'seat'?",
@@ -45,19 +45,19 @@ const FAQ = [
   },
   {
     q: "When am I charged?",
-    a: "Your free trial carries no automatic charge. Online checkout is coming soon.",
+    a: "Your first monthly payment requires your approval in Razorpay. Cancel future renewals in Billing.",
   },
   {
     q: "Do I need to talk to sales or book a demo?",
     a: "No. Sign up, follow the guided first proposal and the Help centre. Everything is self-serve.",
   },
   {
-    q: "Which plan should I choose?",
-    a: "Starter fits up to three people. Pro supports up to 15 and adds reporting and automation.",
+    q: "Can I switch plans later?",
+    a: "Cancel renewal in Billing, then choose a new plan after your paid period ends.",
   },
   {
-    q: "What happens after my trial?",
-    a: "Nothing is deleted and nothing is charged. You keep working with Starter features and up to 3 team members; Reports pause until you choose Pro.",
+    q: "What happens when my free trial ends?",
+    a: "On day 7 the plan you picked starts and the first month is charged through the autopay you approved. We email you two days before, and your bank sends its own notice before the debit. If you cancel before then, nothing is charged and your trips stay saved.",
   },
 ];
 
@@ -81,7 +81,7 @@ export default async function PricingPage() {
           One price per agency. No surprises.
         </h1>
         <p className="mt-4 max-w-xl mx-auto text-base text-ink/75">
-          Try the full workflow for 14 days. No card required. Online checkout is coming soon.
+          Build your first itinerary free, then try everything for 7 days. ₹0 today, cancel anytime before day 7 and you pay nothing.
         </p>
         {isFounding && (
           <p className="mt-5 inline-flex items-center gap-2 rounded-full border border-[var(--gold-line)] bg-gold-soft px-4 py-1.5 text-xs font-semibold text-gold-deep">
@@ -165,7 +165,7 @@ export default async function PricingPage() {
                     : "border border-line text-ink hover:border-line-2")
                 }
               >
-                {signedIn ? "View " + def.name + " in Billing" : "Start free trial"}
+                {signedIn ? "View " + def.name + " in Billing" : "Start 7-day free trial"}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>

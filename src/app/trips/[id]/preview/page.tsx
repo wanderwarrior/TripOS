@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { getEffectivePlan } from "@/server/services/subscription";
+import { redirect, notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { PreviewRenderer } from "@/components/preview-renderer";
 import { PreviewActions } from "@/components/preview-actions";
@@ -17,6 +18,8 @@ export default async function PreviewPage(
 ) {
   const params = await props.params;
   const { agencyId, user } = await requireAgency();
+  // Phase 2: a locked agency (trial over, no plan) cannot deliver proposals.
+  if ((await getEffectivePlan(agencyId)).locked) redirect("/settings/billing");
   const loaded = await loadProposalData(params.id, agencyId);
   if (!loaded) notFound();
   const { trip, quote, data, template } = loaded;

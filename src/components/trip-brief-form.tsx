@@ -78,7 +78,7 @@ export function TripBriefForm({
             <Wand2 className="h-4 w-4" />
           </span>
           <p className="tc-eyebrow gold">
-            {preview ? "Your first itinerary" : "Build to spec"}
+            {preview ? "01 / 03  ·  Your enquiry" : "Build to spec"}
           </p>
         </div>
         <h2 className="font-display text-3xl md:text-4xl text-ink">
@@ -120,7 +120,7 @@ export function TripBriefForm({
           <p className="mt-6 text-sm text-bad animate-fade-in">{error}</p>
         )}
 
-        {preview && <p className="mt-5 text-sm font-medium text-ink">Check your details before generating. You can edit the itinerary and add prices next.</p>}
+        {preview && <p className="mt-5 text-sm font-medium text-ink">Your first itinerary is free. Review your brief before generating.</p>}
         <div className="mt-6 flex items-center justify-end">
           <Button
             variant="accent"
@@ -136,7 +136,7 @@ export function TripBriefForm({
             ) : (
               <>
                 <Sparkles className="h-4 w-4" />
-                {preview ? "Create my itinerary" : "Generate from brief"}
+                {preview ? "Create my free itinerary" : "Generate from brief"}
               </>
             )}
           </Button>

@@ -371,7 +371,7 @@ function PricingTeaser({ status, signedIn }: { status: FoundingStatus; signedIn:
           Plans that grow with you
         </h2>
         <p className="mt-3 text-sm text-muted">
-          Try all features for 14 days. No card required.{" "}
+          Build your first itinerary free, then try everything for 7 days.{" "}
           {founding ? (
             <span className="text-ink">
               Founding {FOUNDING_DISCOUNT_PCT}% off is locked for life —{" "}
@@ -379,7 +379,7 @@ function PricingTeaser({ status, signedIn }: { status: FoundingStatus; signedIn:
               of {status.cap} spots left.
             </span>
           ) : (
-            "Monthly plans per agency."
+            "Upgrade or cancel anytime."
           )}
         </p>
       </Reveal>
@@ -446,7 +446,7 @@ function PricingTeaser({ status, signedIn }: { status: FoundingStatus; signedIn:
                       : "border border-line text-ink hover:border-line-2")
                   }
                 >
-                  {signedIn ? "View " + def.name + " in Billing" : "Start free trial"}
+                  {signedIn ? "View " + def.name + " in Billing" : "Start 7-day free trial"}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
@@ -496,15 +496,15 @@ function ClosingCta({ signedIn }: { signedIn: boolean }) {
             Send it back as a proposal they&apos;ll remember.
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-white/70">
-            Build, design, price and share your first proposal during the free
-            trial. No sales call needed.
+            Build your first itinerary free. Then try everything for 7 days: ₹0
+            today, and cancel before day 7 to pay nothing.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link
               href={signedIn ? "/dashboard" : "/signup"}
               className="group inline-flex items-center gap-2 rounded-full bg-[#e3c98f] px-6 py-3.5 text-sm font-semibold text-[#1a1205] shadow-[0_10px_40px_-10px_rgba(227,201,143,0.7)] transition hover:bg-[#ecd6a4]"
             >
-              {signedIn ? "Go to dashboard" : "Start your free trial"}
+              {signedIn ? "Go to dashboard" : "Build your first itinerary free"}
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
             <Link href="#designs" className="rounded-full border border-white/25 bg-white/[0.06] px-6 py-3.5 text-sm font-medium text-white transition hover:bg-white/10">
@@ -512,7 +512,7 @@ function ClosingCta({ signedIn }: { signedIn: boolean }) {
             </Link>
           </div>
           {!signedIn && (
-            <p className="mt-5 text-xs text-white/50">No card required · Set up in minutes · Cancel anytime</p>
+            <p className="mt-5 text-xs text-white/50">First itinerary free · ₹0 today · Cancel anytime</p>
           )}
         </div>
       </Reveal>

@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Sparkles, X } from "lucide-react";
-import { TRIAL_DAYS } from "@/lib/plans";
 
 /**
  * A persistent bottom CTA bar that slides in once the visitor has scrolled past
@@ -46,10 +45,10 @@ export function StickyCta({
                 <span className="font-mono tabular-nums text-[#e3c98f]">
                   {spotsLeft}
                 </span>{" "}
-                founding spots left · {TRIAL_DAYS}-day trial, no card
+                founding spots left · 7-day free trial, ₹0 today
               </>
             ) : (
-              <>{TRIAL_DAYS}-day free trial · no card required</>
+              <>7-day free trial · ₹0 today · cancel anytime</>
             )}
           </p>
         </div>

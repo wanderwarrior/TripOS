@@ -78,8 +78,8 @@ export default function ContactPage() {
               </a>
             ))}
             <p className="pt-2 text-xs text-muted">
-              Prefer to explore on your own? You can start a free trial anytime —
-              no card required.
+              Prefer to explore on your own? Build your first itinerary free, then
+              try everything for 7 days. ₹0 today, cancel anytime.
             </p>
           </Reveal>
         </div>

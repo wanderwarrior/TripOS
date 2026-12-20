@@ -169,6 +169,11 @@ export const TRIP_STYLES = [
   { id: "family", name: "Family", theme: "classic", coverStyle: "photo", surfaceColor: "#174152", accentColor: "#FFD28A", tintColor: "#FFFAED" },
 ] as const;
 
+/** The layout a saved per-trip style implies, or null when the trip has none. */
+export function tripStyleTheme(style?: string | null): string | null {
+  return TRIP_STYLES.find((item) => item.id === style)?.theme ?? null;
+}
+
 export function buildProposalBranding(s: ProposalSettings | null | undefined, style?: string | null) {
   return {
     theme: isTheme(s?.proposalTheme) ? s!.proposalTheme : "classic",

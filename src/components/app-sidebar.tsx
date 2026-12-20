@@ -6,12 +6,15 @@ import { Plus } from "lucide-react";
 import { NAV_GROUPS, isNavActive, type NavCounts } from "@/lib/nav";
 import { Logo } from "@/components/brand";
 import { cn } from "@/lib/utils";
+import { TRIAL_MANDATE_DAYS } from "@/lib/plans";
 
 export type SidebarPlan = {
   tier: "TRIAL" | "STARTER" | "PRO";
   trialActive: boolean;
   trialDaysLeft: number | null;
   needsUpgrade: boolean;
+  /** Trial backed by an approved autopay mandate. */
+  mandate?: boolean;
 };
 
 const TRIAL_TOTAL_DAYS = 14;
@@ -144,7 +147,7 @@ export function AppSidebar({
 function PlanChip({ plan }: { plan: SidebarPlan }) {
   const pct = Math.min(
     100,
-    Math.max(6, Math.round(((plan.trialDaysLeft ?? 0) / TRIAL_TOTAL_DAYS) * 100))
+    Math.max(6, Math.round(((plan.trialDaysLeft ?? 0) / (plan.mandate ? TRIAL_MANDATE_DAYS : TRIAL_TOTAL_DAYS)) * 100))
   );
   const paidLabel = plan.tier === "PRO" ? "Pro" : "Starter";
 
@@ -169,9 +172,9 @@ function PlanChip({ plan }: { plan: SidebarPlan }) {
       <div className="rounded-[12px] border border-line bg-paper p-3 shadow-[0_1px_2px_rgba(12,22,32,.04)]">
         {plan.needsUpgrade ? (
           <>
-            <p className="text-[13px] font-medium text-ink">Your trial has ended</p>
+            <p className="text-[13px] font-medium text-ink">{plan.tier === "TRIAL" && plan.trialDaysLeft === null ? "Free trial" : "Plan inactive"}</p>
             <p className="mt-0.5 text-[12px] leading-snug text-muted">
-              Your data is safe. Pick a plan to unlock everything again.
+              {plan.tier === "TRIAL" && plan.trialDaysLeft === null ? `${TRIAL_MANDATE_DAYS} days free, ₹0 today.` : "Unlock sharing and PDFs."}
             </p>
           </>
         ) : (
@@ -193,7 +196,11 @@ function PlanChip({ plan }: { plan: SidebarPlan }) {
           href="/settings/billing"
           className="mt-2.5 flex items-center justify-center rounded-[9px] border border-[var(--gold-line)] bg-gold-soft px-3 py-1.5 text-[12.5px] font-medium text-gold-deep transition hover:bg-gold hover:text-[#1b1406]"
         >
-          Choose a plan
+          {plan.mandate
+            ? "Manage plan"
+            : plan.needsUpgrade && plan.tier === "TRIAL" && plan.trialDaysLeft === null
+              ? "Start free trial"
+              : "Choose a plan"}
         </Link>
       </div>
     </div>

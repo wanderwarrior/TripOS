@@ -3,6 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarDays, Clock, Eye, User, Users } from "lucide-react";
 import { formatDate } from "@/lib/utils";
+import { getOrCreateSubscription, isPreview } from "@/server/services/subscription";
+import { billingReady, trialEligible } from "@/server/services/agency-billing";
+import { TrialPaywall } from "@/components/billing/trial-paywall";
+import { TripStyles } from "@/components/trip-styles";
 import { PageShell } from "@/components/page-shell";
 import { FirstTripCelebration } from "@/components/onboarding/first-trip-celebration";
 import { QuoteBuilder, type QuoteData } from "@/components/quotes/quote-builder";
@@ -49,7 +53,7 @@ export default async function TripWorkspacePage(
   const [trip, leadOptions] = await Promise.all([
     prisma.trip.findFirst({
     // Tenant-scoped: a trip id from another agency resolves to notFound().
-    where: { id: params.id, agencyId },
+    where: { id: params.id, agencyId, deletedAt: null },
     include: {
       contact: { select: { id: true, name: true, phone: true } },
       itineraries: {
@@ -111,6 +115,47 @@ export default async function TripWorkspacePage(
     | ItineraryContent
     | null;
   // The design picker shows this trip in every template, as the client sees it.
+  const subscription = await getOrCreateSubscription(agencyId);
+  if (isPreview(subscription)) {
+    // Paywall: day 1 readable, later days blurred and trimmed server-side
+    // (title and a short summary only), plan choice → ₹0 autopay trial.
+    // This returns before loadProposalData below, so the full itinerary is
+    // never loaded for, or handed to, a preview agency's browser.
+    const teaser: ItineraryContent | null = itineraryContent
+      ? {
+          ...itineraryContent,
+          days: itineraryContent.days.map((day, i) =>
+            i === 0
+              ? day
+              : // Allowlist: later days reach the browser as a title and a
+                // short opener only (notes, food, hotels, transfers stay server-side).
+                { title: day.title, city: day.city ?? null, imageUrl: day.imageUrl ?? null,
+                  activities: [], summary: (day.summary ?? "").slice(0, 90) + "…" }
+          ),
+        }
+      : null;
+    return (
+      <PageShell>
+        <TrialPaywall
+          destination={trip.destination}
+          days={trip.days}
+          owner={user.activeAgencyRole === "OWNER"}
+          ready={billingReady()}
+          checkoutStarted={!!subscription.providerSubId}
+          eligible={trialEligible(subscription)}
+        >
+          <TripStyles
+            tripId={trip.id}
+            initial={trip.proposalStyle}
+            editable={canEdit}
+            locked
+            preview={{ agency: user.activeAgencyName, destination: trip.destination, days: trip.days, travelers: trip.travelers, itinerary: teaser }}
+          />
+        </TrialPaywall>
+      </PageShell>
+    );
+  }
+
   const proposal = itineraryContent ? await loadProposalData(trip.id, agencyId) : null;
 
   const quotes: QuoteData[] = trip.quotes.map((q) => ({
@@ -247,6 +292,8 @@ export default async function TripWorkspacePage(
           </div>
         </div>
       </div>
+
+      {canEdit && <TripStyles tripId={trip.id} initial={trip.proposalStyle} />}
 
       {workflow ? (
         <div className="mb-6 space-y-3">
