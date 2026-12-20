@@ -16,6 +16,10 @@ export type Suggestion = {
  * A text field with a list of suggestions under it (an ARIA combobox). The
  * agent can always type anything: picking a suggestion is a shortcut, never
  * a requirement. Arrow keys move, Enter picks, Escape closes.
+ *
+ * With autoHighlight the best match is highlighted while typing, so Enter
+ * picks "Pattaya" rather than keeping "Pattay". Escape (or ArrowUp off the
+ * list) then Enter still keeps exactly what was typed.
  */
 export function SuggestInput({
   value,
@@ -30,6 +34,7 @@ export function SuggestInput({
   inputClassName,
   "aria-label": ariaLabel,
   footer,
+  autoHighlight = false,
 }: {
   value: string;
   onChange: (text: string) => void;
@@ -45,13 +50,15 @@ export function SuggestInput({
   inputClassName?: string;
   "aria-label"?: string;
   footer?: React.ReactNode;
+  /** Highlight the first suggestion while typing, so Enter picks it. */
+  autoHighlight?: boolean;
 }) {
   const [open, setOpen] = React.useState(false);
   const [active, setActive] = React.useState(-1);
   const listId = React.useId();
   const items = React.useMemo(() => (open ? suggest(value) : []), [open, suggest, value]);
 
-  React.useEffect(() => setActive(-1), [value]);
+  React.useEffect(() => setActive(autoHighlight && value.trim() ? 0 : -1), [value, autoHighlight]);
 
   function pick(s: Suggestion) {
     onPick(s);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { Check, Loader2 } from "lucide-react";
 import { destinationGradient, destinationPhoto } from "@/lib/destination-photos";
@@ -12,7 +13,8 @@ export type GeneratingStop = { city: string; nights: number };
  * Full-screen "building your trip" view shown while a trip is generated.
  * The server does the work in one request, so the steps are paced by time,
  * not reported by the server: they name what really happens, in order, and
- * the bar never claims to be finished.
+ * the bar never claims to be finished. Rendered into document.body so no
+ * ancestor's stacking context can put the app header above it.
  */
 export function GeneratingScreen({
   destination,
@@ -49,7 +51,8 @@ export function GeneratingScreen({
   const photo = destinationPhoto(destination);
   const route = stops.filter((s) => s.city.trim());
 
-  return (
+  if (typeof document === "undefined") return null;
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -133,6 +136,7 @@ export function GeneratingScreen({
           {steps[current]?.label}
         </p>
       </motion.div>
-    </div>
+    </div>,
+    document.body
   );
 }
