@@ -237,6 +237,8 @@ it('the launch notice goes once, only to agencies without autopay',async()=>{
   expect((await sendBillingNotices()).skipped).toBe('no grace window')
   vi.stubEnv('BILLING_GRACE_UNTIL',new Date(Date.now()+7*DAY).toISOString())
   mail.length=0
+  // tx signed up under paid plans, then started and cancelled an autopay trial.
+  await change('tx',{trialEndsAt:new Date(Date.now()+3*DAY)})
   const first=await sendBillingNotices()
   // lp (lapsed) and lo (no owner). lg has autopay now; tn is paid; tx is a new signup.
   expect(first).toEqual({due:2,sent:1})

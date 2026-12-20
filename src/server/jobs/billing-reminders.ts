@@ -93,6 +93,9 @@ export async function sendBillingNotices(now = new Date()) {
     where: {
       billingNoticeAt: null,
       providerSubId: null,
+      // Agencies that signed up under paid plans already saw the terms at
+      // signup, even if they started and cancelled an autopay trial.
+      previewSignupAt: null,
       OR: [
         { status: "TRIALING", trialEndsAt: { not: null } },
         { status: { in: ["CANCELLED", "EXPIRED", "PAST_DUE"] } },
