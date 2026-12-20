@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LegalDoc } from "@/components/marketing/legal-doc";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Refund Policy · tripOS" };
+export const metadata = { title: "Refund Policy" };
 
 export default function RefundPage() {
   return (

@@ -16,7 +16,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Travel proposal — tripOS",
+  title: "Travel proposal",
   robots: { index: false, follow: false },
 };
 

@@ -12,9 +12,9 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(props: { params: Promise<{ slug: string }> }) {
   const params = await props.params;
   const post = blogPostBySlug(params.slug);
-  if (!post) return { title: "Guide · tripOS" };
+  if (!post) return { title: "Guide" };
   return {
-    title: `${post.title} · tripOS`,
+    title: post.title,
     description: post.description,
     keywords: post.keywords,
     alternates: { canonical: `/blog/${post.slug}` },

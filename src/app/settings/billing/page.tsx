@@ -13,7 +13,7 @@ import { formatDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Billing · tripOS" };
+export const metadata = { title: "Billing" };
 
 const STATUS_LABEL: Record<string, string> = {
   TRIALING: "Trial",

@@ -8,7 +8,7 @@ import { listBlogPosts } from "@/lib/blog-content";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Guides & insights for travel agencies · tripOS",
+  title: "Guides & insights for travel agencies",
   description:
     "Practical guides for travel agencies — sending proposals that convert, GST invoicing in India, choosing software, and growing your agency.",
   alternates: { canonical: "/blog" },

@@ -6,7 +6,7 @@ import { AcceptInviteForm } from "@/components/auth/accept-invite-form";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Accept invite · tripOS" };
+export const metadata = { title: "Accept invite" };
 
 export default async function AcceptInvitePage(
   props: {

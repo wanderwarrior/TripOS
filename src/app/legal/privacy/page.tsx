@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LegalDoc } from "@/components/marketing/legal-doc";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Privacy Policy · tripOS" };
+export const metadata = { title: "Privacy Policy" };
 
 export default function PrivacyPage() {
   return (
