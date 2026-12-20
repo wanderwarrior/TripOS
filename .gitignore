@@ -10,3 +10,4 @@ dist
 *.log
 prisma/migrations
 public/uploads
+.data/

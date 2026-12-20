@@ -20,6 +20,8 @@ import {
   UserPlus,
   Users,
   Wallet,
+  FileUp,
+  Layers,
 } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { formatDistanceToNow } from "date-fns";
@@ -361,6 +363,12 @@ export default async function DashboardPage(
                   </Button>
                 }
               />
+              <Link href="/imports/new">
+                <Button variant="outline">
+                  <FileUp className="h-4 w-4" />
+                  Supplier quote
+                </Button>
+              </Link>
               <Link href="/trips/new">
                 <Button>
                   <Plus className="h-4 w-4" />
@@ -541,6 +549,8 @@ export default async function DashboardPage(
           <OnboardingPanel />
           <NextBestActions />
           <div className="tc-card p-2">
+            <QuickLink href="/imports/new" icon={<FileUp className="h-4 w-4" />} title="Supplier PDF to proposal" body="Upload a DMC quote, add markup, send branded" />
+            <QuickLink href="/help/package-options" icon={<Layers className="h-4 w-4" />} title="Budget · Standard · Premium" body="Offer options on one link" />
             <QuickLink href="/settings/proposal" icon={<Palette className="h-4 w-4" />} title="Proposal design" body="Pick one of 8 designs and add your logo" />
             <QuickLink href="/help/first-proposal" icon={<Sparkles className="h-4 w-4" />} title="Your first proposal" body="Step by step, from enquiry to sent" />
             <QuickLink href="/help" icon={<LifeBuoy className="h-4 w-4" />} title="Help & guides" body="Answers to common questions" />

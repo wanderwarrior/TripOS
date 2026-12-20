@@ -67,7 +67,7 @@ export default async function BookingsPage(
           contact: { select: { id: true, name: true } },
         },
       },
-      quote: { select: { version: true } },
+      quote: { select: { version: true, optionName: true } },
     },
     orderBy: [{ status: "asc" }, { createdAt: "desc" }],
   });
@@ -106,6 +106,7 @@ export default async function BookingsPage(
     destination: b.trip.destination,
     leadName: b.trip.contact?.name ?? null,
     quoteVersion: b.quote.version,
+    optionName: b.quote.optionName,
     status: b.status,
     totalAmount: b.totalAmount,
     paidAmount: b.paidAmount,
@@ -249,7 +250,7 @@ export default async function BookingsPage(
                       {formatINR(b.totalAmount)}
                     </p>
                     <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-faint">
-                      Quote v{b.quote.version} · {formatDate(b.createdAt)}
+                      {b.quote.optionName ? `${b.quote.optionName} option` : `Quote v${b.quote.version}`} · {formatDate(b.createdAt)}
                     </p>
                   </div>
 

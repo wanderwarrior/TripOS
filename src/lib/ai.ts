@@ -76,6 +76,18 @@ export type ItineraryContent = {
   exclusions?: string[];
   /** Design template chosen for this trip (see lib/templates). */
   template?: string | null;
+  /**
+   * Trip-specific terms the customer must see (usually from a supplier's
+   * quote): cancellation, payment schedule, important notes. Shown with the
+   * agency's own terms on every design and in the PDF.
+   */
+  policies?: TripPolicies | null;
+};
+
+export type TripPolicies = {
+  cancellation?: string[];
+  payment?: string[];
+  notes?: string[];
 };
 
 export type DayPlan = {

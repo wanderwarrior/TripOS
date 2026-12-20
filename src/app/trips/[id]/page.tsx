@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarDays, Clock, Eye, User, Users, Wand2 } from "lucide-react";
+import { ArrowLeft, CalendarDays, Clock, Eye, FileUp, User, Users, Wand2 } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { getOrCreateSubscription, isPreview } from "@/server/services/subscription";
 import { billingReady, trialEligible } from "@/server/services/agency-billing";
@@ -164,14 +164,28 @@ export default async function TripWorkspacePage(
     status: q.status,
     markupPct: q.markupPct,
     discountPct: q.discountPct,
+    markupFixed: q.markupFixed,
+    roundTo: q.roundTo,
     sellingPrice: q.sellingPrice,
     shareToken: q.shareToken,
     internalNotes: q.internalNotes,
+    groupId: q.groupId,
+    optionName: q.optionName,
+    optionBadge: q.optionBadge,
+    optionPosition: q.optionPosition,
+    optionOverrides: q.optionOverrides,
+    sourceImportId: q.sourceImportId,
     items: q.items.map((it) => ({
       id: it.id,
       category: it.category as LineItemCategory,
       label: it.label,
       cost: it.cost,
+      markupPct: it.markupPct,
+      currency: it.currency,
+      fxRate: it.fxRate,
+      sourceAmount: it.sourceAmount,
+      units: it.units,
+      basis: it.basis,
     })) as PricingItem[],
   }));
 
@@ -282,6 +296,14 @@ export default async function TripWorkspacePage(
             ) : null}
             {proposal && (
               <TripDesignControl tripId={trip.id} data={proposal.data} value={proposal.template} canEdit={canEdit} />
+            )}
+            {canEdit && (
+              <Link href={`/imports/new?tripId=${trip.id}`}>
+                <Button variant="outline" size="sm">
+                  <FileUp className="h-3.5 w-3.5" />
+                  Import supplier quote
+                </Button>
+              </Link>
             )}
             {proposal?.data.itinerary && (
               <Link href={`/trips/${trip.id}/studio`}>

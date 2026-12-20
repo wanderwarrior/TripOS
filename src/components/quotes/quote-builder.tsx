@@ -62,8 +62,12 @@ import {
   saveQuoteAction,
 } from "@/server/actions/quotes";
 import { cn, formatINR } from "@/lib/utils";
+import { OfferOptionsCard, PackageOptionsPanel } from "@/components/quotes/package-options-panel";
+import { IMPORT_CURRENCIES, PRICE_BASES, BASIS_LABEL, type PriceBasis } from "@/lib/supplier-import/model";
+import { itemCostFromSource } from "@/types";
 
 const CATEGORIES: LineItemCategory[] = [
+  "Package",
   "Hotel",
   "Transport",
   "Activities",
@@ -76,6 +80,7 @@ const CATEGORY_LABEL: Record<LineItemCategory, string> = {
   Transport: "Transfers & transport",
   Activities: "Experiences",
   Flights: "Flights",
+  Package: "Land package",
   Other: "Other",
 };
 
@@ -121,18 +126,43 @@ export type QuoteData = {
   status: QuoteStatus;
   markupPct: number;
   discountPct: number;
+  markupFixed: number;
+  roundTo: number;
   sellingPrice: number;
   shareToken: string | null;
   internalNotes: string | null;
   items: PricingItem[];
+  // Package options (null groupId = a single proposal).
+  groupId: string | null;
+  optionName: string | null;
+  optionBadge: string | null;
+  optionPosition: number;
+  optionOverrides: unknown;
+  /** Made from an imported supplier quote. */
+  sourceImportId?: string | null;
 };
 
 type DraftState = {
   items: PricingItem[];
   markupPct: number;
   discountPct: number;
+  markupFixed: number;
+  roundTo: number;
   internalNotes: string;
 };
+
+const ROUND_STEPS = [0, 10, 50, 100, 500, 1000] as const;
+
+function draftOf(q: QuoteData): DraftState {
+  return {
+    items: q.items,
+    markupPct: q.markupPct,
+    discountPct: q.discountPct,
+    markupFixed: q.markupFixed ?? 0,
+    roundTo: q.roundTo ?? 0,
+    internalNotes: q.internalNotes ?? "",
+  };
+}
 
 type DiscountMode = "PCT" | "AMOUNT";
 type SaveStatus = "idle" | "saving" | "saved" | "error";
@@ -145,6 +175,8 @@ function defaultDraft(): DraftState {
     ],
     markupPct: 15,
     discountPct: 0,
+    markupFixed: 0,
+    roundTo: 0,
     internalNotes: "",
   };
 }
@@ -156,9 +188,17 @@ function signatureOf(d: DraftState): string {
       category: i.category,
       label: i.label.trim(),
       cost: i.cost,
+      markupPct: i.markupPct ?? null,
+      currency: i.currency ?? null,
+      fxRate: i.fxRate ?? null,
+      sourceAmount: i.sourceAmount ?? null,
+      units: i.units ?? null,
+      basis: i.basis ?? null,
     })),
     markupPct: d.markupPct,
     discountPct: d.discountPct,
+    markupFixed: d.markupFixed,
+    roundTo: d.roundTo,
     internalNotes: d.internalNotes.trim(),
   });
 }
@@ -191,14 +231,7 @@ export function QuoteBuilder({
   const activeQuote = quotes.find((q) => q.id === activeId) ?? null;
 
   const [draft, setDraft] = useState<DraftState>(() =>
-    activeQuote
-      ? {
-          items: activeQuote.items,
-          markupPct: activeQuote.markupPct,
-          discountPct: activeQuote.discountPct,
-          internalNotes: activeQuote.internalNotes ?? "",
-        }
-      : defaultDraft()
+    activeQuote ? draftOf(activeQuote) : defaultDraft()
   );
 
   // Last known-saved signature for the active quote. Compared against the
@@ -217,12 +250,7 @@ export function QuoteBuilder({
     const next: DraftState = isNew
       ? defaultDraft()
       : activeQuote
-        ? {
-            items: activeQuote.items,
-            markupPct: activeQuote.markupPct,
-            discountPct: activeQuote.discountPct,
-            internalNotes: activeQuote.internalNotes ?? "",
-          }
+        ? draftOf(activeQuote)
         : defaultDraft();
     setDraft(next);
     savedSignatureRef.current = signatureOf(next);
@@ -245,6 +273,8 @@ export function QuoteBuilder({
         items: draft.items,
         markupPct: draft.markupPct,
         discountPct: draft.discountPct,
+        markupFixed: draft.markupFixed,
+        roundTo: draft.roundTo,
       }),
     [draft]
   );
@@ -307,6 +337,8 @@ export function QuoteBuilder({
           items: draft.items,
           markupPct: draft.markupPct,
           discountPct: draft.discountPct,
+          markupFixed: draft.markupFixed,
+          roundTo: draft.roundTo,
           internalNotes: draft.internalNotes,
         });
         savedSignatureRef.current = currentSignature;
@@ -386,7 +418,9 @@ export function QuoteBuilder({
         await acceptQuoteAction(activeQuote.id);
         setFlash({
           title: "Booking confirmed ✨",
-          body: `Quote v${activeQuote.version} accepted — they're going.`,
+          body: activeQuote.optionName
+            ? `${activeQuote.optionName} option accepted — they're going.`
+            : `Quote v${activeQuote.version} accepted — they're going.`,
         });
         toast.success("Quote accepted — booking created");
         router.refresh();
@@ -433,7 +467,7 @@ export function QuoteBuilder({
 
   function deleteQuote() {
     if (!activeQuote) return;
-    if (!confirm(`Delete quote v${activeQuote.version}? This cannot be undone.`)) {
+    if (!confirm(activeQuote.optionName ? `Delete the ${activeQuote.optionName} option? This cannot be undone.` : `Delete quote v${activeQuote.version}? This cannot be undone.`)) {
       return;
     }
     startMutation(async () => {
@@ -530,6 +564,14 @@ export function QuoteBuilder({
   // --- version diff -----------------------------------------------------
 
   const baseSellingPrice = quotes[0]?.sellingPrice ?? null;
+  const optionGroup = activeQuote?.groupId
+    ? quotes
+        .filter((q) => q.groupId === activeQuote.groupId)
+        .sort((a, b) => a.optionPosition - b.optionPosition || a.version - b.version)
+    : null;
+  const groupFromPerPerson = optionGroup && travelers > 0
+    ? Math.round(Math.min(...optionGroup.map((q) => q.sellingPrice)) / travelers)
+    : null;
 
   return (
     <section
@@ -550,7 +592,9 @@ export function QuoteBuilder({
           <p className="tc-eyebrow">Quotation</p>
           <h2 className="font-display text-2xl text-ink">
             {activeQuote
-              ? `Version ${activeQuote.version}`
+              ? activeQuote.optionName
+                ? `${activeQuote.optionName} option`
+                : `Version ${activeQuote.version}`
               : isNew
                 ? "New quote"
                 : "Loading…"}
@@ -569,7 +613,7 @@ export function QuoteBuilder({
           {quotes.map((q) => {
             const isActive = q.id === activeId;
             const delta =
-              baseSellingPrice !== null && q.version > 1
+              baseSellingPrice !== null && q.version > 1 && !q.groupId
                 ? q.sellingPrice - baseSellingPrice
                 : null;
             return (
@@ -583,7 +627,12 @@ export function QuoteBuilder({
                     : "text-muted hover:text-ink hover:bg-paper-2"
                 )}
               >
-                v{q.version}
+                {q.optionName ? (
+                  <span className="max-w-[9rem] truncate">{q.optionName}</span>
+                ) : (
+                  <>v{q.version}</>
+                )}
+                {q.optionBadge ? <span aria-hidden className="text-[9px]">★</span> : null}
                 <span
                   className={cn(
                     "h-1.5 w-1.5 rounded-full",
@@ -626,6 +675,19 @@ export function QuoteBuilder({
           </button>
         </div>
       )}
+
+      {activeQuote && optionGroup ? (
+        <PackageOptionsPanel
+          key={activeQuote.id}
+          quote={activeQuote}
+          group={optionGroup}
+          itinerary={itinerary}
+          editable={activeQuote.status === "DRAFT"}
+          onSwitch={setActiveId}
+        />
+      ) : activeQuote && activeQuote.status === "DRAFT" && !isDirty && activeQuote.items.length > 0 ? (
+        <OfferOptionsCard quoteId={activeQuote.id} disabled={isMutating} />
+      ) : null}
 
       {/* Pull-from-itinerary banner — appears when the trip has content the
           agent hasn't pulled into this quote yet. */}
@@ -840,6 +902,40 @@ export function QuoteBuilder({
         </div>
       </div>
 
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        <div className="space-y-2">
+          <Label htmlFor="markup-fixed">Fixed markup ₹</Label>
+          <Input
+            id="markup-fixed"
+            type="number"
+            min={0}
+            value={draft.markupFixed || ""}
+            placeholder="0"
+            onChange={(e) => patch({ markupFixed: Math.max(0, Number(e.target.value || 0)) })}
+            disabled={!editable}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="round-to">Round selling price up to</Label>
+          <Select
+            value={String(draft.roundTo)}
+            onValueChange={(v) => patch({ roundTo: Number(v) })}
+            disabled={!editable}
+          >
+            <SelectTrigger id="round-to" className="h-10">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {ROUND_STEPS.map((n) => (
+                <SelectItem key={n} value={String(n)}>
+                  {n === 0 ? "Exact (no rounding)" : `Nearest ₹${n.toLocaleString("en-IN")}`}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
       {/* Summary */}
       <div className="mt-4 rounded-lg bg-inkwash text-[var(--on-dark)] px-5 py-4">
         <div className="flex items-center justify-between mb-2.5">
@@ -876,7 +972,11 @@ export function QuoteBuilder({
         </div>
         <Row label="Subtotal" value={formatINR(summary.totalCost)} muted />
         <Row
-          label={`Markup (${draft.markupPct}%)`}
+          label={
+            draft.markupFixed > 0 || draft.items.some((i) => i.markupPct !== null && i.markupPct !== undefined)
+              ? `Markup (${draft.markupPct}%${draft.items.some((i) => i.markupPct !== null && i.markupPct !== undefined) ? ", item-wise" : ""}${draft.markupFixed > 0 ? ` + ${formatINR(draft.markupFixed)}` : ""})`
+              : `Markup (${draft.markupPct}%)`
+          }
           value={`+${formatINR(summary.markupAmount)}`}
           muted
         />
@@ -884,6 +984,13 @@ export function QuoteBuilder({
           <Row
             label={`Discount (${draft.discountPct.toFixed(1)}%)`}
             value={`−${formatINR(summary.discountAmount)}`}
+            muted
+          />
+        )}
+        {summary.roundingAmount > 0 && (
+          <Row
+            label={`Rounded up to ₹${draft.roundTo.toLocaleString("en-IN")}`}
+            value={`+${formatINR(summary.roundingAmount)}`}
             muted
           />
         )}
@@ -949,7 +1056,7 @@ export function QuoteBuilder({
           {activeQuote && !isDirty && saveStatus !== "saving" && (
             <ShareDialog
               quoteId={activeQuote.id}
-              existingToken={activeQuote.shareToken}
+              existingToken={activeQuote.shareToken ?? optionGroup?.find((q) => q.shareToken)?.shareToken ?? null}
               trigger={
                 <Button variant="outline" size="sm">
                   <Link2 className="h-3.5 w-3.5" />
@@ -972,9 +1079,10 @@ export function QuoteBuilder({
                 recipientEmail={recipient?.email ?? null}
                 agencyName={agencyName}
                 total={summary.sellingPrice}
-                perPerson={perPersonSelling}
+                perPerson={groupFromPerPerson ?? perPersonSelling}
                 version={activeQuote.version}
-                shareToken={activeQuote.shareToken}
+                shareToken={activeQuote.shareToken ?? optionGroup?.find((q) => q.shareToken)?.shareToken ?? null}
+                optionCount={optionGroup?.length ?? 0}
                 trigger={
                   <Button
                     size="sm"
@@ -1005,10 +1113,10 @@ export function QuoteBuilder({
               variant="ghost"
               onClick={markSent}
               disabled={isMutating}
-              title="Mark this quote as sent without sending via WhatsApp"
+              title={optionGroup ? "Mark all options as sent without sending via WhatsApp" : "Mark this quote as sent without sending via WhatsApp"}
             >
               <Send className="h-3.5 w-3.5" />
-              Mark sent
+              {optionGroup ? "Mark options sent" : "Mark sent"}
             </Button>
           )}
 
@@ -1021,7 +1129,7 @@ export function QuoteBuilder({
               disabled={isMutating}
             >
               <Check className="h-3.5 w-3.5" />
-              Accept
+              {activeQuote?.optionName ? `Accept ${activeQuote.optionName}` : "Accept"}
             </Button>
           )}
 
@@ -1143,6 +1251,8 @@ function LineItem({
   onChange: (id: string, p: Partial<PricingItem>) => void;
   onRemove: (id: string) => void;
 }) {
+  const fromSource = item.sourceAmount !== null && item.sourceAmount !== undefined;
+  const [open, setOpen] = useState(false);
   return (
     <motion.div
       initial={{ opacity: 0, y: 6 }}
@@ -1174,13 +1284,27 @@ function LineItem({
           type="number"
           min={0}
           placeholder="Cost (₹)"
+          aria-label="Cost in rupees"
           value={item.cost || ""}
           onChange={(e) =>
             onChange(item.id, { cost: Number(e.target.value || 0) })
           }
-          disabled={!editable}
+          disabled={!editable || fromSource}
+          title={fromSource ? "Worked out from the supplier price below" : undefined}
           className="h-9 flex-1 min-w-0 text-right tabular-nums"
         />
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className={cn(
+            "h-9 shrink-0 rounded-[8px] border px-2 text-[11px] font-medium transition-colors",
+            open || fromSource || item.markupPct != null ? "border-[var(--gold-line)] bg-gold-soft text-ink" : "border-line text-muted hover:text-ink"
+          )}
+          title="Supplier currency, units and item markup"
+        >
+          {fromSource ? `${item.currency ?? "INR"}` : item.markupPct != null ? `${item.markupPct}%` : "₹ / FX"}
+        </button>
         <button
           type="button"
           onClick={() => onRemove(item.id)}
@@ -1198,7 +1322,88 @@ function LineItem({
         disabled={!editable}
         className="h-9 w-full text-sm"
       />
+      {open ? (
+        <SourcePricing item={item} editable={!!editable} onChange={(p) => onChange(item.id, p)} />
+      ) : null}
     </motion.div>
+  );
+}
+
+/** Supplier price × units × exchange rate → INR cost, plus item-wise markup. */
+function SourcePricing({
+  item,
+  editable,
+  onChange,
+}: {
+  item: PricingItem;
+  editable: boolean;
+  onChange: (p: Partial<PricingItem>) => void;
+}) {
+  const currency = item.currency ?? "INR";
+  const update = (p: Partial<PricingItem>) => {
+    const next = { ...item, ...p };
+    if (next.sourceAmount !== null && next.sourceAmount !== undefined) {
+      next.cost = itemCostFromSource({
+        sourceAmount: next.sourceAmount,
+        units: next.units ?? 1,
+        currency: next.currency ?? "INR",
+        fxRate: next.fxRate ?? null,
+      });
+    }
+    onChange({ ...p, cost: next.cost });
+  };
+  const num = (v: string) => (v.trim() === "" ? null : Number(v));
+  return (
+    <div className="grid grid-cols-2 gap-2 rounded-[8px] bg-paper-2 p-2 sm:grid-cols-6">
+      <label className="space-y-0.5 text-[10px] uppercase tracking-[0.12em] text-muted">
+        Currency
+        <select
+          value={currency}
+          disabled={!editable}
+          onChange={(e) => update({ currency: e.target.value === "INR" ? null : e.target.value, fxRate: e.target.value === "INR" ? null : item.fxRate })}
+          className="block h-8 w-full rounded-[6px] border border-line bg-paper px-1.5 text-xs normal-case tracking-normal text-ink"
+        >
+          {IMPORT_CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+      </label>
+      <label className="space-y-0.5 text-[10px] uppercase tracking-[0.12em] text-muted">
+        Supplier price
+        <Input type="number" min={0} value={item.sourceAmount ?? ""} disabled={!editable} onChange={(e) => update({ sourceAmount: num(e.target.value) })} className="h-8 text-xs normal-case" placeholder="per unit" />
+      </label>
+      <label className="space-y-0.5 text-[10px] uppercase tracking-[0.12em] text-muted">
+        Priced
+        <select
+          value={item.basis ?? "TOTAL"}
+          disabled={!editable}
+          onChange={(e) => update({ basis: e.target.value })}
+          className="block h-8 w-full rounded-[6px] border border-line bg-paper px-1.5 text-xs normal-case tracking-normal text-ink"
+        >
+          {PRICE_BASES.map((b) => <option key={b} value={b}>{BASIS_LABEL[b as PriceBasis]}</option>)}
+        </select>
+      </label>
+      <label className="space-y-0.5 text-[10px] uppercase tracking-[0.12em] text-muted">
+        Units
+        <Input type="number" min={0} step={1} value={item.units ?? ""} disabled={!editable} onChange={(e) => update({ units: num(e.target.value) })} className="h-8 text-xs normal-case" placeholder="1" />
+      </label>
+      <label className="space-y-0.5 text-[10px] uppercase tracking-[0.12em] text-muted">
+        ₹ per {currency}
+        <Input type="number" min={0} step="0.01" value={currency === "INR" ? 1 : item.fxRate ?? ""} disabled={!editable || currency === "INR"} onChange={(e) => update({ fxRate: num(e.target.value) })} className="h-8 text-xs normal-case" placeholder="rate" />
+      </label>
+      <label className="space-y-0.5 text-[10px] uppercase tracking-[0.12em] text-muted">
+        Item markup %
+        <Input type="number" min={0} max={500} value={item.markupPct ?? ""} disabled={!editable} onChange={(e) => onChange({ markupPct: num(e.target.value) })} className="h-8 text-xs normal-case" placeholder="quote %" />
+      </label>
+      {item.sourceAmount != null && currency !== "INR" && !item.fxRate ? (
+        <p className="col-span-full text-[11px] text-bad">Add today’s exchange rate: the cost stays ₹0 until you do.</p>
+      ) : item.sourceAmount != null ? (
+        <p className="col-span-full text-[11px] text-muted">
+          {currency} {item.sourceAmount.toLocaleString("en-IN")} × {item.units ?? 1}
+          {currency !== "INR" ? ` × ₹${item.fxRate}` : ""} = {formatINR(item.cost)}
+        </p>
+      ) : (
+        <p className="col-span-full text-[11px] text-muted">Leave the supplier price empty to type the ₹ cost directly.</p>
+      )}
+    </div>
   );
 }
 

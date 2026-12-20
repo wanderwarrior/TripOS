@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { getOrCreateSubscription, getEffectivePlan, isPreview } from "@/server/services/subscription";
+import { getOrCreateSubscription, getEffectivePlan, isPreview, supplierImportUsage } from "@/server/services/subscription";
+import { genai } from "@/lib/ai";
 import Link from "next/link";
 import { PageShell } from "@/components/page-shell";
 import { NewTripTabs } from "@/components/new-trip-tabs";
@@ -18,7 +19,7 @@ function daysBetween(start: Date | null, end: Date | null) {
 
 export default async function NewTripPage(
   props: {
-    searchParams: Promise<{ contactId?: string }>;
+    searchParams: Promise<{ contactId?: string; from?: string }>;
   }
 ) {
   const searchParams = await props.searchParams;
@@ -35,6 +36,7 @@ export default async function NewTripPage(
       {saved && <Link className="block mt-4 underline" href={`/trips/${saved.id}`}>Open {saved.destination}</Link>}
     </section></PageShell>;
   }
+  const importUsage = await supplierImportUsage(agencyId);
   let prefill = undefined;
 
   if (searchParams.contactId) {
@@ -75,12 +77,16 @@ export default async function NewTripPage(
           A few details, then we craft.
         </h1>
         <p className="mt-3 text-base text-muted max-w-md mx-auto">
-          Walk through the wizard for a fresh idea, or paste a detailed brief
-          when you already know the day-by-day.
+          Walk through the wizard for a fresh idea, paste a detailed brief,
+          or start from a supplier’s quote.
         </p>
       </div>
       {preview && <p className="mb-5 text-center text-sm text-muted">Your first itinerary is free. Open it in full, share it and create more trips with a 7-day free trial.</p>}
-      <NewTripTabs prefill={prefill} />
+      <NewTripTabs
+        prefill={prefill}
+        supplierImport={{ aiEnabled: !!genai, aiLeft: Math.max(0, importUsage.limit - importUsage.used) }}
+        initialTab={searchParams.from === "supplier" ? "supplier" : "wizard"}
+      />
     </PageShell>
   );
 }

@@ -5,7 +5,8 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import type { ItineraryContent } from "@/lib/ai";
-import { buildProposalPricing, type LineItemCategory } from "@/types";
+import { composeTerms } from "@/lib/proposal-terms";
+import { customerPricing, itineraryFor, loadOptionGroup } from "@/server/services/proposal-options";
 import {
   PROPOSAL_SETTINGS_SELECT,
   buildProposalAgency,
@@ -14,7 +15,16 @@ import {
 } from "@/lib/proposal-branding";
 import { resolveTemplate } from "@/lib/templates";
 
-export async function loadProposalData(tripId: string, agencyId: string) {
+export async function loadProposalData(
+  tripId: string,
+  agencyId: string,
+  opts: {
+    /** Package options: which option's day-by-day to show. */
+    option?: string | null;
+    /** False for the editor (studio): keep the shared itinerary untouched. */
+    applyOption?: boolean;
+  } = {},
+) {
   const trip = await prisma.trip.findFirst({
     // Tenant-scoped: a trip id from another agency resolves to null.
     where: { id: tripId, agencyId },
@@ -31,28 +41,27 @@ export async function loadProposalData(tripId: string, agencyId: string) {
   });
   if (!trip) return null;
 
-  const itinerary = (trip.itineraries[0]?.content ?? null) as ItineraryContent | null;
+  const shared = (trip.itineraries[0]?.content ?? null) as ItineraryContent | null;
   const accepted = trip.quotes.find((q) => q.status === "ACCEPTED");
   const nonRejected = trip.quotes.find((q) => q.status !== "REJECTED");
-  const quote = accepted ?? nonRejected ?? trip.quotes[0] ?? null;
+  let quote = accepted ?? nonRejected ?? trip.quotes[0] ?? null;
+
+  // Package options: the group the proposal quote belongs to, with the
+  // requested (or recommended) option's day-by-day.
+  const options = quote ? await loadOptionGroup(quote, shared, trip.travelers, opts.option) : null;
+  if (options && quote && options.selectedId !== quote.id) {
+    quote = trip.quotes.find((q) => q.id === options.selectedId) ?? quote;
+  }
+  const itinerary = opts.applyOption === false ? shared : itineraryFor(quote, shared);
 
   // Customer-safe pricing — selling amounts only, never cost or markup.
-  const pricing =
-    quote && quote.items.length > 0
-      ? buildProposalPricing({
-          items: quote.items.map((it) => ({
-            id: it.id,
-            category: it.category as LineItemCategory,
-            label: it.label,
-            cost: it.cost,
-          })),
-          markupPct: quote.markupPct,
-          discountPct: quote.discountPct,
-          travelers: trip.travelers,
-        })
-      : null;
+  const pricing = customerPricing(quote, trip.travelers);
 
   const settings = trip.agency.settings;
+  const agency = buildProposalAgency(settings, trip.agency.name);
+  const branding = buildProposalBranding(settings, trip.proposalStyle);
+  // Trip policies (e.g. the supplier's cancellation rules) lead the terms.
+  const terms = composeTerms(itinerary, branding.showTerms ? agency.terms : null);
   const preparedAt = (quote?.updatedAt ?? trip.updatedAt).toISOString();
   return {
     trip,
@@ -69,8 +78,9 @@ export async function loadProposalData(tripId: string, agencyId: string) {
       itinerary,
       pricing,
       segments: trip.travelSegments,
-      agency: buildProposalAgency(settings, trip.agency.name),
-      branding: buildProposalBranding(settings, trip.proposalStyle),
+      agency: { ...agency, terms },
+      branding: { ...branding, showTerms: !!terms },
+      options,
       recipientName: trip.contact?.name ?? null,
       meta: { version: quote?.version, preparedAt, validityDays: 14 },
     },

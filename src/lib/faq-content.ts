@@ -35,6 +35,14 @@ export const MARKETING_FAQS: FaqItem[] = [
     a: "Most agencies that switch were doing exactly that. Import your client list from Excel or Google Sheets as a CSV in a minute, then tripOS replaces the scattered mess with one flow — and you can keep using WhatsApp, except now proposals, invoices and reminders go out branded and tracked.",
   },
   {
+    q: "Can I turn a DMC's or supplier's quote into my own proposal?",
+    a: "Yes. Upload the supplier's PDF, a scan, a phone photo or pasted WhatsApp text. AI reads the itinerary, hotels and prices, you check each field beside the original and set your markup, and tripOS creates a proposal under your brand. The supplier's name, contacts and net rates never reach your customer, and prices the quote doesn't state are never guessed.",
+  },
+  {
+    q: "Can I offer Budget, Standard and Premium options in one proposal?",
+    a: "Yes. Add up to four options to one proposal, each with its own hotels, extras, price and margin. The customer compares them on one link and accepts the one they want, which becomes the booking.",
+  },
+  {
     q: "How much does tripOS cost?",
     a: `tripOS starts at ${standardStarterPrice}/month for Starter and ${standardProPrice}/month for Pro, billed per agency (not per seat). Every plan begins with a 7-day free trial, and you can cancel anytime.`,
   },

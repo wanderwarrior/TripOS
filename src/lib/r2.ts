@@ -3,6 +3,7 @@ import { writeFile, mkdir, readFile, stat } from "fs/promises";
 import { dirname, join } from "path";
 import { randomBytes } from "crypto";
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
@@ -186,5 +187,60 @@ export async function objectExists(key: string): Promise<boolean> {
     return true;
   } catch {
     return false;
+  }
+}
+
+// --- Private objects ---------------------------------------------------------------
+// For documents that must never be public (supplier quotations). Callers
+// encrypt before storing (see server/services/supplier-docs), so even the
+// bucket's public URL serves only ciphertext. Locally they live outside
+// public/, where nothing serves them.
+
+function privatePath(key: string): string {
+  const root = process.env.PRIVATE_FILES_DIR || join(process.cwd(), ".data", "private");
+  const safe = key.split("/").filter((p) => p && p !== "." && p !== "..");
+  return join(root, ...safe);
+}
+
+export async function putPrivateObject(key: string, body: Buffer): Promise<void> {
+  if (isR2Configured) {
+    await client().send(
+      new PutObjectCommand({
+        Bucket: R2_BUCKET,
+        Key: key,
+        Body: body,
+        ContentType: "application/octet-stream",
+        CacheControl: "private, no-store",
+      })
+    );
+    return;
+  }
+  await mkdir(dirname(privatePath(key)), { recursive: true });
+  await writeFile(privatePath(key), body);
+}
+
+export async function readPrivateObject(key: string): Promise<Buffer | null> {
+  try {
+    if (isR2Configured) {
+      const out = await client().send(new GetObjectCommand({ Bucket: R2_BUCKET, Key: key }));
+      const bytes = await out.Body?.transformToByteArray();
+      return bytes ? Buffer.from(bytes) : null;
+    }
+    return await readFile(privatePath(key));
+  } catch {
+    return null;
+  }
+}
+
+export async function deletePrivateObject(key: string): Promise<void> {
+  try {
+    if (isR2Configured) {
+      await client().send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: key }));
+    } else {
+      const { rm } = await import("fs/promises");
+      await rm(privatePath(key), { force: true });
+    }
+  } catch {
+    // Best effort: the row is gone either way, and the bytes are encrypted.
   }
 }

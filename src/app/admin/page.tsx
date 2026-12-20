@@ -12,6 +12,7 @@ import {
   getHeroMedia,
   getPlatformStats,
   getConversionStats,
+  getFeatureUsageStats,
   listAgenciesForAdmin,
   listContactMessages,
   listDemoRequests,
@@ -31,7 +32,7 @@ export default async function AdminPage(
   const admin = await getPlatformAdmin();
   if (!admin) notFound();
 
-  const [stats, agencies, hero, demoRequests, contactMessages, conversion] =
+  const [stats, agencies, hero, demoRequests, contactMessages, conversion, features] =
     await Promise.all([
       getPlatformStats(),
       listAgenciesForAdmin(searchParams.q),
@@ -39,6 +40,7 @@ export default async function AdminPage(
       listDemoRequests(),
       listContactMessages(),
       getConversionStats(),
+      getFeatureUsageStats(),
     ]);
 
   const activity = await getAgencyActivityMap(agencies.map((a) => a.id));
@@ -88,6 +90,20 @@ export default async function AdminPage(
         <p className="text-sm mt-2">{conversion.stopped} agencies stopped renewal in the last 30 days across all signup dates.</p>
         <p className="mt-3 text-xs text-muted">Online MRR uses current list prices for verified renewing subscriptions. It excludes manual plans and scheduled cancellations.</p>
       </section>
+      <section className="mb-8 rounded-2xl border bg-white p-5 md:p-7">
+        <p className="tc-eyebrow gold">Flagship features · Last 30 days</p>
+        <h2 className="font-display text-3xl mt-2">Supplier imports and package options</h2>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Stat label="Supplier quotes imported" value={`${features.imports} · ${features.agencies} agencies`} />
+          <Stat label="AI reads → proposals" value={`${features.aiReads} → ${features.converted}`} />
+          <Stat label="Est. AI cost (Gemini list price)" value={`$${features.estUsd.toFixed(2)}`} tone="navy" />
+          <Stat label="Option proposals · accepted" value={`${features.optionProposals} · ${features.acceptedOptions}`} tone="sage" />
+        </div>
+        <p className="mt-3 text-xs text-muted">
+          Tokens: {features.inputTokens.toLocaleString("en-IN")} in / {features.outputTokens.toLocaleString("en-IN")} out (thinking counted as output). Cost is an estimate at Gemini 2.5 Flash paid-tier list prices; the free tier bills nothing.
+        </p>
+      </section>
+
       <DemoRequests
         requests={demoRequests.map((r) => ({
           ...r,

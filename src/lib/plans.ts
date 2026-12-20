@@ -30,6 +30,8 @@ export type PlanDef = {
   seats: number;
   /** AI itinerary generations allowed per month. null = unlimited. */
   aiItinerariesPerMonth: number | null;
+  /** Supplier quotes read by AI per month (PDF / scan / text import). */
+  supplierImportsPerMonth: number;
   features: PlanFeatures;
   highlights: string[];
 };
@@ -44,6 +46,7 @@ export const PLANS: Record<PlanTier, PlanDef> = {
     priceAnnual: 0,
     seats: 15,
     aiItinerariesPerMonth: null,
+    supplierImportsPerMonth: 200,
     features: { reports: true, automations: false },
     highlights: [
       "Everything in Pro",
@@ -58,10 +61,13 @@ export const PLANS: Record<PlanTier, PlanDef> = {
     priceAnnual: 14990,
     seats: 3,
     aiItinerariesPerMonth: 100,
+    supplierImportsPerMonth: 30,
     features: { reports: false, automations: false },
     highlights: [
       "Up to 3 team members",
       "100 AI itineraries / month",
+      "30 supplier quote imports / month",
+      "Budget · Standard · Premium options",
       "Branded proposals & PDFs",
       "Quotes, bookings & GST invoices",
       "One-tap WhatsApp sharing",
@@ -76,16 +82,23 @@ export const PLANS: Record<PlanTier, PlanDef> = {
     priceAnnual: 49990,
     seats: 15,
     aiItinerariesPerMonth: null,
+    supplierImportsPerMonth: 200,
     features: { reports: true, automations: false },
     highlights: [
       "Up to 15 team members",
       "Everything in Starter, plus:",
       "Unlimited AI itineraries",
+      "200 supplier quote imports / month",
       "Reports & analytics dashboard",
       "Priority support",
     ],
   },
 };
+
+/** Supplier imports an undated preview agency may try before picking a plan. */
+export const PREVIEW_SUPPLIER_IMPORTS = 2;
+/** Autopay free trials: capped like Starter so a ₹0 mandate can't buy unlimited AI reads. */
+export const TRIAL_SUPPLIER_IMPORTS = 10;
 
 /** Tiers an agency can actually pay for (excludes TRIAL). */
 export const PAID_PLANS: PlanTier[] = ["STARTER", "PRO"];

@@ -25,6 +25,8 @@ export const metadata = {
 
 const COMPARISON: { label: string; key: "starter" | "pro-only" }[] = [
   { label: "AI itineraries & proposals", key: "starter" },
+  { label: "Supplier PDF → branded proposal (Starter 30 / Pro 200 AI reads a month)", key: "starter" },
+  { label: "Budget · Standard · Premium options on one link", key: "starter" },
   { label: "Quotes, bookings & GST invoices", key: "starter" },
   { label: "One-tap WhatsApp sharing", key: "starter" },
   { label: "Online payment collection", key: "starter" },
@@ -50,6 +52,10 @@ const FAQ = [
   {
     q: "Do I need to talk to sales or book a demo?",
     a: "No. Sign up, follow the guided first proposal and the Help centre. Everything is self-serve.",
+  },
+  {
+    q: "What is a supplier quote import?",
+    a: "Upload a DMC's or supplier's quote (PDF, scan, photo or pasted text) and AI reads it into a draft proposal you review and price. Starter includes 30 AI reads a month and Pro 200. After that you can still import digital PDFs and pasted text without AI and fill in the rest yourself.",
   },
   {
     q: "Can I switch plans later?",

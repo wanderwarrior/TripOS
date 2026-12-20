@@ -6,7 +6,7 @@ import { ActivationCheck, UpgradeButton } from "@/components/settings/upgrade-bu
 import { PlanPicker } from "@/components/billing/plan-picker";
 import { RazorpayCheckout } from "@/components/billing/razorpay-checkout";
 import { requireAgency } from "@/lib/session";
-import { getEffectivePlan, getOrCreateSubscription, isPreview, seatUsage } from "@/server/services/subscription";
+import { getEffectivePlan, getOrCreateSubscription, isPreview, seatUsage, supplierImportUsage } from "@/server/services/subscription";
 import { billingReady, checkoutKey, popupCheckoutHost, trialEligible } from "@/server/services/agency-billing";
 import { manageBilling } from "@/server/actions/agency-billing";
 import { PLANS, PRICING_ORDER, TRIAL_MANDATE_DAYS, formatPlanPrice } from "@/lib/plans";
@@ -22,7 +22,7 @@ export default async function BillingPage(props: {
   const searchParams = await props.searchParams;
   const { agencyId, user } = await requireAgency();
   const sub = await getOrCreateSubscription(agencyId);
-  const [access, seats, trip] = await Promise.all([
+  const [access, seats, trip, imports] = await Promise.all([
     getEffectivePlan(agencyId),
     seatUsage(agencyId),
     prisma.trip.findFirst({
@@ -30,6 +30,7 @@ export default async function BillingPage(props: {
       orderBy: { createdAt: "desc" },
       select: { id: true, destination: true },
     }),
+    supplierImportUsage(agencyId),
   ]);
   const owner = user.activeAgencyRole === "OWNER";
   const ready = billingReady();
@@ -85,7 +86,7 @@ export default async function BillingPage(props: {
         </Link>
         <header className="my-7">
           <p className="tc-eyebrow gold">
-            {status} · {seats.used} of {seats.max} seats
+            {status} · {seats.used} of {seats.max} seats · {imports.used} of {imports.limit} supplier imports {imports.preview ? "in preview" : "this month"}
           </p>
           <h1 className="tc-page-title mt-3">{title}</h1>
           <p className="mt-3 max-w-2xl text-muted">{lead}</p>

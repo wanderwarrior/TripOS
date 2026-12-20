@@ -8,11 +8,15 @@ import { prisma } from "@/lib/prisma";
 import { readDay, type ItineraryContent } from "@/lib/ai";
 import { pdfImageSrc, toAbsoluteUrl } from "@/lib/asset-url";
 import { destinationPhoto } from "@/lib/destination-photos";
+import type { ProposalPricing } from "@/types";
+import { composeTerms } from "@/lib/proposal-terms";
+import { comparisonRows, OPTION_BADGES } from "@/lib/package-options";
 import {
-  buildProposalPricing,
-  type LineItemCategory,
-  type ProposalPricing,
-} from "@/types";
+  customerPricing,
+  itineraryFor,
+  loadOptionGroup,
+  type OptionGroupView,
+} from "@/server/services/proposal-options";
 import {
   PROPOSAL_SETTINGS_SELECT,
   buildProposalAgency,
@@ -46,7 +50,23 @@ const PROPOSAL_INCLUDE = {
   },
 };
 
+/** Package options on the PDF: selling prices and what differs, nothing else. */
+export type PdfOptions = {
+  selectedName: string;
+  cards: {
+    name: string;
+    badge: string | null;
+    total: number | null;
+    perPerson: number | null;
+    selected: boolean;
+    highlights: string[];
+  }[];
+  rows: { label: string; values: (string | null)[]; differs: boolean }[];
+};
+
 export type ProposalPdfSnapshot = {
+  /** Package options (null for a single-option proposal). */
+  options: PdfOptions | null;
   /** Design template; classic/editorial/minimal use the agency palette. */
   template: TemplateId;
   trip: {
@@ -94,6 +114,23 @@ export type ProposalPdfSnapshot = {
   };
 };
 
+function pdfOptions(group: OptionGroupView | null, selectedId: string): PdfOptions | null {
+  if (!group || group.acceptedId || group.options.length < 2) return null;
+  const selected = group.options.find((o) => o.id === selectedId) ?? group.options[0];
+  return {
+    selectedName: selected.name,
+    cards: group.options.map((o) => ({
+      name: o.name,
+      badge: o.badge ? OPTION_BADGES[o.badge] : null,
+      total: o.pricing?.total ?? null,
+      perPerson: o.pricing?.perPerson ?? null,
+      selected: o.id === selected.id,
+      highlights: o.highlights,
+    })),
+    rows: comparisonRows(group.options),
+  };
+}
+
 function buildSnapshot(
   quote: Quote & {
     items: QuoteItem[];
@@ -111,14 +148,16 @@ function buildSnapshot(
         settings: ProposalSettings | null;
       };
     };
-  }
+  },
+  group: OptionGroupView | null = null,
 ): ProposalPdfSnapshot {
   const settings = quote.trip.agency.settings;
   const agencyData = buildProposalAgency(settings, quote.trip.agency.name);
   const brandingData = buildProposalBranding(settings, quote.trip.proposalStyle);
 
   // Same readDay normalization the HTML renderer applies.
-  const rawItin = quote.trip.itineraries[0]?.content;
+  // The option's own hotels / meals / inclusions on top of the shared plan.
+  const rawItin = itineraryFor(quote, (quote.trip.itineraries[0]?.content ?? null) as ItineraryContent | null);
   const itinerary: ItineraryContent | null = rawItin
     ? (() => {
         const i = rawItin as ItineraryContent;
@@ -137,20 +176,8 @@ function buildSnapshot(
       })()
     : null;
 
-  const pricing =
-    quote.items.length > 0
-      ? buildProposalPricing({
-          items: quote.items.map((it) => ({
-            id: it.id,
-            category: it.category as LineItemCategory,
-            label: it.label,
-            cost: it.cost,
-          })),
-          markupPct: quote.markupPct,
-          discountPct: quote.discountPct,
-          travelers: quote.trip.travelers,
-        })
-      : null;
+  const pricing = customerPricing(quote, quote.trip.travelers);
+  const terms = composeTerms(itinerary, brandingData.showTerms ? agencyData.terms : null);
 
   // buildProposalBranding already validated theme/coverStyle and applied
   // defaults; minimal always forces a flat cover (no photo hero).
@@ -174,6 +201,7 @@ function buildSnapshot(
     itinerary,
     segments: quote.trip.travelSegments,
     pricing,
+    options: pdfOptions(group, quote.id),
     agency: {
       name: agencyData.name,
       logoLight: lightLogo,
@@ -181,7 +209,7 @@ function buildSnapshot(
       phone: agencyData.phone,
       email: agencyData.email,
       website: agencyData.website,
-      terms: agencyData.terms,
+      terms,
       gstin: agencyData.gstin,
       registeredAddress: agencyData.registeredAddress,
     },
@@ -193,7 +221,7 @@ function buildSnapshot(
       tint: brandingData.tintColor?.trim() || DEFAULT_TINT,
       showAtAGlance: brandingData.showAtAGlance,
       showInclusions: brandingData.showInclusions,
-      showTerms: brandingData.showTerms,
+      showTerms: !!terms,
       tagline: brandingData.tagline?.trim() || null,
       showContactStrip: brandingData.showContactStrip,
       showRegisteredFooter: brandingData.showRegisteredFooter,
@@ -240,14 +268,29 @@ async function withPdfImages(
 
 /** Fetch by public share token. Used by the customer-facing PDF endpoint. */
 export async function getProposalSnapshotByToken(
-  token: string
+  token: string,
+  option?: string | null
 ): Promise<ProposalPdfSnapshot | null> {
   const quote = await prisma.quote.findUnique({
     where: { shareToken: token },
     include: PROPOSAL_INCLUDE,
   });
   if (!quote) return null;
-  return withPdfImages(buildSnapshot(quote));
+  return withPdfImages(await withOptions(quote, option));
+}
+
+type IncludedQuote = NonNullable<Awaited<ReturnType<typeof findIncluded>>>;
+function findIncluded(id: string) {
+  return prisma.quote.findUnique({ where: { id }, include: PROPOSAL_INCLUDE });
+}
+
+/** Package options: show the wanted (else recommended) option, with the comparison. */
+async function withOptions(quote: IncludedQuote, wanted?: string | null): Promise<ProposalPdfSnapshot> {
+  const shared = (quote.trip.itineraries[0]?.content ?? null) as ItineraryContent | null;
+  const group = await loadOptionGroup(quote, shared, quote.trip.travelers, wanted);
+  if (!group || group.selectedId === quote.id) return buildSnapshot(quote, group);
+  const chosen = await findIncluded(group.selectedId);
+  return buildSnapshot(chosen ?? quote, group);
 }
 
 /** Fetch by quoteId — caller is responsible for agency-tenancy auth. */
@@ -260,7 +303,7 @@ export async function getProposalSnapshotByQuoteId(
     include: PROPOSAL_INCLUDE,
   });
   if (!quote) return null;
-  return withPdfImages(buildSnapshot(quote));
+  return withPdfImages(await withOptions(quote, quote.id));
 }
 
 export function proposalPdfFilename(snap: ProposalPdfSnapshot): string {

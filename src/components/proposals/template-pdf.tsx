@@ -38,6 +38,7 @@ import {
   formatSegmentTime,
   formatStopSummary,
 } from "@/lib/segment-format";
+import { OptionsPdf } from "./options-pdf";
 
 // Keep words whole: the default hyphenator breaks short headlines ("hap-pen").
 Font.registerHyphenationCallback((word) => [word]);
@@ -867,6 +868,20 @@ export function TemplatePdfDocument({ snapshot, template }: { snapshot: Proposal
         {snapshot.segments.length > 0 && <Legs c={c} />}
         {days.length > 0 && <Days c={c} />}
         <Inclusions c={c} />
+        {snapshot.options && (
+          <View break>
+            <OptionsPdf
+              options={snapshot.options}
+              ink={p.ink}
+              muted={p.muted}
+              accent={ACCENT_INK[template] ?? p.accent}
+              paper={p.paper}
+              line={alpha(p.ink, 0.15, p.paper)}
+              bold={f.bold}
+              display={f.display}
+            />
+          </View>
+        )}
         <Investment c={c} />
         <Terms c={c} />
       </Page>

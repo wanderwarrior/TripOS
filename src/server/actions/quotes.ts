@@ -6,17 +6,44 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { assertCan, requireAgency } from "@/lib/session";
-import { computePricing, type PricingItem } from "@/types";
+import { computePricing, itemCostFromSource, type PricingItem } from "@/types";
+import { buildAcceptedSnapshot } from "@/server/helpers/accept-snapshot";
+import { removeFromGroup } from "@/server/helpers/option-group";
 import { logActivity } from "@/server/helpers/log-activity";
 import { recomputeContactStatus } from "@/server/helpers/contact-status";
 import { seedVendorAssignmentsFromQuote } from "@/server/helpers/seed-vendor-assignments";
 
 const itemSchema = z.object({
   id: z.string(),
-  category: z.enum(["Hotel", "Transport", "Activities", "Flights", "Other"]),
+  category: z.enum(["Hotel", "Transport", "Activities", "Flights", "Package", "Other"]),
   label: z.string().max(200),
-  cost: z.coerce.number<number>().min(0),
+  cost: z.coerce.number<number>().min(0).max(1e9),
+  // Item-wise markup; null = the quote's markupPct.
+  markupPct: z.coerce.number<number>().min(0).max(500).nullable().optional(),
+  // How the cost was worked out when the supplier priced it another way.
+  currency: z.string().regex(/^[A-Z]{3}$/).nullable().optional(),
+  fxRate: z.coerce.number<number>().positive().max(100000).nullable().optional(),
+  sourceAmount: z.coerce.number<number>().min(0).max(1e9).nullable().optional(),
+  units: z.coerce.number<number>().min(0).max(1000).nullable().optional(),
+  basis: z
+    .string()
+    .max(20)
+    .nullable()
+    .optional()
+    .transform((v) => (v && ["TOTAL", "PER_PERSON", "PER_ROOM", "PER_NIGHT", "PER_VEHICLE"].includes(v) ? v : null)),
 });
+
+/** Server-side cost: when an item carries its source price, the INR cost is recomputed from it. */
+function costedItem(it: z.infer<typeof itemSchema>): PricingItem {
+  const hasSource = it.sourceAmount !== null && it.sourceAmount !== undefined;
+  const cost = hasSource
+    ? itemCostFromSource({ sourceAmount: it.sourceAmount!, units: it.units ?? 1, currency: it.currency ?? "INR", fxRate: it.fxRate ?? null })
+    : it.cost;
+  if (hasSource && it.currency && it.currency !== "INR" && !it.fxRate) {
+    throw new Error(`Add the exchange rate for "${it.label || it.category}" (${it.currency} → INR).`);
+  }
+  return { ...it, cost: Math.round(cost * 100) / 100 };
+}
 
 const saveSchema = z.object({
   tripId: z.string(),
@@ -24,11 +51,13 @@ const saveSchema = z.object({
   items: z.array(itemSchema),
   markupPct: z.coerce.number<number>().min(0).max(500),
   discountPct: z.coerce.number<number>().min(0).max(100).default(0),
+  markupFixed: z.coerce.number<number>().min(0).max(1e8).default(0),
+  roundTo: z.coerce.number<number>().refine((n) => [0, 10, 50, 100, 500, 1000].includes(n)).default(0),
   // Operator-only notes — never reaches the customer.
   internalNotes: z.string().max(2000).optional().nullable(),
 });
 
-export type SaveQuoteInput = z.infer<typeof saveSchema>;
+export type SaveQuoteInput = z.input<typeof saveSchema>;
 
 export async function saveQuoteAction(input: SaveQuoteInput) {
   const data = saveSchema.parse(input);
@@ -43,10 +72,13 @@ export async function saveQuoteAction(input: SaveQuoteInput) {
   });
   if (!ownTrip) throw new Error("Trip not found");
 
+  const items = data.items.map(costedItem);
   const summary = computePricing({
-    items: data.items as PricingItem[],
+    items,
     markupPct: data.markupPct,
     discountPct: data.discountPct,
+    markupFixed: data.markupFixed,
+    roundTo: data.roundTo,
   });
 
   let quoteId = data.quoteId;
@@ -76,6 +108,8 @@ export async function saveQuoteAction(input: SaveQuoteInput) {
         status: "DRAFT",
         markupPct: data.markupPct,
         discountPct: data.discountPct,
+        markupFixed: data.markupFixed,
+        roundTo: data.roundTo,
         totalCost: summary.totalCost,
         sellingPrice: summary.sellingPrice,
         profit: summary.profit,
@@ -88,12 +122,18 @@ export async function saveQuoteAction(input: SaveQuoteInput) {
   await prisma.$transaction([
     prisma.quoteItem.deleteMany({ where: { quoteId } }),
     prisma.quoteItem.createMany({
-      data: data.items.map((it, idx) => ({
+      data: items.map((it, idx) => ({
         quoteId: quoteId!,
         category: it.category,
         label: it.label,
         cost: it.cost,
         position: idx,
+        markupPct: it.markupPct ?? null,
+        currency: it.currency ?? null,
+        fxRate: it.fxRate ?? null,
+        sourceAmount: it.sourceAmount ?? null,
+        units: it.units ?? null,
+        basis: it.basis ?? null,
       })),
     }),
     prisma.quote.update({
@@ -101,6 +141,8 @@ export async function saveQuoteAction(input: SaveQuoteInput) {
       data: {
         markupPct: data.markupPct,
         discountPct: data.discountPct,
+        markupFixed: data.markupFixed,
+        roundTo: data.roundTo,
         totalCost: summary.totalCost,
         sellingPrice: summary.sellingPrice,
         profit: summary.profit,
@@ -138,15 +180,24 @@ export async function duplicateQuoteAction(quoteId: string) {
       status: "DRAFT",
       markupPct: source.markupPct,
       discountPct: source.discountPct,
+      markupFixed: source.markupFixed,
+      roundTo: source.roundTo,
       totalCost: source.totalCost,
       sellingPrice: source.sellingPrice,
       profit: source.profit,
+      sourceImportId: source.sourceImportId,
       items: {
         create: source.items.map((it, idx) => ({
           category: it.category,
           label: it.label,
           cost: it.cost,
           position: idx,
+          markupPct: it.markupPct,
+          currency: it.currency,
+          fxRate: it.fxRate,
+          sourceAmount: it.sourceAmount,
+          units: it.units,
+          basis: it.basis,
         })),
       },
     },
@@ -167,7 +218,12 @@ export async function deleteQuoteAction(quoteId: string) {
   if (quote.status === "ACCEPTED") {
     throw new Error("Can't delete an accepted quote — cancel its booking first");
   }
-  await prisma.quote.delete({ where: { id: quoteId } });
+  if (quote.groupId) {
+    // A package option: keep the group (and the customer's link) intact.
+    await prisma.$transaction((tx) => removeFromGroup(tx, quote, "delete"));
+  } else {
+    await prisma.quote.delete({ where: { id: quoteId } });
+  }
   revalidatePath(`/trips/${quote.tripId}`);
   return { ok: true as const };
 }
@@ -186,8 +242,11 @@ export async function markQuoteSentAction(quoteId: string) {
   }
 
   await prisma.$transaction([
-    prisma.quote.update({
-      where: { id: quoteId },
+    // Package options go out together: every draft option in the group.
+    prisma.quote.updateMany({
+      where: quote.groupId
+        ? { groupId: quote.groupId, tripId: quote.tripId, status: "DRAFT" }
+        : { id: quoteId },
       data: { status: "SENT" },
     }),
     prisma.trip.update({
@@ -205,7 +264,7 @@ export async function markQuoteSentAction(quoteId: string) {
     await logActivity({
       contactId: quote.trip.contactId,
       type: "QUOTE_SENT",
-      title: `Quote v${quote.version} marked sent`,
+      title: quote.groupId ? `Proposal options marked sent` : `Quote v${quote.version} marked sent`,
       metadata: { quoteId, tripId: quote.tripId, version: quote.version },
     });
   }
@@ -268,7 +327,11 @@ export async function acceptQuoteAction(quoteId: string) {
   await prisma.$transaction(async (tx) => {
     await tx.quote.update({
       where: { id: quoteId },
-      data: { status: "ACCEPTED" },
+      data: {
+        status: "ACCEPTED",
+        acceptedAt: new Date(),
+        acceptedSnapshot: (await buildAcceptedSnapshot(tx, quoteId)) as object,
+      },
     });
     const booking = await tx.booking.create({
       data: {
@@ -295,7 +358,7 @@ export async function acceptQuoteAction(quoteId: string) {
     await logActivity({
       contactId: quote.trip.contactId,
       type: "QUOTE_ACCEPTED",
-      title: `Quote v${quote.version} accepted`,
+      title: quote.optionName ? `${quote.optionName} option accepted (quote v${quote.version})` : `Quote v${quote.version} accepted`,
       metadata: { quoteId, version: quote.version },
     });
     await logActivity({
@@ -432,16 +495,45 @@ export async function revertQuoteToDraftAction(quoteId: string) {
  * Idempotent: re-accepting an already-accepted quote returns ok rather than
  * erroring (customers double-tap mobile buttons constantly).
  */
-export async function acceptQuoteByTokenAction(token: string) {
+export async function acceptQuoteByTokenAction(token: string, optionId?: string | null) {
   if (!token || token.length < 8) {
     return { ok: false as const, error: "Invalid link" };
   }
 
-  const quote = await prisma.quote.findUnique({
+  const linked = await prisma.quote.findUnique({
     where: { shareToken: token },
+    select: { id: true, groupId: true, tripId: true },
+  });
+  if (!linked) return { ok: false as const, error: "Quote not found" };
+
+  // A link to package options: the customer picks one. The chosen option
+  // must be in the same group on the same trip as the shared quote.
+  let targetId = linked.id;
+  if (optionId && optionId !== linked.id) {
+    if (!linked.groupId) return { ok: false as const, error: "Option not found" };
+    const option = await prisma.quote.findFirst({
+      where: { id: optionId, groupId: linked.groupId, tripId: linked.tripId },
+      select: { id: true },
+    });
+    if (!option) return { ok: false as const, error: "Option not found" };
+    targetId = option.id;
+  }
+  if (linked.groupId) {
+    const taken = await prisma.quote.findFirst({
+      where: { groupId: linked.groupId, tripId: linked.tripId, status: "ACCEPTED" },
+      select: { id: true },
+    });
+    if (taken) {
+      return taken.id === targetId
+        ? { ok: true as const, alreadyAccepted: true as const }
+        : { ok: false as const, error: "Another option was already chosen — please get in touch to change it." };
+    }
+  }
+
+  const quote = await prisma.quote.findUniqueOrThrow({
+    where: { id: targetId },
     include: { trip: { select: { id: true, contactId: true } } },
   });
-  if (!quote) return { ok: false as const, error: "Quote not found" };
 
   if (quote.status === "ACCEPTED") {
     return { ok: true as const, alreadyAccepted: true as const };
@@ -466,7 +558,11 @@ export async function acceptQuoteByTokenAction(token: string) {
   await prisma.$transaction(async (tx) => {
     await tx.quote.update({
       where: { id: quote.id },
-      data: { status: "ACCEPTED" },
+      data: {
+        status: "ACCEPTED",
+        acceptedAt: new Date(),
+        acceptedSnapshot: (await buildAcceptedSnapshot(tx, quote.id)) as object,
+      },
     });
     const booking = await tx.booking.create({
       data: {
@@ -492,8 +588,10 @@ export async function acceptQuoteByTokenAction(token: string) {
     await logActivity({
       contactId: quote.trip.contactId,
       type: "QUOTE_ACCEPTED",
-      title: `Customer accepted quote v${quote.version} (via share link)`,
-      metadata: { quoteId: quote.id, version: quote.version, source: "public_share" },
+      title: quote.optionName
+        ? `Customer chose the ${quote.optionName} option (quote v${quote.version}, via share link)`
+        : `Customer accepted quote v${quote.version} (via share link)`,
+      metadata: { quoteId: quote.id, version: quote.version, source: "public_share", option: quote.optionName },
     });
     await logActivity({
       contactId: quote.trip.contactId,
@@ -515,10 +613,18 @@ export async function generateShareTokenAction(quoteId: string) {
   await requireDelivery(agencyId);
   const quote = await prisma.quote.findFirst({
     where: { id: quoteId, trip: { agencyId } },
-    select: { id: true, shareToken: true, tripId: true },
+    select: { id: true, shareToken: true, tripId: true, groupId: true },
   });
   if (!quote) throw new Error("Quote not found");
   if (quote.shareToken) return { token: quote.shareToken };
+  // Package options share one link: reuse the group's if it has one.
+  if (quote.groupId) {
+    const shared = await prisma.quote.findFirst({
+      where: { groupId: quote.groupId, tripId: quote.tripId, shareToken: { not: null } },
+      select: { shareToken: true },
+    });
+    if (shared?.shareToken) return { token: shared.shareToken };
+  }
 
   // Retry on the (very unlikely) collision against the @unique constraint.
   for (let attempt = 0; attempt < 3; attempt++) {

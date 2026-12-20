@@ -26,6 +26,7 @@ import { StickyCta } from "@/components/marketing/sticky-cta";
 import { Faq } from "@/components/marketing/faq";
 import { Testimonials, QUOTES } from "@/components/marketing/testimonials";
 import { DesignShowcase } from "@/components/marketing/home/design-showcase";
+import { FlagshipFeatures } from "@/components/marketing/home/flagship-features";
 import { FeatureBento } from "@/components/marketing/home/feature-bento";
 import {
   Reveal,
@@ -57,6 +58,7 @@ export async function Landing({
       />
       <DestinationStrip />
       <DesignShowcase signedIn={isAuthed} />
+      <FlagshipFeatures />
       <FourSteps />
       <FeatureBento />
       <CompetitorComparison />

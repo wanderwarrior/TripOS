@@ -11,20 +11,28 @@ export function AcceptQuoteButton({
   token,
   alreadyAccepted,
   agencyName,
+  optionId,
+  optionName,
+  total,
 }: {
   token: string;
   alreadyAccepted: boolean;
   agencyName?: string | null;
+  /** Package options: the option the customer is accepting. */
+  optionId?: string | null;
+  optionName?: string | null;
+  /** Shown on the button so the customer sees what they agree to. */
+  total?: string | null;
 }) {
   const [isPending, startTransition] = useTransition();
   const [accepted, setAccepted] = useState(alreadyAccepted);
 
   function accept() {
     startTransition(async () => {
-      const res = await acceptQuoteByTokenAction(token);
+      const res = await acceptQuoteByTokenAction(token, optionId ?? null);
       if (res.ok) {
         setAccepted(true);
-        toast.success("Quote accepted ✨");
+        toast.success(optionName ? `${optionName} option accepted ✨` : "Quote accepted ✨");
       } else {
         toast.error(res.error || "Couldn't accept");
       }
@@ -52,6 +60,7 @@ export function AcceptQuoteButton({
           <p className="font-display text-2xl text-ink">
             You're going on this trip ✨
           </p>
+          {optionName ? <p className="mt-1 text-sm font-medium text-ink">Your choice: {optionName}</p> : null}
           <p className="mt-2 text-sm text-muted">
             {agencyName ?? "Your travel team"} will reach out shortly with
             payment details and next steps.
@@ -70,7 +79,7 @@ export function AcceptQuoteButton({
             Ready when you are
           </p>
           <h3 className="mt-2 font-display text-2xl md:text-3xl">
-            Accept this proposal
+            {optionName ? `Go with ${optionName}` : "Accept this proposal"}
           </h3>
           <p className="mt-2 text-sm text-on-dark/80 max-w-md mx-auto">
             One tap and we'll lock in your dates. Your travel team will follow
@@ -88,7 +97,7 @@ export function AcceptQuoteButton({
             ) : (
               <Check className="h-4 w-4" />
             )}
-            Accept this proposal
+            {optionName ? `Accept ${optionName}${total ? ` · ${total}` : ""}` : "Accept this proposal"}
           </Button>
         </motion.div>
       )}

@@ -41,6 +41,7 @@ export function SendProposalDialog({
   validityDays = 14,
   preparedAt,
   shareToken,
+  optionCount = 0,
 }: {
   trigger: React.ReactNode;
   tripId: string;
@@ -57,6 +58,8 @@ export function SendProposalDialog({
   validityDays?: number;
   preparedAt?: string | null;
   shareToken?: string | null;
+  /** Package options on the link (0/1 = a single proposal). perPerson is then the lowest. */
+  optionCount?: number;
 }) {
   const [open, setOpen] = useState(false);
   const [channel, setChannel] = useState<Channel>("whatsapp");
@@ -67,9 +70,13 @@ export function SendProposalDialog({
   const dest = destination ?? "your trip";
 
   const [message, setMessage] = useState(
-    `Hi ${firstName} — your ${dest} proposal is ready ✨ ${
-      version ? `(v${version}) ` : ""
-    }Everything we discussed, in one place. Tap below to view, and tell us what you'd love to tweak.`
+    optionCount > 1
+      ? `Hi ${firstName} — your ${dest} proposal is ready ✨ ${optionCount} options to compare${
+          perPerson ? `, from ${formatINR(perPerson)} per person` : ""
+        }. Tap below to see what each includes and pick the one you love.`
+      : `Hi ${firstName} — your ${dest} proposal is ready ✨ ${
+          version ? `(v${version}) ` : ""
+        }Everything we discussed, in one place. Tap below to view, and tell us what you'd love to tweak.`
   );
 
   // Resolve the PUBLIC share token. The /trips/{id}/preview route is auth-
