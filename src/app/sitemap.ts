@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { HELP_ARTICLES } from "@/lib/help-content";
 import { listBlogPosts } from "@/lib/blog-content";
 import { SEO_LANDING_SLUGS } from "@/lib/seo-landings";
+import { USE_CASES } from "@/lib/use-cases";
 
 const APP_URL = (
   process.env.NEXT_PUBLIC_APP_URL ||
@@ -58,5 +59,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.9,
   }));
 
-  return [...staticEntries, ...landingEntries, ...blogEntries, ...helpEntries];
+  const useCaseEntries: MetadataRoute.Sitemap = USE_CASES.map((u) => ({
+    url: `${APP_URL}/for/${u.slug}`,
+    lastModified: now,
+    changeFrequency: "monthly",
+    priority: 0.7,
+  }));
+
+  return [...staticEntries, ...landingEntries, ...useCaseEntries, ...blogEntries, ...helpEntries];
 }

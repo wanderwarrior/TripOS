@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
@@ -54,6 +55,10 @@ export default async function AdminPage(
           Owner console
         </p>
         <h1 className="tc-page-title mt-2.5">Platform</h1>
+        <p className="mt-2 text-sm">
+          <Link href="/admin/growth" className="underline">Growth dashboard →</Link> revenue, funnel, sources, ad spend,
+          experiments and referrals
+        </p>
         <p className="tc-page-sub">
           Every agency on tripOS — subscriptions, usage and controls. Visible
           only to platform admins.

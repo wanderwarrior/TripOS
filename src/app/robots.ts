@@ -30,6 +30,9 @@ const PRIVATE_PATHS = [
   "/communications",
   "/reports",
   "/settings",
+  "/imports",
+  "/pending",
+  "/unsubscribe",
   "/share/",
   "/v/",
 ];

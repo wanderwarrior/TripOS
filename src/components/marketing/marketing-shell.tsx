@@ -77,6 +77,9 @@ export async function MarketingShell({
               { label: "Travel agency CRM", href: "/travel-agency-crm" },
               { label: "Travel proposal software", href: "/travel-proposal-software" },
               { label: "GST invoicing", href: "/gst-invoicing-for-travel-agents" },
+              { label: "For honeymoon specialists", href: "/for/honeymoon-specialists" },
+              { label: "For DMC package resellers", href: "/for/dmc-package-resellers" },
+              { label: "For group tour operators", href: "/for/group-tour-operators" },
               { label: "Compare tripOS", href: "/compare" },
             ]}
           />
