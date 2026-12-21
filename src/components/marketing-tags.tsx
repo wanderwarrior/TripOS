@@ -102,7 +102,7 @@ function applyConsent(c: ConsentState) {
   if (wantGoogle || tags.gtm || tags.gtag) {
     window.dataLayer = window.dataLayer || [];
     window.gtag ??= function gtag() {
-      // eslint-disable-next-line prefer-rest-params
+      // gtag.js expects the Arguments object itself, not an array.
       window.dataLayer!.push(arguments);
     };
     if (!tags.gtm && !tags.gtag) {
