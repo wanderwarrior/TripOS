@@ -2974,3 +2974,10 @@ body:has(.welcome-root) {
 }
 .tc-stat-label { padding-right: 44px; }
 .tc-stat-ic { width: 32px; height: 32px; border-radius: 999px; }
+
+/* Free quotation template: print only the sheet. */
+@media print {
+  body:has(#quote-sheet) * { visibility: hidden; }
+  #quote-sheet, #quote-sheet * { visibility: visible; }
+  #quote-sheet { position: absolute; inset: 0 auto auto 0; width: 100%; }
+}

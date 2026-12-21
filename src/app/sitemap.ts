@@ -28,6 +28,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/legal/refund", priority: 0.3, freq: "yearly" },
     { path: "/login", priority: 0.4, freq: "yearly" },
     { path: "/signup", priority: 0.8, freq: "monthly" },
+    { path: "/tools", priority: 0.7, freq: "monthly" },
+    { path: "/academy", priority: 0.6, freq: "monthly" },
+    { path: "/roadmap", priority: 0.5, freq: "monthly" },
+    { path: "/status", priority: 0.3, freq: "daily" },
+    { path: "/tools/package-cost-calculator", priority: 0.7, freq: "monthly" },
+    { path: "/tools/markup-margin-calculator", priority: 0.6, freq: "monthly" },
+    { path: "/tools/quotation-template", priority: 0.6, freq: "monthly" },
   ];
 
   const staticEntries: MetadataRoute.Sitemap = staticPaths.map((p) => ({

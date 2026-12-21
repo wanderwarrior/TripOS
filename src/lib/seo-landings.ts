@@ -1398,6 +1398,187 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
       ...RELATED_COMMON,
     ],
   },
+  {
+    slug: "travel-itinerary-builder",
+    metaTitle: "Travel Itinerary Builder for Travel Agents | tripOS",
+    metaDescription:
+      "Build day-by-day travel itineraries in minutes: AI first draft, edit or regenerate any day, reorder days, photos for every day, 8 branded designs as a web link and PDF.",
+    keywords: [
+      "travel itinerary builder",
+      "itinerary builder for travel agents",
+      "day by day itinerary maker",
+      "tour itinerary software",
+      "itinerary creator india",
+    ],
+    eyebrow: "Itinerary builder",
+    h1: "An itinerary builder that starts with a draft, not a blank page",
+    intro:
+      "A good itinerary takes an hour in Word. In tripOS the **itinerary builder** gives you a day-by-day draft from the enquiry, and you spend your time on what you know: the right hotel, the right pace, the right price.",
+    sections: [
+      {
+        h2: "Start from the enquiry",
+        body: "Type the destination, nights, travellers and style, or paste the client's message as it arrived. You can fix the city and meal plan for each day and list the activities you've planned; the draft keeps them exactly as you set them.",
+      },
+      {
+        h2: "Edit day by day",
+        body: "Change any line, regenerate a single day you don't like, move days up or down, or remove one. Each day gets a photo of the place it covers, and the cover photo matches the destination.",
+      },
+      {
+        h2: "Make it look like your agency",
+        body: "Pick one of eight proposal designs. Your logo, colours, contact details and terms appear on the web link and the PDF, which reads well on a phone.",
+      },
+      {
+        h2: "Price it and send it",
+        body: "Add hotel, transfer and activity costs with your markup in the same trip, then share one link on WhatsApp. Your client sees your selling price, never your costs.",
+      },
+    ],
+    faqs: [
+      { q: "Do I have to use AI?", a: "No. You can build every day yourself. Most agents start from the AI draft and edit it." },
+      { q: "How many AI itineraries can I make?", a: "Your first one is free. Starter includes 100 a month and Pro is unlimited." },
+      { q: "Can I reuse an itinerary for another client?", a: "Yes. Start a new trip for the next client and keep your own wording for days you sell often." },
+      { q: "Does it work for domestic trips?", a: "Yes. Kashmir, Kerala, Rajasthan, Goa, the North-East and pilgrimage circuits work the same way as international trips." },
+    ],
+    related: [
+      { label: "AI itinerary generator", href: "/ai-itinerary-generator" },
+      { label: "Travel proposal software", href: "/travel-proposal-software" },
+      ...RELATED_COMMON,
+    ],
+  },
+  {
+    slug: "ai-itinerary-generator",
+    metaTitle: "AI Itinerary Generator for Travel Agencies | tripOS",
+    metaDescription:
+      "Turn a client's enquiry into a day-by-day itinerary draft with AI, then edit, brand and price it. Built for travel agents: AI never adds prices or activities you didn't plan.",
+    keywords: [
+      "ai itinerary generator",
+      "ai trip planner for travel agents",
+      "ai travel itinerary maker",
+      "generate itinerary from enquiry",
+    ],
+    eyebrow: "AI itinerary generator",
+    h1: "An AI itinerary generator made for agents, not tourists",
+    intro:
+      "Consumer AI trip planners write for travellers. tripOS writes a **first draft for you, the agent**: your client's dates, your hotels, your price, under your brand. The AI drafts; you decide.",
+    sections: [
+      {
+        h2: "From a WhatsApp message to a plan",
+        body: "Paste the enquiry as it came in. The generator reads the destination, nights, travellers, budget and preferences, and drafts the days in order with a short description of each.",
+      },
+      {
+        h2: "It doesn't make things up where it matters",
+        body: "AI never sets prices. When you fix a day's city, meal plan or activities, the draft keeps exactly what you set and adds nothing extra. Everything is a draft until you send it.",
+      },
+      {
+        h2: "Then it's an agent's proposal",
+        body: "Edit or regenerate any day, add your costs and markup, choose a design and share a branded link or PDF. Your client never sees the AI, only your proposal.",
+      },
+      {
+        h2: "Try it before you sign up",
+        body: "The generator on our homepage drafts a sample plan from any enquiry with no account needed. Sign up to edit, brand and share it.",
+      },
+    ],
+    faqs: [
+      { q: "Is the first itinerary free?", a: "Yes. Then a 7-day free trial with ₹0 charged today; Starter includes 100 AI itineraries a month and Pro is unlimited." },
+      { q: "Will the AI invent hotels or prices?", a: "It never adds prices. Hotel and activity suggestions are ideas for you to check; you choose what goes into the proposal." },
+      { q: "Does my client know it was drafted with AI?", a: "The proposal shows your agency and your wording. You review and edit it before it's sent." },
+      { q: "Can it read a supplier's quote instead?", a: "Yes, that's a separate tool: upload the supplier's PDF and it becomes your branded proposal." },
+    ],
+    related: [
+      { label: "Travel itinerary builder", href: "/travel-itinerary-builder" },
+      { label: "Supplier quote to proposal", href: "/supplier-quote-to-proposal" },
+      ...RELATED_COMMON,
+    ],
+  },
+  {
+    slug: "travel-quotation-software",
+    metaTitle: "Travel Quotation Software for Tour Operators in India | tripOS",
+    metaDescription:
+      "Make travel quotations with item-wise costs, percentage and fixed markup, discounts and rounding. Clients see a clean per-person price; you see the profit. Share by link or PDF.",
+    keywords: [
+      "travel quotation software",
+      "tour package quotation software",
+      "travel agent quotation maker",
+      "holiday package quotation format",
+    ],
+    eyebrow: "Quotation software",
+    h1: "Travel quotations with your margin worked out, and kept private",
+    intro:
+      "A travel quotation has two audiences: you need the costs and the profit, your client needs one clear price. tripOS **quotation software** keeps both views of the same quote, so you never send a spreadsheet by mistake.",
+    sections: [
+      {
+        h2: "Cost every line",
+        body: "Hotels, transfers, sightseeing, flights, visas and extras as separate lines. Set a markup percentage for the whole quote, override it on any line, add a fixed amount on top, apply a discount and round the final price up to a step you choose.",
+      },
+      {
+        h2: "See your profit before you send",
+        body: "The quote shows total cost, markup, discount, rounding and profit. Your client's view shows only selling amounts by category, per person and in total, so your markup can't be worked out.",
+      },
+      {
+        h2: "Several options on one quote",
+        body: "Quote Budget, Standard and Premium together; each option keeps its own costs and margin, and your client compares them on one link.",
+      },
+      {
+        h2: "From yes to invoice",
+        body: "When the client accepts online, the quote becomes a booking at the agreed price, with payment collection, vouchers and a GST invoice from the same record.",
+      },
+    ],
+    faqs: [
+      { q: "Can I import costs from a supplier's quote?", a: "Yes. Upload the supplier's PDF and its prices become the cost lines of your quote, ready for your markup." },
+      { q: "Does it handle GST?", a: "Invoices support GST at 5% on the package (without input credit), 18% on a service fee or margin, or exempt, as set in your agency settings." },
+      { q: "Can my client pay online?", a: "Yes. You can share a payment link for the booking and record payments against it." },
+      { q: "What does it cost?", a: "Starter is ₹1,499 a month per agency (about ₹50 a day), with your first itinerary free and a 7-day trial." },
+    ],
+    related: [
+      { label: "Package costing calculator", href: "/tools/package-cost-calculator" },
+      { label: "GST invoicing for travel agents", href: "/gst-invoicing-for-travel-agents" },
+      ...RELATED_COMMON,
+    ],
+  },
+  {
+    slug: "tour-package-costing",
+    metaTitle: "Tour Package Costing for Travel Agents: Markup, GST & Profit | tripOS",
+    metaDescription:
+      "How to cost a tour package: per-person costs, markup vs margin, GST on packages and service fees, and rounding. With a free package costing calculator.",
+    keywords: [
+      "tour package costing",
+      "package costing for travel agents",
+      "travel package markup calculation",
+      "tour package profit margin",
+    ],
+    eyebrow: "Package costing",
+    h1: "Tour package costing: get the margin right before you quote",
+    intro:
+      "Most pricing mistakes in a tour package come from three places: mixing up **markup and margin**, forgetting GST, and rounding the wrong way. Here is how to cost a package properly, and how tripOS does the arithmetic for you.",
+    sections: [
+      {
+        h2: "Markup is not margin",
+        body: "A 20% markup on a ₹50,000 cost gives a ₹60,000 price and ₹10,000 profit, which is a 16.7% margin, not 20%. Decide which one you are targeting before you quote, especially when you compare your price with another agent's.",
+      },
+      {
+        h2: "Add GST the way you invoice",
+        body: "Tour operators commonly charge 5% GST on the full package value without input tax credit, or 18% on a service fee or margin. The right choice depends on your registration and how you bill; confirm it with your accountant, then set it once in tripOS.",
+      },
+      {
+        h2: "Round up, not down",
+        body: "Clients like round numbers, but rounding down quietly eats your margin. Round the final price up to the nearest ₹100 or ₹500 and keep the difference as profit.",
+      },
+      {
+        h2: "Let the quote do the sums",
+        body: "In tripOS each cost line can carry its own markup, the whole quote can add a fixed amount, discount and rounding, and the profit is shown before you send. Your client sees the selling price only.",
+      },
+    ],
+    faqs: [
+      { q: "Is there a calculator I can use without signing up?", a: "Yes, the free package costing calculator works in your browser and doesn't store anything." },
+      { q: "Should I quote per person or per couple?", a: "Show both where you can. tripOS shows the total and the per-person price on every proposal." },
+      { q: "Is this tax advice?", a: "No. GST treatment depends on your registration and how you invoice; check with your accountant." },
+      { q: "Can tripOS keep my costs private?", a: "Yes. Costs, markup and profit stay in your workspace; the client's link and PDF show selling prices only." },
+    ],
+    related: [
+      { label: "Package costing calculator", href: "/tools/package-cost-calculator" },
+      { label: "Travel quotation software", href: "/travel-quotation-software" },
+      ...RELATED_COMMON,
+    ],
+  },
 ];
 
 export const SEO_LANDING_SLUGS = SEO_LANDINGS.map((l) => l.slug);

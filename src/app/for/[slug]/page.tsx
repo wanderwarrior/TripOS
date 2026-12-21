@@ -6,7 +6,7 @@ import { MarketingShell } from "@/components/marketing/marketing-shell";
 import { JsonLd } from "@/components/seo/json-ld";
 import { TrackedLink } from "@/components/tracked-link";
 import { breadcrumbSchema } from "@/lib/structured-data";
-import { USE_CASES, useCase } from "@/lib/use-cases";
+import { USE_CASES, findUseCase } from "@/lib/use-cases";
 import { PLANS, formatPlanPrice, perDayPrice } from "@/lib/plans";
 
 export const dynamicParams = false;
@@ -15,13 +15,13 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const u = useCase((await props.params).slug);
+  const u = findUseCase((await props.params).slug);
   if (!u) return {};
   return { title: u.title, description: u.description, alternates: { canonical: `/for/${u.slug}` } };
 }
 
 export default async function UseCasePage(props: { params: Promise<{ slug: string }> }) {
-  const u = useCase((await props.params).slug);
+  const u = findUseCase((await props.params).slug);
   if (!u) notFound();
   const others = USE_CASES.filter((x) => x.slug !== u.slug);
   const starter = PLANS.STARTER.priceMonthly;

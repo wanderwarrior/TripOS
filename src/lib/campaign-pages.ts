@@ -65,7 +65,7 @@ export const CAMPAIGN_PAGES: CampaignPage[] = [
     picture: "options",
     points: [
       { title: "Side-by-side comparison", body: "Hotels, meal plans and price per person for each option, on one page that works on a phone." },
-      { title: "Your client accepts online", body: "They press Accept on the option they want, and the proposal shows it as accepted in tripOS." },
+      { title: "Point them to the right one", body: "Label an option Recommended or Best value. Your client still sees every option, and presses Accept on the one they want." },
       { title: "Built from your supplier's quote", body: "A supplier PDF with several options becomes several options automatically. Pick which to offer." },
     ],
     faqs: [

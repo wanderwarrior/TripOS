@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { sendBillingNotices, sendTrialReminders } from "@/server/jobs/billing-reminders";
 import { reconcileAllPayments } from "@/server/services/billing-ledger";
 import { runLifecycleEmails } from "@/server/jobs/lifecycle-emails";
+import { heartbeat } from "@/server/services/status";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,9 +37,11 @@ export async function GET(req: NextRequest) {
             return null;
           })
         : "off";
+    await heartbeat("cron", ledger !== null && lifecycle !== null);
     return NextResponse.json({ ok: true, reminders, notices, ledger, lifecycle });
   } catch (err) {
     console.error("[cron/billing] failed", err);
+    await heartbeat("cron", false);
     return NextResponse.json({ ok: false }, { status: 500 });
   }
 }

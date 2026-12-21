@@ -66,6 +66,8 @@ export async function MarketingShell({
               { label: "Features", href: "/#features" },
               { label: "Pricing", href: "/pricing" },
               { label: "Changelog", href: "/changelog" },
+              { label: "Roadmap", href: "/roadmap" },
+              { label: "System status", href: "/status" },
               { label: "Security", href: "/security" },
               { label: "Start free trial", href: "/signup" },
             ]}
@@ -90,6 +92,8 @@ export async function MarketingShell({
               { label: "Guides", href: "/blog" },
               { label: "Contact", href: "/contact" },
               { label: "Help centre", href: "/help" },
+              { label: "Academy", href: "/academy" },
+              { label: "Free tools", href: "/tools" },
               { label: "Sign in", href: "/login" },
             ]}
           />
