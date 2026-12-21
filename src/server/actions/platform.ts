@@ -189,3 +189,14 @@ export async function extendAgencyTrialAction(input: {
   revalidatePath("/admin");
   return { ok: true as const };
 }
+
+/**
+ * Live check of the stock-photo service (Pixabay): is the key set, does a
+ * search work, does an image download. Platform admin only; stores nothing
+ * and returns no URLs or secrets.
+ */
+export async function checkStockPhotosAction() {
+  await requirePlatformAdmin();
+  const { checkStockPhotos } = await import("@/server/services/trip-photos");
+  return checkStockPhotos();
+}
