@@ -17,7 +17,10 @@ import { SEO_LANDING_SLUGS } from "@/lib/seo-landings";
 const SEO_LANDING_PATHS = new Set(SEO_LANDING_SLUGS.map((s) => `/${s}`));
 
 // Static marketing pages (MarketingShell, no session) that guests must reach.
-const MARKETING_PATHS = new Set(["/about", "/contact", "/security", "/changelog"]);
+const MARKETING_PATHS = new Set(["/about", "/contact", "/security", "/changelog", "/roadmap", "/status", "/academy", "/unsubscribe"]);
+
+// Public sections: campaign landing pages, free tools, use cases.
+const PUBLIC_PREFIXES = ["/lp/", "/tools", "/for/"];
 
 export const authEdgeConfig: NextAuthConfig = {
   pages: { signIn: "/login" },
@@ -38,6 +41,7 @@ export const authEdgeConfig: NextAuthConfig = {
         // Marketing pages linked from the public footer and listed in the
         // sitemap. Gating them sent prospects and crawlers to /login.
         MARKETING_PATHS.has(path) ||
+        PUBLIC_PREFIXES.some((p) => path === p.replace(/\/$/, "") || path.startsWith(p.endsWith("/") ? p : `${p}/`)) ||
         // Help centre: public so prospects can self-educate before signup.
         path === "/help" ||
         path.startsWith("/help/") ||
@@ -62,6 +66,11 @@ export const authEdgeConfig: NextAuthConfig = {
         path.startsWith("/api/auth") ||
         path.startsWith("/api/webhooks") ||
         path.startsWith("/api/cron") ||
+        // First-party event beacon from public pages (no session needed).
+        path === "/api/t" ||
+        // Unsubscribe links from lifecycle email (signed token in the URL).
+        path.startsWith("/api/unsubscribe") ||
+        path === "/api/status" ||
         path.startsWith("/_next") ||
         path === "/favicon.ico" ||
         // Public metadata / icon routes — browsers and crawlers fetch these

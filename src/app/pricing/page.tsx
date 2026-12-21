@@ -5,7 +5,7 @@ import { ArrowRight, Check, Sparkles, X } from "lucide-react";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
 import { JsonLd } from "@/components/seo/json-ld";
 import { breadcrumbSchema } from "@/lib/structured-data";
-import { PLANS, PRICING_ORDER, formatPlanPrice } from "@/lib/plans";
+import { PLANS, PRICING_ORDER, RECOMMENDED_BADGE, formatPlanPrice, perDayPrice } from "@/lib/plans";
 import {
   FOUNDING_DISCOUNT_PCT,
   FOUNDING_PRICES,
@@ -13,6 +13,10 @@ import {
 } from "@/lib/founding";
 import { getFoundingStatus } from "@/server/services/founding";
 import { verifiedReviews } from "@/lib/reviews";
+import { getVariant } from "@/server/experiments";
+import { ExperimentTracker } from "@/components/experiment-tracker";
+import { TrackedLink } from "@/components/tracked-link";
+import { PREVIEW_SUPPLIER_IMPORTS, TRIAL_REMINDER_DAYS_BEFORE } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
 
@@ -68,8 +72,13 @@ const FAQ = [
 ];
 
 export default async function PricingPage() {
-  const founding = await getFoundingStatus();
-  const signedIn = !!(await getSessionUser());
+  const [founding, sessionUser, framing] = await Promise.all([
+    getFoundingStatus(),
+    getSessionUser(),
+    getVariant("pricing_daily"),
+  ]);
+  const signedIn = !!sessionUser;
+  const showDaily = signedIn || framing.variant === "daily";
   const isFounding = founding.isOpen;
   // First verified customer quote — real social proof at the decision point.
   const proof = verifiedReviews()[0];
@@ -81,6 +90,7 @@ export default async function PricingPage() {
           { name: "Pricing", path: "/pricing" },
         ])}
       />
+      {!signedIn && <ExperimentTracker {...framing} />}
       <section className="mx-auto max-w-6xl px-5 md:px-10 pt-16 md:pt-20 pb-10 text-center">
         <p className="tc-eyebrow gold">Pricing</p>
         <h1 className="mt-3 font-display text-4xl md:text-6xl text-ink leading-tight">
@@ -116,10 +126,10 @@ export default async function PricingPage() {
             >
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-3xl text-ink">{def.name}</h2>
-                {featured && (
+                {RECOMMENDED_BADGE[tier] && (
                   <span className="inline-flex items-center gap-1 rounded-[6px] bg-gold-soft border border-[var(--gold-line)] px-3 py-1 text-[10px] uppercase tracking-[0.18em] text-gold-deep">
                     <Sparkles className="h-3 w-3" />
-                    Popular
+                    {RECOMMENDED_BADGE[tier]}
                   </span>
                 )}
               </div>
@@ -147,8 +157,10 @@ export default async function PricingPage() {
                   </span>
                 </p>
               ) : (
-                <p className="mt-1 text-xs text-muted font-mono tabular-nums">
-                  Monthly per agency
+                <p className="mt-1 text-xs text-muted">
+                  {showDaily
+                    ? `About ${formatPlanPrice(perDayPrice(def.priceMonthly))} a day · per agency, not per seat`
+                    : "Monthly per agency"}
                 </p>
               )}
               <ul className="mt-6 space-y-2.5 flex-1">
@@ -162,8 +174,9 @@ export default async function PricingPage() {
                   </li>
                 ))}
               </ul>
-              <Link
+              <TrackedLink
                 href={signedIn ? "/settings/billing#" + tier : "/signup"}
+                event={signedIn ? undefined : { cta: "pricing_plan", plan: tier, variant: framing.variant }}
                 className={
                   "mt-8 inline-flex items-center justify-center gap-2 rounded-[8px] px-5 py-3 text-sm font-medium transition-colors " +
                   (featured
@@ -173,10 +186,53 @@ export default async function PricingPage() {
               >
                 {signedIn ? "View " + def.name + " in Billing" : "Start 7-day free trial"}
                 <ArrowRight className="h-4 w-4" />
-              </Link>
+              </TrackedLink>
             </div>
           );
         })}
+      </section>
+
+      {/* Risk reducers: each is how billing actually works (see FAQ). */}
+      <section className="mx-auto max-w-5xl px-5 md:px-10 mt-8">
+        <ul className="grid gap-3 text-sm text-ink/80 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            ["₹0 today", "Your first itinerary is free. The 7-day trial starts with ₹0 charged."],
+            ["Reminder before any charge", `We email you ${TRIAL_REMINDER_DAYS_BEFORE} days before the first payment.`],
+            ["Cancel in two clicks", "From Billing, any time. No call, no form to email."],
+            ["Your work stays yours", "Cancel and your trips, clients and invoices stay saved."],
+          ].map(([t, d]) => (
+            <li key={t} className="rounded-lg border border-line bg-paper p-4">
+              <p className="font-medium text-ink">{t}</p>
+              <p className="mt-1 text-muted">{d}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Which plan */}
+      <section className="mx-auto max-w-3xl px-5 md:px-10 pt-16">
+        <h2 className="font-display text-2xl text-ink text-center">Which plan fits?</h2>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <div className="rounded-lg border border-line bg-paper p-5 text-sm">
+            <p className="font-medium text-ink">Choose Starter if</p>
+            <ul className="mt-2 space-y-1.5 text-ink/80">
+              <li>· You&rsquo;re 1 to 3 people</li>
+              <li>· You read up to 30 supplier quotes a month with AI</li>
+              <li>· You send up to 100 AI itineraries a month</li>
+            </ul>
+          </div>
+          <div className="rounded-lg border border-[var(--gold-line)] bg-paper p-5 text-sm">
+            <p className="font-medium text-ink">Choose Pro if</p>
+            <ul className="mt-2 space-y-1.5 text-ink/80">
+              <li>· You&rsquo;re 4 to 15 people</li>
+              <li>· You handle more than 30 supplier quotes a month</li>
+              <li>· You want reports on sales and team performance</li>
+            </ul>
+          </div>
+        </div>
+        <p className="mt-4 text-center text-xs text-muted">
+          Not sure? Start with Starter. Your first itinerary and {PREVIEW_SUPPLIER_IMPORTS} supplier imports are free before you pick.
+        </p>
       </section>
 
       {/* Comparison table */}

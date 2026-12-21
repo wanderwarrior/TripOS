@@ -4,9 +4,11 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { sendBillingNotices, sendTrialReminders } from "@/server/jobs/billing-reminders";
+import { reconcileAllPayments } from "@/server/services/billing-ledger";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 function authorize(req: NextRequest) {
   const expected = process.env.CRON_SECRET;
@@ -19,7 +21,12 @@ export async function GET(req: NextRequest) {
   try {
     const reminders = await sendTrialReminders();
     const notices = await sendBillingNotices();
-    return NextResponse.json({ ok: true, reminders, notices });
+    // Payment ledger: charges and refunds, read back from Razorpay (read-only).
+    const ledger = await reconcileAllPayments().catch((err) => {
+      console.error("[cron/billing] ledger", err instanceof Error ? err.message : "");
+      return null;
+    });
+    return NextResponse.json({ ok: true, reminders, notices, ledger });
   } catch (err) {
     console.error("[cron/billing] failed", err);
     return NextResponse.json({ ok: false }, { status: 500 });

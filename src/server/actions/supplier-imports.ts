@@ -5,6 +5,7 @@
 // net rates to a customer-facing surface (that happens only in the agent's
 // review screen and quote builder).
 
+import { trackMilestone } from "@/server/services/growth";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -195,5 +196,7 @@ export async function convertImportAction(input: z.infer<typeof convertSchema>) 
   }
   revalidatePath("/imports");
   revalidatePath(`/trips/${result.tripId}`);
+  await trackMilestone("supplier_pdf_converted", agencyId, user.id, { options: plan.options?.length ?? 1 });
+  if (!existingTrip) await trackMilestone("first_itinerary_generated", agencyId, user.id, { source: "supplier_import" });
   return { tripId: result.tripId };
 }

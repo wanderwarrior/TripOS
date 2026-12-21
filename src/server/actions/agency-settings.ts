@@ -1,5 +1,8 @@
 "use server";
 
+import { trackMilestone } from "@/server/services/growth";
+import { prisma } from "@/lib/prisma";
+import { assertCan, requireAgency } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { upsertAgencySettings } from "@/server/services/agency-settings";
@@ -118,6 +121,33 @@ export async function saveAgencySettingsAction(input: AgencySettingsInput) {
     eInvoiceEnabled: data.eInvoiceEnabled,
     eWayBillEnabled: data.eWayBillEnabled,
   });
+  if (data.logoUrl || data.logoLightUrl || data.logoDarkUrl) {
+    const { agencyId, user } = await requireAgency();
+    await trackMilestone("agency_profile_completed", agencyId, user.id, { via: "settings" });
+  }
   revalidatePath("/settings/agency");
+  return { ok: true as const };
+}
+
+/**
+ * Onboarding shortcut: set the agency logo shown on proposals and PDFs.
+ * Creates the settings row with the agency's name as a placeholder legal
+ * name (editable in Settings → Agency) when it doesn't exist yet.
+ */
+export async function saveAgencyLogoAction(logoUrl: string) {
+  const user = await assertCan("agency:settings");
+  const url = z.string().trim().min(1).max(500).parse(logoUrl);
+  if (!/^(?:https:\/\/|\/)[^\s"'<>]+$/.test(url)) throw new Error("Upload the logo again.");
+  const existing = await prisma.agencySettings.findUnique({
+    where: { agencyId: user.activeAgencyId },
+    select: { legalName: true },
+  });
+  await upsertAgencySettings({
+    legalName: existing?.legalName ?? user.activeAgencyName,
+    logoUrl: url,
+  });
+  await trackMilestone("agency_profile_completed", user.activeAgencyId, user.id, { via: "onboarding" });
+  revalidatePath("/settings/agency");
+  revalidatePath("/", "layout");
   return { ok: true as const };
 }

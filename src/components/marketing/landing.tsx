@@ -12,7 +12,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { PLANS, PRICING_ORDER, formatPlanPrice } from "@/lib/plans";
+import { PLANS, PRICING_ORDER, RECOMMENDED_BADGE, formatPlanPrice, perDayPrice } from "@/lib/plans";
 import {
   FOUNDING_DISCOUNT_PCT,
   FOUNDING_PRICES,
@@ -39,10 +39,14 @@ export async function Landing({
   isAuthed = false,
   heroVideoUrl,
   heroPosterUrl,
+  heroHeadline,
+  heroCta,
 }: {
   isAuthed?: boolean;
   heroVideoUrl?: string | null;
   heroPosterUrl?: string | null;
+  heroHeadline?: string;
+  heroCta?: string;
 }) {
   const founding = await getFoundingStatus();
   return (
@@ -55,6 +59,8 @@ export async function Landing({
         isAuthed={isAuthed}
         videoUrl={heroVideoUrl}
         posterUrl={heroPosterUrl}
+        headline={heroHeadline}
+        cta={heroCta}
       />
       <DestinationStrip />
       <DesignShowcase signedIn={isAuthed} />
@@ -403,10 +409,10 @@ function PricingTeaser({ status, signedIn }: { status: FoundingStatus; signedIn:
               >
                 <div className="flex items-center justify-between">
                   <h3 className="font-display text-2xl text-ink">{def.name}</h3>
-                  {featured && (
+                  {RECOMMENDED_BADGE[tier] && (
                     <span className="inline-flex items-center gap-1 rounded-[6px] bg-gold-soft border border-[var(--gold-line)] px-2.5 py-0.5 text-[10px] uppercase tracking-[0.18em] text-gold-deep">
                       <Sparkles className="h-3 w-3" />
-                      Popular
+                      {RECOMMENDED_BADGE[tier]}
                     </span>
                   )}
                 </div>
@@ -417,6 +423,11 @@ function PricingTeaser({ status, signedIn }: { status: FoundingStatus; signedIn:
                   </span>
                   <span className="text-sm text-muted"> / month</span>
                 </p>
+                {!founding && (
+                  <p className="mt-1 text-xs text-muted">
+                    About {formatPlanPrice(perDayPrice(standard))} a day · per agency, not per seat
+                  </p>
+                )}
                 {founding && (
                   <p className="mt-1 text-xs text-muted">
                     <span className="font-mono tabular-nums line-through">

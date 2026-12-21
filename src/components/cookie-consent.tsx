@@ -3,18 +3,29 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Cookie } from "lucide-react";
-import { getConsent, setConsent } from "@/lib/consent";
+import { getConsentState, setConsentState, type ConsentState } from "@/lib/consent";
 import { pageview } from "@/lib/analytics";
 
-// Lightweight consent banner. Until the visitor chooses, analytics stay off.
-// Choosing "Accept" enables analytics and records the current pageview.
+// Consent banner with two purposes: analytics and advertising measurement.
+// Until the visitor chooses, neither runs. Visitors who answered the older,
+// analytics-only banner are asked again, because advertising is a new purpose.
 export function CookieConsent() {
   const [show, setShow] = useState(false);
+  const [custom, setCustom] = useState(false);
+  const [picks, setPicks] = useState<ConsentState>({ analytics: true, ads: false });
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // Never inside the studio's preview frame: the page around it shows one.
-    setShow(getConsent() === null && window.self === window.top);
+    setShow(getConsentState() === null && window.self === window.top);
+    // The footer's "Cookie settings" link reopens it.
+    const reopen = () => {
+      setPicks(getConsentState() ?? { analytics: true, ads: false });
+      setCustom(true);
+      setShow(true);
+    };
+    window.addEventListener("tc-open-consent", reopen);
+    return () => window.removeEventListener("tc-open-consent", reopen);
   }, []);
 
   // Publish the banner's height so toasts (components/ui/sonner.tsx) sit
@@ -35,10 +46,10 @@ export function CookieConsent() {
 
   if (!show) return null;
 
-  function choose(value: "granted" | "denied") {
-    setConsent(value);
+  function choose(value: ConsentState) {
+    setConsentState(value);
     setShow(false);
-    if (value === "granted") pageview();
+    if (value.analytics) pageview();
   }
 
   return (
@@ -49,29 +60,63 @@ export function CookieConsent() {
         <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold-soft sm:flex border border-[var(--gold-line)] text-gold-deep">
           <Cookie className="h-4.5 w-4.5" />
         </span>
-        <p className="flex-1 text-[13px] leading-snug text-ink/75 sm:text-sm">
-          We use cookies to understand how the product is used and improve it.
-          You can decline without affecting core functionality. See our{" "}
-          <Link href="/legal/privacy" className="text-ink underline">
-            Privacy Policy
-          </Link>
-          .
-        </p>
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => choose("denied")}
-            className="rounded-[8px] border border-line bg-paper px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-line-2"
-          >
-            Decline
-          </button>
-          <button
-            type="button"
-            onClick={() => choose("granted")}
-            className="rounded-[8px] bg-inkwash px-4 py-2 text-sm font-medium text-[var(--on-dark)] transition-colors hover:bg-inkwash/90"
-          >
-            Accept
-          </button>
+        <div className="flex-1 text-[13px] leading-snug text-ink/75 sm:text-sm">
+          <p>
+            We use cookies to see how tripOS is used and, if you allow it, to
+            measure our ads. Declining doesn&apos;t affect anything you do on
+            the site. See our{" "}
+            <Link href="/legal/privacy" className="text-ink underline">
+              Privacy Policy
+            </Link>
+            .
+          </p>
+          {custom ? (
+            <div className="mt-2 space-y-1.5">
+              <label className="flex items-start gap-2">
+                <input type="checkbox" className="mt-0.5" checked={picks.analytics} onChange={(e) => setPicks((p) => ({ ...p, analytics: e.target.checked }))} />
+                <span><span className="font-medium text-ink">Analytics</span>: which pages are used, so we can improve them.</span>
+              </label>
+              <label className="flex items-start gap-2">
+                <input type="checkbox" className="mt-0.5" checked={picks.ads} onChange={(e) => setPicks((p) => ({ ...p, ads: e.target.checked }))} />
+                <span><span className="font-medium text-ink">Advertising</span>: lets Google and Meta tell us which ads led to a signup.</span>
+              </label>
+            </div>
+          ) : null}
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {custom ? (
+            <button
+              type="button"
+              onClick={() => choose(picks)}
+              className="rounded-[8px] bg-inkwash px-4 py-2 text-sm font-medium text-[var(--on-dark)] transition-colors hover:bg-inkwash/90"
+            >
+              Save choices
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setCustom(true)}
+                className="px-2 py-2 text-sm font-medium text-ink/70 underline-offset-4 hover:underline"
+              >
+                Choose
+              </button>
+              <button
+                type="button"
+                onClick={() => choose({ analytics: false, ads: false })}
+                className="rounded-[8px] border border-line bg-paper px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-line-2"
+              >
+                Decline
+              </button>
+              <button
+                type="button"
+                onClick={() => choose({ analytics: true, ads: true })}
+                className="rounded-[8px] bg-inkwash px-4 py-2 text-sm font-medium text-[var(--on-dark)] transition-colors hover:bg-inkwash/90"
+              >
+                Accept
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>

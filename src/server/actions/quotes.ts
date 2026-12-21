@@ -1,5 +1,6 @@
 "use server";
 
+import { trackMilestone } from "@/server/services/growth";
 import { optionLabel } from "@/lib/package-options";
 import { requireDelivery } from "@/server/services/subscription";
 import { randomBytes } from "crypto";
@@ -609,7 +610,7 @@ export async function acceptQuoteByTokenAction(token: string, optionId?: string 
 }
 
 export async function generateShareTokenAction(quoteId: string) {
-  const { agencyId } = await requireAgency();
+  const { agencyId, user } = await requireAgency();
   await assertCan("quote:share");
   await requireDelivery(agencyId);
   const quote = await prisma.quote.findFirst({
@@ -617,6 +618,8 @@ export async function generateShareTokenAction(quoteId: string) {
     select: { id: true, shareToken: true, tripId: true, groupId: true },
   });
   if (!quote) throw new Error("Quote not found");
+  // Activation milestone: the agency's first proposal link (no trip details sent).
+  await trackMilestone("proposal_shared", agencyId, user.id);
   if (quote.shareToken) return { token: quote.shareToken };
   // Package options share one link: reuse the group's if it has one.
   if (quote.groupId) {

@@ -8,6 +8,7 @@ import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { parseYouTubeId } from "@/lib/video";
 import { HeroTripGenerator } from "@/components/marketing/hero-trip-generator";
 import { HeroStage } from "@/components/marketing/home/hero-stage";
+import { track } from "@/lib/track";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -15,10 +16,15 @@ export function Hero({
   isAuthed = false,
   videoUrl,
   posterUrl,
+  headline = "control",
+  cta = "trial",
 }: {
   isAuthed?: boolean;
   videoUrl?: string | null;
   posterUrl?: string | null;
+  /** A/B variants (see lib/experiments.ts); control when the test is off. */
+  headline?: string;
+  cta?: string;
 }) {
   const reduce = useReducedMotion();
   const [tour, setTour] = useState(false);
@@ -53,9 +59,9 @@ export function Hero({
           variants={item}
           className="mt-6 text-balance font-display text-[2.6rem] leading-[1.04] tracking-tight sm:text-6xl md:text-[4.4rem]"
         >
-          Turn a WhatsApp enquiry into{" "}
+          {headline === "supplier" ? "Your supplier\u2019s quote in," : "Turn a WhatsApp enquiry into"}{" "}
           <span className="bg-gradient-to-r from-[#f3dca8] via-[#e3c98f] to-[#c79a4c] bg-clip-text italic text-transparent">
-            a proposal worth sending.
+            {headline === "supplier" ? "your branded proposal out." : "a proposal worth sending."}
           </span>
         </motion.h1>
 
@@ -67,9 +73,10 @@ export function Hero({
         <motion.div variants={item} className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link
             href={isAuthed ? "/dashboard" : "/signup"}
+            onClick={() => !isAuthed && track("cta_clicked", { cta: "hero_primary", variant: cta })}
             className="group inline-flex items-center gap-2 rounded-full bg-[#e3c98f] px-6 py-3.5 text-sm font-semibold text-[#1a1205] shadow-[0_10px_40px_-10px_rgba(227,201,143,0.7)] transition hover:bg-[#ecd6a4]"
           >
-            {isAuthed ? "Go to dashboard" : "Start free trial"}
+            {isAuthed ? "Go to dashboard" : cta === "first_itinerary" ? "Build your first itinerary free" : "Start free trial"}
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
           <Link

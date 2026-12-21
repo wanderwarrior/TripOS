@@ -144,6 +144,9 @@ export async function provisionOAuthUser(input: {
     );
     // FYI ping to the founder on every new signup (webhook).
     await notifyAdmin(`🆕 New signup (Google)\n${agency.name}\n${email}`);
+    // Where they came from, and the registration conversion (never throws).
+    const { recordSignup } = await import("@/server/services/growth");
+    await recordSignup(agency.id, user.id, { email, method: "google" });
     return {
       userId: user.id,
       activeAgencyId: agency.id,

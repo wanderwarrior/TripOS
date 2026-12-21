@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CookieSettingsLink } from "@/components/cookie-settings-link";
 import { Instagram, Linkedin } from "lucide-react";
 import { getSessionUser } from "@/lib/session";
 import { MarketingNav } from "@/components/marketing/marketing-nav";
@@ -101,7 +102,10 @@ export async function MarketingShell({
         </div>
         <div className="border-t border-line/60">
           <div className="mx-auto max-w-6xl px-5 md:px-10 h-14 flex items-center justify-between text-xs text-muted">
-            <span>© {new Date().getFullYear()} tripOS</span>
+            <span>
+              © {new Date().getFullYear()} tripOS ·{" "}
+              <CookieSettingsLink className="underline-offset-4 hover:text-ink hover:underline" />
+            </span>
             <span className="uppercase tracking-[0.2em] hidden sm:inline">
               Crafted for premium travel
             </span>

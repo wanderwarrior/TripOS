@@ -2,6 +2,7 @@
 // The document is stored encrypted and private; the reading is saved as a
 // draft the agent reviews before anything becomes a customer proposal.
 
+import { trackMilestone } from "@/server/services/growth";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { can, getSessionUser } from "@/lib/session";
@@ -118,6 +119,7 @@ export async function POST(req: NextRequest) {
         error: result.note,
       },
     });
+    await trackMilestone("supplier_pdf_imported", agencyId, user.id, { kind, method: result.method });
     return NextResponse.json({ id: row.id });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Couldn't read this quote.";
