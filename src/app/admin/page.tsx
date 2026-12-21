@@ -6,6 +6,7 @@ import { AdminAgenciesTable } from "@/components/admin/agencies-table";
 import { DemoRequests } from "@/components/admin/demo-requests";
 import { ContactMessages } from "@/components/admin/contact-messages";
 import { HeroVideoSettings } from "@/components/admin/hero-video-settings";
+import { StockPhotoCheck } from "@/components/admin/stock-photo-check";
 import { getPlatformAdmin } from "@/lib/platform-admin";
 import {
   getAgencyActivityMap,
@@ -133,6 +134,13 @@ export default async function AdminPage(
           initialVideoUrl={hero.videoUrl ?? ""}
           initialPosterUrl={hero.posterUrl ?? ""}
         />
+      </section>
+
+      <section className="mt-8">
+        <div className="tc-sec-head">
+          <h2>Service checks</h2>
+        </div>
+        <StockPhotoCheck />
       </section>
     </PageShell>
   );

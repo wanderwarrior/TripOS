@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   activityKeywords,
   assignPhotos,
+  cityFromTitle,
+  placesIn,
   dayQueries,
   destinationQueries,
   isStockPhoto,
@@ -80,5 +82,42 @@ describe("photo plan", () => {
     expect(storedPhotoId("/photos/pixabay/9.png")).toBe(9);
     expect(storedPhotoId("https://pub-x.r2.dev/uploads/abc.jpg")).toBeNull();
     expect(isStockPhoto(null)).toBe(false);
+  });
+});
+
+describe("multi-place destinations", () => {
+  it("splits what the catalog doesn't know as one place", () => {
+    expect(placesIn("Shimla and Manali")).toEqual(["Shimla", "Manali"]);
+    expect(placesIn("Shimla & Manali")).toEqual(["Shimla", "Manali"]);
+    expect(placesIn("Shimla-Manali")).toEqual(["Shimla", "Manali"]);
+    expect(placesIn("Delhi to Agra")).toEqual(["Delhi", "Agra"]);
+    // A hyphen only splits known places.
+    expect(placesIn("Rio-de-Janeiro")).toEqual(["Rio-de-Janeiro"]);
+  });
+
+  it("searches each place for the cover, then their region, then the text as typed", () => {
+    expect(destinationQueries("Shimla and Manali")).toEqual(["Shimla", "Manali", "Himachal Pradesh", "Shimla and Manali"]);
+    // Single places are unchanged.
+    expect(destinationQueries("Manali")).toEqual(["Manali", "Himachal Pradesh"]);
+    expect(destinationQueries("Kerala")).toEqual(["Kerala"]);
+  });
+
+  it("finds a day's city in its title when the itinerary left it out", () => {
+    expect(cityFromTitle("Day 4: Drive from Shimla to Manali", "Shimla and Manali")).toBe("Manali");
+    expect(cityFromTitle("Day 2: Kufri excursion", "Shimla and Manali")).toBeNull();
+    expect(dayQueries({ city: null, title: "Day 4: Drive from Shimla to Manali" }, "Shimla and Manali").slice(0, 2)).toEqual([
+      "Manali India",
+      "Manali",
+    ]);
+  });
+
+  it("while searching, a slot waits for its own query instead of taking a broader one", () => {
+    const slots = [
+      { key: "cover" as const, queries: ["Shimla"] },
+      { key: 0, queries: ["Manali India", "Manali", "Shimla"] },
+    ];
+    const hits = new Map([["Shimla", [hit(1), hit(2)]], ["Manali India", [] as PhotoHit[]]]);
+    expect(assignPhotos(slots, hits, [], { waitForSearch: true }).has(0)).toBe(false);
+    expect(assignPhotos(slots, hits).get(0)?.id).toBe(2);
   });
 });
