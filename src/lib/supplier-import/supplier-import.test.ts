@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { computePricing } from "@/types";
-import { BALI_DMC_QUOTE, DUBAI_DMC_QUOTE, KERALA_QUOTE } from "./fixtures";
+import { normalizeMealPlan } from "@/lib/meal-plans";
+import { BALI_DMC_QUOTE, DUBAI_DMC_QUOTE, KASHMIR_OPTIONS_QUOTE, KERALA_QUOTE } from "./fixtures";
 import { checkExtraction, draftFromExtraction, money, normalizeDraft, normalizeExtraction, optionNames } from "./model";
 import { findLeaks, scrubCustomerText } from "./sanitize";
-import { readSupplierText } from "./text-reader";
-import { planProposal } from "./to-proposal";
+import { refineExtraction } from "./refine";
+import { dateRange, mealsFromText, readSupplierText } from "./text-reader";
+import { offerChoice, planProposal } from "./to-proposal";
 
 const BALI_SUPPLIER = { name: "ISLAND TRAILS DMC PVT LTD", phone: "+62 361 555 0199", email: "res@islandtrails.example", website: "www.islandtrails.example", reference: "ITD/BALI/2412" };
 
@@ -54,6 +56,131 @@ describe("text reader on real-world DMC formats", () => {
     expect(x.pricing.taxes[0]).toMatchObject({ ratePct: 5, included: false });
     expect(x.transfers[0]).toMatch(/Innova Crysta/);
     expect(checkExtraction(x).some((i) => i.path === "pricing.statedTotal")).toBe(false); // lines tie out
+  });
+});
+
+describe("a PDF quote with a letterhead, a summary table and six option blocks", () => {
+  const x = readSupplierText(KASHMIR_OPTIONS_QUOTE);
+
+  it("reads the trip from the body, not the supplier's office address", () => {
+    expect(x.trip).toMatchObject({ destination: "Kashmir", startDate: "2027-03-03", endDate: "2027-03-07", nights: 4, days: 5 });
+    expect(x.travellers).toMatchObject({ adults: 2, rooms: 1 });
+    expect(x.supplier.name).toBe("Tharsands Holidays");
+    expect(x.supplier.address).toMatch(/Jodhpur/);
+    // "Travellers 2" is not "Rs 2".
+    expect(x.pricing.lines.every((l) => (l.amount ?? 0) > 100)).toBe(true);
+    expect(JSON.stringify([x.days, x.inclusions, x.exclusions, x.importantNotes])).not.toMatch(/Jodhpur|tharsands|90000/i);
+  });
+
+  it("reads every option, the first included, with its title, price and hotels", () => {
+    expect(x.options.map((o) => [o.name, o.title, o.statedTotal, o.basis])).toEqual([
+      ["Option 1", "Basic 3 Star", 36000, "TOTAL"],
+      ["Option 2", "Deluxe 3 Star", 41000, "TOTAL"],
+      ["Option 3", "Premium 3 Star", 46500, "TOTAL"],
+      ["Option 4", "Basic 4 Star", 52000, "TOTAL"],
+      ["Option 5", "Superior 4 Star", 58500, "TOTAL"],
+      ["Option 6", "Premium 4 Star", 69000, "TOTAL"],
+    ]);
+    expect(x.pricing.lines.map((l) => [l.option, l.category, l.amount])).toHaveLength(6);
+    expect(x.hotels.map((h) => [h.option, h.city, h.nights, h.name, h.roomType, h.mealPlan, h.category])).toEqual([
+      ["Option 1", "Srinagar", 4, "Hotel Chinar Court / Hotel Lake Crest / Hotel Saffron Inn", "Deluxe Room", "MAP", "3 Star"],
+      ["Option 2", "Srinagar", 4, "Hotel Walnut Grove / Hotel Boulevard View", "Deluxe Room", "MAP", "3 Star"],
+      ["Option 3", "Srinagar", 4, "Hotel Pine Retreat / Hotel Zabarwan Heights / Hotel Rose Garden", "Deluxe Room", "MAP", "3 Star"],
+      ["Option 4", "Srinagar", 4, "Hotel Silver Fir / Hotel Old Town", "Deluxe Room", "MAP", "4 Star"],
+      ["Option 5", "Srinagar", 4, "Hotel Royal Kangri / Hotel Snow Crest", "Deluxe Room", "MAP", "4 Star"],
+      ["Option 6", "Srinagar", 4, "Hotel Grand Dal View / Hotel Valley Pines", "Premium Room", "MAP", "4 Star"],
+    ]);
+    expect(checkExtraction(x).filter((i) => i.path === "hotels" || i.path.endsWith("mealPlan"))).toEqual([]);
+  });
+
+  it("reads each day's meals, plan and city from the prose", () => {
+    expect(x.days.map((d) => d.meals)).toEqual(["Dinner", "Breakfast, Dinner", "Breakfast, Dinner", "Breakfast, Dinner", "Breakfast"]);
+    expect(x.days.every((d) => d.city === "Srinagar")).toBe(true);
+    expect(x.days[0].activities).toContain("Mughal Gardens");
+    expect(x.days[3].activities).toContain("Dal Lake shikara ride");
+    // At the traveller's own cost: not part of the plan.
+    expect(x.days.flatMap((d) => d.activities)).not.toContain("Aru Valley");
+    expect(x.days.flatMap((d) => d.activities)).not.toContain("Gulmarg Gondola");
+  });
+
+  it("keeps terms, taxes and availability straight", () => {
+    expect(x.pricing.taxes).toEqual([expect.objectContaining({ ratePct: 5, included: false })]);
+    expect(x.inclusions).toHaveLength(5);
+    expect(x.exclusions).toContain("Travel insurance, laundry, tips, phone calls and entry fees of gardens and monuments");
+    expect(x.importantNotes).toEqual(["Subject to hotel availability at the time of confirmation.", "Hotel status: pending confirmation."]);
+    expect(x.transfers).toEqual(["AC Sedan car, Airport to Airport, 4N / 5D"]);
+  });
+
+  it("offers up to four options, a spread across the price range by default", () => {
+    const draft = draftFromExtraction(x);
+    const choice = offerChoice(draft);
+    expect(choice.suggested).toBe(true);
+    expect(choice.offered).toEqual(["Option 1", "Option 3", "Option 4", "Option 6"]);
+    let plan = planProposal(draft);
+    expect(plan.blockers).toEqual([]);
+    expect(plan.trip).toMatchObject({ destination: "Kashmir", startDate: "2027-03-03", travelers: 2, days: 5 });
+    expect(plan.options.map((o) => o.name)).toEqual(["Basic 3 Star", "Premium 3 Star", "Basic 4 Star", "Premium 4 Star"]);
+    // 36,000 for two, and 5% GST on top.
+    expect(plan.options[0].items.map((i) => [i.category, i.cost])).toEqual([["Package", 36000], ["Package", 1800]]);
+    expect(plan.itinerary.days[0]).toMatchObject({ city: "Srinagar", hotel: "Hotel Chinar Court / Hotel Lake Crest / Hotel Saffron Inn", mealPlan: "Breakfast + dinner (MAP)" });
+    // The quote's own meals: no breakfast on arrival, no dinner on departure.
+    expect(plan.itinerary.days[0].meals).toEqual({ dinner: true });
+    expect(plan.itinerary.days[4].meals).toEqual({ breakfast: true });
+    expect(plan.leaks).toEqual([]);
+    expect(JSON.stringify(plan.itinerary)).not.toMatch(/Jodhpur|tharsands|Option \d/i);
+
+    // The agent's choice wins; the first offered sets the itinerary's hotels.
+    draft.review.offer = ["Option 2", "Option 5"];
+    plan = planProposal(draft);
+    expect(plan.options.map((o) => o.name)).toEqual(["Deluxe 3 Star", "Superior 4 Star"]);
+    expect(plan.itinerary.days[0].hotel).toBe("Hotel Walnut Grove / Hotel Boulevard View");
+    draft.review.offer = [];
+    expect(planProposal(draft).blockers.join(" ")).toMatch(/at least one option/);
+    draft.review.offer = ["Option 1", "Option 2", "Option 3", "Option 4", "Option 5"];
+    expect(planProposal(draft).blockers.join(" ")).toMatch(/up to 4 options/);
+  });
+
+  it("checks an AI reading against the text: destination, a missed option, empty fields", () => {
+    const ai = readSupplierText(KASHMIR_OPTIONS_QUOTE);
+    ai.trip.destination = "Rajasthan"; // read from the letterhead
+    ai.trip.startDate = null;
+    ai.options = ai.options.filter((o) => o.name !== "Option 1");
+    ai.pricing.lines = ai.pricing.lines.filter((l) => l.option !== "Option 1");
+    ai.hotels = ai.hotels.filter((h) => h.option !== "Option 1").map((h) => ({ ...h, mealPlan: null }));
+    ai.days = ai.days.map((d) => ({ ...d, meals: null }));
+    ai.issues = [];
+    const r = refineExtraction(ai, KASHMIR_OPTIONS_QUOTE, "ai");
+    expect(r.trip.destination).toBe("Kashmir");
+    expect(r.trip.startDate).toBe("2027-03-03");
+    expect(r.options.map((o) => o.name)).toContain("Option 1");
+    expect(r.pricing.lines.find((l) => l.option === "Option 1")?.amount).toBe(36000);
+    expect(r.hotels.every((h) => h.mealPlan === "MAP")).toBe(true);
+    expect(r.days[1].meals).toBe("Breakfast, Dinner");
+    const notes = r.issues.map((i) => i.message).join(" ");
+    expect(notes).toMatch(/not Rajasthan/);
+    expect(notes).toMatch(/Option 1 \(Basic 3 Star\) was missed/);
+    // Nothing to report on a clean reading.
+    expect(refineExtraction(x, KASHMIR_OPTIONS_QUOTE, "text").issues).toEqual(x.issues);
+  });
+
+  it("reports an option it can't recover", () => {
+    const partial = readSupplierText(KASHMIR_OPTIONS_QUOTE.replace(/Option 1: Basic 3 Star Package – Total: Rs\. 36,000/, "Option 1: Basic 3 Star Package"));
+    partial.options = partial.options.filter((o) => o.name !== "Option 1");
+    partial.hotels = partial.hotels.filter((h) => h.option !== "Option 1");
+    const r = refineExtraction(partial, KASHMIR_OPTIONS_QUOTE, "text");
+    expect(r.issues.find((i) => i.path === "options")?.message).toMatch(/lists 6 options, but Option 1 wasn't read/);
+  });
+
+  it("reads date ranges, meals in prose and coded meal plans", () => {
+    expect(dateRange("28 Dec - 3 Jan 2027")).toEqual({ start: "2026-12-28", end: "2027-01-03" });
+    expect(dateRange("11th to 15th Dec", 2026)).toEqual({ start: "2026-12-11", end: "2026-12-15" });
+    expect(dateRange("14 Feb 2027")).toBeNull();
+    expect(mealsFromText("After breakfast, drive on. Lunch on your own cost. Dinner and overnight stay.")).toBe("Breakfast, Dinner");
+    expect(mealsFromText("Cruise the backwaters with all meals on board.")).toBe("Breakfast, Lunch, Dinner");
+    expect(mealsFromText("Free day.")).toBeNull();
+    expect(normalizeMealPlan("MAP (Breakfast and Dinner)")).toBe("Breakfast + dinner (MAP)");
+    expect(normalizeMealPlan("Breakfast + dinner (MAP)")).toBe("Breakfast + dinner (MAP)");
+    expect(normalizeMealPlan("BB + 1 dinner")).toBe("BB + 1 dinner");
   });
 });
 
@@ -123,7 +250,8 @@ describe("plan the proposal", () => {
     const plan = planProposal(draft);
     expect(plan.blockers).toEqual([]);
     expect(plan.trip).toMatchObject({ destination: "Bali", days: 6, travelers: 2, startDate: "2027-02-14" });
-    expect(plan.options.map((o) => o.name)).toEqual(["Option A", "Option B"]);
+    // Customers see what the options are, not the supplier's labels.
+    expect(plan.options.map((o) => o.name)).toEqual(["4 Star", "5 Star"]);
     // 42,500 × 2 travellers + 5% GST on top.
     const a = plan.options[0];
     // The supplier's tax joins the main category and takes the quote's markup,

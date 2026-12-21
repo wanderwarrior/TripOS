@@ -6,7 +6,7 @@
 
 import { inferMealsFromPlan, type ItineraryContent, type ItineraryDay } from "@/lib/ai";
 import { itemCostFromSource, type PricingItem } from "@/types";
-import type { OptionOverrides } from "@/lib/package-options";
+import { MAX_OPTIONS, type OptionOverrides } from "@/lib/package-options";
 import { normalizeMealPlan } from "@/lib/meal-plans";
 import { optionNames, payingTravellers, unitsFor, type ImportDraft, type ImportHotel, type ImportPriceLine } from "./model";
 import { findLeaks, scrubCustomerText, scrubList, type Leak } from "./sanitize";
@@ -46,6 +46,48 @@ function mealsFromDay(meals: string | null) {
   return out;
 }
 
+/** A supplier option's rough price for the whole party, to order options by. */
+function optionPrice(draft: ImportDraft, name: string, travellers: number | null): number | null {
+  const lines = draft.pricing.lines.filter((l) => l.option === name && l.amount !== null);
+  if (lines.length) return lines.reduce((s, l) => s + (l.amount ?? 0) * unitsFor(l, travellers), 0);
+  const o = draft.options.find((o) => o.name === name);
+  return o?.statedTotal != null ? o.statedTotal * (o.basis === "PER_PERSON" ? travellers ?? 1 : 1) : null;
+}
+
+export type OfferChoice = {
+  /** Every option the supplier sent, in the quote's order. */
+  all: { name: string; title: string | null; price: number | null }[];
+  /** The ones that become customer options, in the quote's order. */
+  offered: string[];
+  /** true when the supplier sent more than a proposal holds and we chose. */
+  suggested: boolean;
+};
+
+/**
+ * Which supplier options the customer is offered. The agent's choice if they
+ * made one; otherwise all of them, or, when there are more than a proposal
+ * holds, a spread from the cheapest to the dearest.
+ */
+export function offerChoice(draft: ImportDraft): OfferChoice {
+  const travellers = payingTravellers(draft);
+  const all = optionNames(draft).map((name) => ({ name, title: draft.options.find((o) => o.name === name)?.title ?? null, price: optionPrice(draft, name, travellers) }));
+  const names = all.map((o) => o.name);
+  if (draft.review.offer) return { all, offered: names.filter((n) => draft.review.offer!.includes(n)), suggested: false };
+  if (names.length <= MAX_OPTIONS) return { all, offered: names, suggested: false };
+  const byPrice = [...all].sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
+  const pick = new Set<string>();
+  for (let i = 0; i < MAX_OPTIONS; i++) pick.add(byPrice[Math.round((i * (byPrice.length - 1)) / (MAX_OPTIONS - 1))].name);
+  for (const o of byPrice) if (pick.size < MAX_OPTIONS) pick.add(o.name);
+  return { all, offered: names.filter((n) => pick.has(n)), suggested: true };
+}
+
+/** What the customer sees an option called: its title ("Basic 3 Star"), else the supplier's label. */
+export function optionDisplayNames(draft: ImportDraft, names: string[]): Map<string, string> {
+  const titles = names.map((n) => draft.options.find((o) => o.name === n)?.title ?? null);
+  const unique = (t: string | null) => !!t && titles.filter((x) => x?.toLowerCase() === t.toLowerCase()).length === 1;
+  return new Map(names.map((n, i) => [n, (unique(titles[i]) ? titles[i]! : titles[i] ? `${n}: ${titles[i]}` : n).slice(0, 40)]));
+}
+
 /** Hotel per night for one option (shared stays apply to every option). */
 function nightlyStays(hotels: ImportHotel[], option: string | null, nights: number): (ImportHotel | null)[] {
   const stays = hotels.filter((h) => h.option === null || h.option === option);
@@ -75,7 +117,12 @@ export function planProposal(draft: ImportDraft): ProposalPlan {
 
   const nights = draft.trip.nights ?? Math.max(0, (draft.trip.days ?? draft.days.length) - 1);
   const dayCount = Math.min(30, Math.max(1, draft.trip.days ?? (nights ? nights + 1 : 0), draft.days.length, 1));
-  const names = optionNames(draft);
+  const supplierOptions = optionNames(draft);
+  const choice = offerChoice(draft);
+  const names = choice.offered;
+  if (supplierOptions.length && !names.length) blockers.push("Choose at least one option to offer the customer.");
+  if (names.length > MAX_OPTIONS) blockers.push(`A proposal can offer up to ${MAX_OPTIONS} options. Untick ${names.length - MAX_OPTIONS} under "Offer to customer".`);
+  const display = optionDisplayNames(draft, names);
   const baseOption = names[0] ?? null;
   const baseStays = nightlyStays(draft.hotels, baseOption, dayCount);
 
@@ -85,7 +132,10 @@ export function planProposal(draft: ImportDraft): ProposalPlan {
     const stay = baseStays[i];
     const title = scrubCustomerText(src?.title, sup) || (i === 0 ? "Arrival" : i === dayCount - 1 ? "Departure" : `Day ${i + 1}`);
     const mealPlan = normalizeMealPlan(stay?.mealPlan);
-    const meals = { ...inferMealsFromPlan(mealPlan), ...mealsFromDay(src?.meals ?? null) };
+    // The day's own meals when the quote states them (no breakfast on arrival
+    // day, no dinner on departure day); otherwise what the stay's plan includes.
+    const stated = mealsFromDay(src?.meals ?? null);
+    const meals = Object.keys(stated).length ? stated : inferMealsFromPlan(mealPlan);
     return {
       title: `Day ${i + 1}: ${title}`,
       summary: scrubCustomerText(src?.description, sup),
@@ -144,7 +194,8 @@ export function planProposal(draft: ImportDraft): ProposalPlan {
     };
   };
 
-  const groups = names.length ? names : [null];
+  // Options the agent didn't offer are left out entirely (their lines too).
+  const groups = supplierOptions.length ? names : [null];
   const options: PlannedOption[] = groups.map((opt) => {
     const items: PricingItem[] = [];
     draft.pricing.lines.forEach((l, idx) => {
@@ -188,7 +239,7 @@ export function planProposal(draft: ImportDraft): ProposalPlan {
       };
     }
     return {
-      name: opt,
+      name: opt === null ? null : display.get(opt) ?? opt,
       items,
       overrides,
       markupPct: draft.review.markupPct,

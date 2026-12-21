@@ -162,3 +162,92 @@ Cancellation Policy:
 Thanks & Regards
 Backwater Cruises & Tours
 `;
+
+// A PDF's text layer: the supplier's office (in Rajasthan) repeated on every
+// page, a summary table without colons, and six option blocks each listing
+// hotels to pick "any one" of. The tour itself is in Kashmir.
+const THAR_LETTERHEAD = `12, 2nd Floor, Sun City Plaza, Ratanada Road, Jodhpur (Raj) India
+Write Us: desk@tharsands-holidays.example |Visit Us: www.tharsands-holidays.example
++91 90000 11122`;
+
+export const KASHMIR_OPTIONS_QUOTE = `${THAR_LETTERHEAD}
+KASHMIR TOUR PACKAGE
+Srinagar | Pahalgam | Sonmarg | Gulmarg
+Travel Dates 3rd March to 7th March 2027
+Duration 4 Nights / 5 Days
+Travellers 2 Adults (1 Double Room)
+Meal Plan MAP (Breakfast and Dinner)
+Transport AC Sedan Car, Airport to Airport
+Day-wise Itinerary
+Day 01: Srinagar Arrival and Local Sightseeing
+Our driver meets you at Srinagar airport and takes you to the hotel. In the afternoon, see the Mughal
+Gardens of Nishat Bagh and Shalimar Bagh on the banks of Dal Lake. Dinner and overnight stay at the
+hotel in Srinagar.
+Day 02: Srinagar to Pahalgam to Srinagar (95 kms / approx. 3 hrs)
+After breakfast, drive to Pahalgam through saffron fields and pine forest. Walk along the Lidder river.
+Pony rides (at your own cost) go to Baisaran, and local taxis (at your own cost) to Aru Valley and Betaab
+Valley. Drive back to Srinagar in the evening. Dinner and overnight stay at the hotel.
+Day 03: Srinagar to Sonmarg to Srinagar (85 kms / approx. 3 hrs)
+After breakfast, drive to Sonmarg along the Sindh river. A pony ride (at your own cost) goes to Thajiwas
+Glacier. Back to Srinagar in the evening. Dinner and overnight stay at the hotel.
+Day 04: Srinagar to Gulmarg to Srinagar (55 kms / approx. 2 hrs)
+After breakfast, drive to Gulmarg, a meadow high in the Pir Panjal range. The Gondola cable car (at
+your own cost) climbs towards Apharwat. Back in Srinagar, enjoy a 1-hour Shikara ride on Dal Lake.
+Dinner and overnight stay at the hotel.
+Day 05: Drop at Srinagar Airport
+After breakfast, check out and drive to the airport for your flight home.
+${THAR_LETTERHEAD}
+— TOUR ENDS —
+Tour Inclusions
+• Assistance on arrival and departure
+• 04 nights' accommodation in Srinagar (as per the option chosen)
+• Meal plan MAP (breakfast and dinner)
+• Shikara ride on Dal Lake for 1 hour
+• All transport by AC Sedan car
+Tour Exclusions
+• Any airfare
+• 5% GST
+• Lunch on all days
+• Gondola tickets, 1st phase: Rs. 900 per head
+• Travel insurance, laundry, tips, phone calls and entry fees of gardens and
+monuments
+• Anything not mentioned under inclusions
+${THAR_LETTERHEAD}
+Package Options and Total Cost for 2 Persons
+All rates are without GST. Subject to hotel availability at the time of confirmation.
+Option 1: Basic 3 Star Package – Total: Rs. 36,000
+Check In / Out Place Accommodation (any one) Room Type
+3rd to 7th Mar Srinagar (4 Nights)
+Hotel Chinar Court
+Hotel Lake Crest
+Hotel Saffron Inn
+Deluxe Room
+Option 2: Deluxe 3 Star Package – Total: Rs. 41,000
+Check In / Out Place Accommodation (any one) Room Type
+3rd to 7th Mar Srinagar (4 Nights)
+Hotel Walnut Grove
+Hotel Boulevard View
+Deluxe Room
+Option 3: Premium 3 Star Package – Total: Rs. 46,500
+Check In / Out Place Accommodation (any one) Room Type
+3rd to 7th Mar Srinagar (4 Nights)
+Hotel Pine Retreat
+Hotel Zabarwan Heights
+Hotel Rose Garden
+Deluxe Room
+Option 4: Basic 4 Star Package – Total: Rs. 52,000
+Check In / Out Place Accommodation (any one) Room Type
+3rd to 7th Mar Srinagar (4 Nights) Hotel Silver Fir
+Hotel Old Town Deluxe Room
+Option 5: Superior 4 Star Package – Total: Rs. 58,500
+Check In / Out Place Accommodation (any one) Room Type
+3rd to 7th Mar Srinagar (4 Nights)
+Hotel Royal Kangri
+Hotel Snow Crest
+Deluxe Room
+Option 6: Premium 4 Star Package – Total: Rs. 69,000
+Check In / Out Place Accommodation (any one) Room Type
+3rd to 7th Mar Srinagar (4 Nights) Hotel Grand Dal View
+Hotel Valley Pines Premium Room
+Transport for all options: AC Sedan car, Airport to Airport, 4N / 5D. Hotel status: pending confirmation.
+`;

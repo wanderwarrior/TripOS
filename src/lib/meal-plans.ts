@@ -20,12 +20,24 @@ export const DEFAULT_MEAL_PLAN = "Breakfast (CP)";
 export function normalizeMealPlan(raw: string | null | undefined): string | null {
   const t = raw?.trim();
   if (!t) return null;
+  // "MAP (Breakfast and Dinner)": the code and its explanation agree, so read the code.
+  const coded = t.match(/^([A-Za-z&+ ]{2,30}?)\s*\(([^)]*)\)$/);
+  if (coded) {
+    const a = standardPlan(coded[1]);
+    const b = standardPlan(coded[2]);
+    if (a && (!b || a === b)) return a;
+    if (!a && b) return b;
+  }
+  return standardPlan(t) ?? t;
+}
+
+function standardPlan(t: string): string | null {
   if (MEAL_PLANS.some((p) => p.value === t)) return t;
-  const k = t.toUpperCase().replace(/\s+/g, " ").replace(/[.]/g, "");
+  const k = t.trim().toUpperCase().replace(/\s+/g, " ").replace(/[.]/g, "");
   if (/^(?:AI|ALL[ -]?INCLUSIVE)$/.test(k)) return "All-inclusive (AI)";
   if (/^(?:AP|FB|FULL BOARD|AMERICAN PLAN|ALL MEALS)$/.test(k)) return "All meals (AP)";
   if (/^(?:MAP|HB|HALF BOARD|MODIFIED AMERICAN PLAN|BREAKFAST (?:&|AND|\+) DINNER)$/.test(k)) return "Breakfast + dinner (MAP)";
   if (/^(?:CP|BB|B ?& ?B|BED (?:&|AND) BREAKFAST|BREAKFAST|CONTINENTAL PLAN|WITH BREAKFAST)$/.test(k)) return "Breakfast (CP)";
   if (/^(?:EP|RO|ROOM ONLY|EUROPEAN PLAN)$/.test(k)) return "Room only (EP)";
-  return t;
+  return null;
 }

@@ -26,7 +26,8 @@ import {
   type IssueSeverity,
   type PriceBasis,
 } from "@/lib/supplier-import/model";
-import { planProposal } from "@/lib/supplier-import/to-proposal";
+import { MAX_OPTIONS } from "@/lib/package-options";
+import { offerChoice, planProposal } from "@/lib/supplier-import/to-proposal";
 import { convertImportAction, deleteImportAction, saveImportDraftAction } from "@/server/actions/supplier-imports";
 
 const CATS: LineItemCategory[] = ["Package", "Hotel", "Transport", "Activities", "Flights", "Other"];
@@ -113,6 +114,8 @@ export function ImportReview(p: Props) {
   );
   const travellers = payingTravellers(draft) ?? 0;
   const opts = optionNames(draft);
+  const choice = useMemo(() => offerChoice(draft), [draft]);
+  const titleOf = (name: string) => draft.options.find((o) => o.name === name)?.title ?? null;
   const foreign = [...new Set([...draft.pricing.lines.map((l) => l.currency), ...draft.pricing.taxes.map((t) => t.currency)])].filter((c) => c !== "INR");
 
   function jump(i: ImportIssue) {
@@ -360,6 +363,49 @@ export function ImportReview(p: Props) {
             </div>
           </Card>
 
+          {/* which supplier options the customer sees */}
+          {choice.all.length > 1 ? (
+            <Card title="Offer to customer" id="f-options" ringClass={ring("options")} hint={`Offering ${choice.offered.length} of ${choice.all.length} · up to ${MAX_OPTIONS}`}>
+              {choice.suggested ? (
+                <p className="mb-2 text-xs text-muted">
+                  The supplier sent {choice.all.length} options and a proposal holds up to {MAX_OPTIONS}, so we picked a spread from the cheapest to the dearest. Change the ticks to offer others.
+                </p>
+              ) : null}
+              <div className="space-y-1">
+                {choice.all.map((o) => {
+                  const on = choice.offered.includes(o.name);
+                  const full = !on && choice.offered.length >= MAX_OPTIONS;
+                  const inr = draft.pricing.lines.filter((l) => l.option === o.name).every((l) => l.currency === "INR");
+                  return (
+                    <label key={o.name} className={cn("flex items-center gap-2 rounded-md border border-line px-2.5 py-1.5 text-sm", on ? "bg-paper-2" : "bg-paper", full && "opacity-60")}>
+                      <input
+                        type="checkbox"
+                        disabled={readOnly || full}
+                        checked={on}
+                        onChange={(e) =>
+                          edit((d) => {
+                            const set = new Set(offerChoice(d).offered);
+                            if (e.target.checked) set.add(o.name);
+                            else set.delete(o.name);
+                            d.review.offer = choice.all.map((x) => x.name).filter((n) => set.has(n));
+                          })
+                        }
+                      />
+                      <span className="min-w-0 flex-1 truncate">
+                        <span className="font-medium text-ink">{o.title ?? o.name}</span>
+                        {o.title ? <span className="text-muted"> · {o.name}</span> : null}
+                      </span>
+                      {o.price !== null && inr ? <span className="shrink-0 font-mono text-xs tabular-nums text-muted">cost {formatINR(o.price)}</span> : null}
+                    </label>
+                  );
+                })}
+              </div>
+              {choice.offered.length >= MAX_OPTIONS && choice.all.length > MAX_OPTIONS ? (
+                <p className="mt-1.5 text-[11px] text-muted">Untick one to offer a different option instead.</p>
+              ) : null}
+            </Card>
+          ) : null}
+
           {/* your pricing */}
           <Card title="Your pricing" hint="Selling price = cost + markup">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -400,7 +446,7 @@ export function ImportReview(p: Props) {
           </Card>
 
           {/* hotels */}
-          <Card title="Hotels" id="f-hotels" ringClass={ring("hotels")} hint={opts.length ? `Options: ${opts.join(", ")}` : undefined}>
+          <Card title="Hotels" id="f-hotels" ringClass={ring("hotels")} hint={opts.length ? `Options: ${opts.map((n) => (titleOf(n) ? `${n} (${titleOf(n)})` : n)).join(", ")}` : undefined}>
             <div className="space-y-2">
               {draft.hotels.map((h, i) => (
                 <div key={i} className="grid grid-cols-2 gap-1.5 rounded-lg border border-line bg-paper-2 p-2 sm:grid-cols-6">

@@ -3,6 +3,7 @@ import {
   activityKeywords,
   assignPhotos,
   cityFromTitle,
+  excursionFromTitle,
   placesIn,
   dayQueries,
   destinationQueries,
@@ -119,5 +120,18 @@ describe("multi-place destinations", () => {
     const hits = new Map([["Shimla", [hit(1), hit(2)]], ["Manali India", [] as PhotoHit[]]]);
     expect(assignPhotos(slots, hits, [], { waitForSearch: true }).has(0)).toBe(false);
     expect(assignPhotos(slots, hits).get(0)?.id).toBe(2);
+  });
+});
+
+describe("day trips", () => {
+  it("pictures where the day is spent, not where the traveller sleeps", () => {
+    expect(excursionFromTitle("Srinagar to Pahalgam to Srinagar (95 kms / approx. 3 hrs)")).toBe("Pahalgam");
+    expect(excursionFromTitle("Srinagar to Sonmarg to Srinagar")).toBe("Sonamarg");
+    expect(excursionFromTitle("Excursion to Gulmarg")).toBe("Gulmarg");
+    expect(excursionFromTitle("Seminyak to Ubud")).toBeNull();
+    expect(excursionFromTitle("Srinagar Arrival and Local Sightseeing")).toBeNull();
+    const q = dayQueries({ city: "Srinagar", title: "Srinagar to Gulmarg to Srinagar", activities: ["Dal Lake shikara ride"] }, "Kashmir");
+    expect(q[0]).toMatch(/^Gulmarg/);
+    expect(q).toContain("Srinagar");
   });
 });

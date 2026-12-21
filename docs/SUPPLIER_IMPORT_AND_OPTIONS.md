@@ -137,6 +137,34 @@ so leave them in place.
 - **Originals** are agency-scoped and need `quote:read`. They are served with
   `no-store` and `nosniff`.
 
+## 6b. How a quote is read
+
+Both readers (Gemini, and the no-AI text reader used when there is no key, the
+AI call fails or the month's AI reads are used) are followed by one check step
+(`src/lib/supplier-import/refine.ts`) that compares the reading with the
+document's own text:
+
+- **Destination.** The supplier's letterhead and footer (office address, phone,
+  email, often repeated on every page) are never the destination. If the
+  destination disagrees with the region the days are in, it is corrected and
+  flagged ("The quote's days are in Jammu & Kashmir, so the destination is
+  Kashmir, not Rajasthan").
+- **Options.** Every "Option N" heading in the text must have been read. One
+  the AI missed is added from the text reader's version and flagged; one that
+  can't be recovered is reported as missing.
+- **Gaps the text states.** Travel dates from a range ("11th December to 15th
+  December 2026"), a trip-wide meal plan for hotels that state none, and each
+  day's meals from its prose ("After breakfast …", "Dinner and overnight stay").
+
+The text reader also understands summary tables without colons, option blocks
+with several hotels to pick "any one" of (kept as one stay, "Hotel A / Hotel
+B"), and room types written after a hotel name.
+
+**More options than a proposal holds.** A proposal offers up to 4 options. When
+a supplier sends more, the review preselects a spread from the cheapest to the
+dearest, and the agent changes it under **Offer to customer**. Customers see an
+option's title ("Basic 3 Star"), not the supplier's label ("Option 1").
+
 ## 7. Known limitations
 
 - The Gemini extraction path is covered by unit tests with mocked responses. It
@@ -155,4 +183,8 @@ so leave them in place.
   R2. They are unreadable without the key, and a cleanup job can come later.
 - Upgrade ideas come from a fixed library when there is no AI key. They never
   carry prices.
+- The text reader knows the layouts above. An unusual layout may still need
+  more fixing by hand in the review, and the review flags what it couldn't read.
+  Day photos for a day trip ("Srinagar to Pahalgam to Srinagar") search for the
+  place visited.
 - The `/compare` pages don't mention the two features yet. The two feature landing pages have labelled live samples.

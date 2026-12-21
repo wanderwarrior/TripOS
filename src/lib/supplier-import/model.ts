@@ -146,9 +146,16 @@ export type SupplierExtraction = {
     validUntil: string | null;
   };
   /** Alternatives the supplier offered (hotel categories etc.). */
-  options: { name: string; statedTotal: number | null; basis: "TOTAL" | "PER_PERSON" }[];
+  options: SupplierOption[];
   issues: ImportIssue[];
 };
+
+/**
+ * An alternative the supplier offered. `name` is the supplier's label that
+ * hotels and prices refer to ("Option 1"); `title` its description
+ * ("Basic 3 Star"), which is what the customer sees when there is one.
+ */
+export type SupplierOption = { name: string; title: string | null; statedTotal: number | null; basis: "TOTAL" | "PER_PERSON" };
 
 /** The agent's review: the extraction plus pricing choices. */
 export type ImportDraft = SupplierExtraction & {
@@ -160,6 +167,12 @@ export type ImportDraft = SupplierExtraction & {
     roundTo: number;
     /** Show cancellation / payment terms / notes on the customer proposal. */
     showPolicies: boolean;
+    /**
+     * Which supplier options become customer options (by name), in order.
+     * null = the default: all of them, or a spread across the price range
+     * when the supplier sent more than a proposal can hold.
+     */
+    offer: string[] | null;
   };
 };
 
@@ -420,9 +433,10 @@ export function normalizeExtraction(raw: unknown): SupplierExtraction {
       statedTotalBasis: basisOf(pricing.statedTotalBasis) === "PER_PERSON" ? "PER_PERSON" : "TOTAL",
       validUntil: isoDate(pricing.validUntil),
     },
-    options: arr(r.options, 6)
+    options: arr(r.options, 12)
       .map((o) => ({
         name: optionName(o.name) ?? "",
+        title: str(o.title, 60),
         statedTotal: money(o.statedTotal),
         basis: (basisOf(o.basis) === "PER_PERSON" ? "PER_PERSON" : "TOTAL") as "TOTAL" | "PER_PERSON",
       }))
@@ -439,7 +453,7 @@ export function emptyExtraction(): SupplierExtraction {
 export function draftFromExtraction(x: SupplierExtraction, markupPct = 15): ImportDraft {
   return {
     ...x,
-    review: { fxRates: {}, markupPct, markupFixed: 0, roundTo: 0, showPolicies: true },
+    review: { fxRates: {}, markupPct, markupFixed: 0, roundTo: 0, showPolicies: true, offer: null },
   };
 }
 
@@ -464,6 +478,9 @@ export function normalizeDraft(raw: unknown): ImportDraft {
       markupFixed: Number.isFinite(fixed) ? Math.min(1e8, Math.max(0, Math.round(fixed))) : 0,
       roundTo: [0, 10, 50, 100, 500, 1000].includes(round) ? round : 0,
       showPolicies: rv.showPolicies !== false,
+      offer: Array.isArray(rv.offer)
+        ? [...new Set(rv.offer.map((n) => optionName(n)).filter((n): n is string => !!n))].slice(0, 12)
+        : null,
     },
   };
 }
