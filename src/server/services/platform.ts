@@ -400,3 +400,39 @@ export async function getConversionStats(now = new Date()) {
   ]);
   return {...counts._count,stalled,stopped};
 }
+
+/**
+ * Supplier-import and package-option usage for the owner console: imports
+ * and AI reads in the last 30 days, tokens (for cost tracking), conversions
+ * and option proposals. Counts only — no supplier data leaves the agencies.
+ */
+export async function getFeatureUsageStats(now = new Date()) {
+  const since = new Date(now.getTime() - 30 * 86400000);
+  const window = { createdAt: { gte: since, lte: now } };
+  const [imports, aiReads, converted, tokens, agencies, optionQuotes, groups, acceptedOptions] = await Promise.all([
+    prisma.supplierImport.count({ where: window }),
+    prisma.supplierImport.count({ where: { ...window, method: "ai" } }),
+    prisma.supplierImport.count({ where: { ...window, status: "CONVERTED" } }),
+    prisma.supplierImport.aggregate({ where: { ...window, method: "ai" }, _sum: { inputTokens: true, outputTokens: true } }),
+    prisma.supplierImport.groupBy({ by: ["agencyId"], where: window }),
+    prisma.quote.count({ where: { ...window, groupId: { not: null } } }),
+    prisma.quote.groupBy({ by: ["groupId"], where: { ...window, groupId: { not: null } } }),
+    prisma.quote.count({ where: { acceptedAt: { gte: since, lte: now }, groupId: { not: null } } }),
+  ]);
+  const inTok = tokens._sum.inputTokens ?? 0;
+  const outTok = tokens._sum.outputTokens ?? 0;
+  // Gemini 2.5 Flash list price (USD per 1M tokens): 0.30 in, 2.50 out (incl. thinking).
+  const usd = (inTok * 0.3 + outTok * 2.5) / 1_000_000;
+  return {
+    imports,
+    aiReads,
+    converted,
+    agencies: agencies.length,
+    inputTokens: inTok,
+    outputTokens: outTok,
+    estUsd: Math.round(usd * 100) / 100,
+    optionProposals: groups.length,
+    optionQuotes,
+    acceptedOptions,
+  };
+}

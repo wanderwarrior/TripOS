@@ -1,5 +1,6 @@
 "use client";
 
+import { optionLabel } from "@/lib/package-options";
 import { useMemo, useState } from "react";
 import type { BookingStatus } from "@prisma/client";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +25,8 @@ export type BookingRow = {
   destination: string;
   leadName: string | null;
   quoteVersion: number;
+  /** Package option the customer chose, if any. */
+  optionName?: string | null;
   status: BookingStatus;
   totalAmount: number;
   paidAmount: number;
@@ -63,7 +66,7 @@ export function BookingsTable({ bookings }: { bookings: BookingRow[] }) {
         <div className="min-w-0">
           <p className="font-medium text-ink truncate">{r.destination}</p>
           <p className="text-[11px] text-muted truncate">
-            {r.leadName ?? "Direct"} · Quote v{r.quoteVersion}
+            {r.leadName ?? "Direct"} · {r.optionName ? optionLabel(r.optionName) : `Quote v${r.quoteVersion}`}
           </p>
         </div>
       ),

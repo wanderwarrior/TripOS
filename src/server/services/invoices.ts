@@ -1,4 +1,5 @@
 import "server-only";
+import { sellingWeights } from "@/types";
 import type {
   Invoice,
   InvoiceTaxScheme,
@@ -29,15 +30,22 @@ export type DraftInvoiceLine = {
  * selling total. Each line keeps its true `cost` for the operator margin view.
  */
 function sellingLinesFromQuote(
-  items: { category: string; label: string; cost: number }[],
+  items: { category: string; label: string; cost: number; markupPct?: number | null }[],
   sellingTotal: number,
-  defaultSacCode: string
+  defaultSacCode: string,
+  quoteMarkupPct = 0
 ): DraftInvoiceLine[] {
   const selling = Math.round(sellingTotal);
-  const totalCost = items.reduce((s, it) => s + (it.cost || 0), 0);
-  const shares = items.map((it) =>
-    totalCost > 0
-      ? Math.round(((it.cost || 0) / totalCost) * selling)
+  // Same weights as the proposal (cost grossed up by each line's markup), so
+  // an item-wise markup lands on the line that carries it.
+  const weights = sellingWeights(
+    items.map((it, i) => ({ id: String(i), category: "Other" as const, label: it.label, cost: it.cost, markupPct: it.markupPct })),
+    quoteMarkupPct
+  );
+  const totalWeight = weights.reduce((s, w) => s + w, 0);
+  const shares = items.map((_, i) =>
+    totalWeight > 0
+      ? Math.round((weights[i] / totalWeight) * selling)
       : Math.round(selling / items.length)
   );
   // Absorb the rounding residual into the largest line so the lines tie out
@@ -148,9 +156,10 @@ export async function createOrRefreshDraftInvoice(
       ? input.lines
       : booking.quote.items.length > 0
         ? sellingLinesFromQuote(
-            booking.quote.items,
+            [...booking.quote.items].sort((x, y) => x.position - y.position),
             booking.totalAmount,
-            settings.defaultSacCode
+            settings.defaultSacCode,
+            booking.quote.markupPct
           )
         : [
             {

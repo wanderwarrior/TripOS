@@ -36,6 +36,7 @@ export function PreviewActions({
   validityDays,
   preparedAt,
   shareToken,
+  optionCount,
 }: {
   tripId: string;
   quoteId?: string | null;
@@ -53,6 +54,7 @@ export function PreviewActions({
   validityDays?: number;
   preparedAt?: string | null;
   shareToken?: string | null;
+  optionCount?: number;
 }) {
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -196,6 +198,7 @@ export function PreviewActions({
           validityDays={validityDays}
           preparedAt={preparedAt}
           shareToken={shareToken}
+          optionCount={optionCount}
           trigger={
             <Button variant="accent" size="sm">
               <Send className="h-3.5 w-3.5" />

@@ -25,6 +25,7 @@ import {
 } from "@/lib/segment-format";
 import { isLegacyTemplate } from "@/lib/templates";
 import { Fade, TemplatePdfDocument } from "./template-pdf";
+import { OptionsPdf } from "./options-pdf";
 
 // --- design tokens --------------------------------------------------------
 
@@ -283,6 +284,21 @@ export function ProposalDocument({
 
         {snapshot.itinerary && (
           <DayByDay snapshot={snapshot} styles={styles} accent={accent} />
+        )}
+
+        {snapshot.options && (
+          <View break>
+            <OptionsPdf
+              options={snapshot.options}
+              ink="#1B2430"
+              muted="#6B7280"
+              accent={accent}
+              paper="#FFFFFF"
+              line={LINE}
+              bold="Helvetica-Bold"
+              display="Times-Roman"
+            />
+          </View>
         )}
 
         {snapshot.pricing && (
@@ -815,7 +831,7 @@ function TermsBlock({
   accent: string;
 }) {
   return (
-    <View style={styles.section} wrap={false}>
+    <View style={styles.section} wrap={terms.length > 1200}>
       <View style={styles.termsBox}>
         <Text style={[styles.termsEyebrow, { color: accent }]}>
           Booking terms & conditions

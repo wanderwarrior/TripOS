@@ -291,11 +291,41 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary:
       "Add line items with costs, set your markup, and the selling price + margin compute live.",
     steps: [
-      { heading: "Add line items", body: "In the Quote panel, add items by category (Hotel, Transport, Activities, Flights, Other) with a description and cost." },
+      { heading: "Add line items", body: "In the Quote panel, add items by category (Land package, Hotel, Transport, Activities, Flights, Other) with a description and cost." },
       { heading: "Pull from itinerary", body: "Click 'Pull from itinerary' to auto-add hotels, activities and flights from the trip — fill in the costs after." },
-      { heading: "Set markup & discount", body: "Adjust markup % and discount (toggle ₹ or %). Selling price, profit and margin update instantly. Toggle Total / Per person." },
+      { heading: "Set markup & discount", body: "Adjust markup % and discount (toggle ₹ or %). Add a fixed markup in ₹ or round the selling price up if you like. Selling price, profit and margin update instantly. Toggle Total / Per person." },
+      { heading: "Foreign currency and item markup", body: "Tap '₹ / FX' on a line to enter the supplier's price in its currency, the units (e.g. 2 adults) and your exchange rate; the ₹ cost is worked out for you. You can also give that line its own markup %." },
     ],
     tip: "Quotes autosave while you edit. Use 'Internal notes' for operator-only context (haggle limits, reminders) — it never reaches the customer.",
+  },
+  {
+    slug: "import-supplier-quote",
+    categoryId: "quotes",
+    title: "Turn a supplier quote into your proposal",
+    summary:
+      "Upload a DMC's PDF, scan, photo or WhatsApp text, check what was read beside the original, set your markup and create a branded proposal.",
+    steps: [
+      { heading: "Upload", body: "Open Supplier quotes in the sidebar (or New trip → From supplier quote, or 'Import supplier quote' on a trip). Choose the PDF or photo, or paste the quote's text. Files up to 4 MB; Word or Excel quotes: save as PDF first." },
+      { heading: "Check every field", body: "The original is on the left and what was read is on the right. Red marks something missing, amber something to check, purple a contradiction (like hotel nights that don't add up). Tap an item in 'Things to check' to jump to the field. Each price shows the words it was read from." },
+      { heading: "Never guess a price", body: "A price the quote doesn't state stays blank and blocks the proposal. Ask the supplier, then type it in — or remove the line." },
+      { heading: "Set your price", body: "In 'Your pricing' set the markup %, an optional fixed markup and rounding. Prices in USD, AED, THB and other currencies need the exchange rate you'll actually pay. A line can have its own markup. Cost, selling price, profit and per-person price update as you type." },
+      { heading: "Create the proposal", body: "Click 'Create branded proposal'. tripOS makes the trip, the day-by-day itinerary and the quote. If the supplier offered hotel options, each becomes a package option on one link." },
+    ],
+    tip: "Supplier names, contacts, bank details and B2B notes are removed from customer-facing text and kept in the quote's internal notes. Before you create the proposal, tripOS lists anything that still looks like supplier detail.",
+  },
+  {
+    slug: "package-options",
+    categoryId: "quotes",
+    title: "Offer Budget, Standard and Premium options",
+    summary:
+      "Send one proposal with up to four options. Each has its own hotels, prices and margin; the customer compares them and accepts one.",
+    steps: [
+      { heading: "Create options", body: "Open a draft quote on the trip and click 'Offer Budget · Standard · Premium'. Rename the options if you like. The quote becomes the first option and is copied for the others." },
+      { heading: "Change only what differs", body: "Switch to an option's tab. Under 'Hotels in this option' type a different hotel, room or meal plan for a stay (leave it blank to keep the trip's). Then change that option's line items and markup in the quote below." },
+      { heading: "Highlight one", body: "Mark an option as Recommended or Best value, and add a few 'what this option adds' lines. 'Upgrade ideas' suggests possible upgrades without prices: check supplier rates before adding any." },
+      { heading: "Send and accept", body: "Send the proposal as usual. The customer sees a comparison, opens each option's day-by-day and accepts one. It becomes a booking at that option's price, and the agreed version is saved." },
+    ],
+    tip: "A quote without options works exactly as before. Delete an option or move it left and right from its tab.",
   },
   {
     slug: "send-proposal",

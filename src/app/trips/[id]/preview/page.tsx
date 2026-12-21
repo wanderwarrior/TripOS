@@ -8,19 +8,22 @@ import { requireAgency } from "@/lib/session";
 import { getGoogleConnection, hasScope } from "@/lib/google/connection";
 import { loadProposalData } from "@/server/services/proposal-data";
 import { TripDesignControl } from "@/components/proposals/trip-design-control";
+import { OptionComparison } from "@/components/proposals/option-comparison";
 
 export const dynamic = "force-dynamic";
 
 export default async function PreviewPage(
   props: {
     params: Promise<{ id: string }>;
+    searchParams: Promise<{ option?: string }>;
   }
 ) {
   const params = await props.params;
+  const { option } = await props.searchParams;
   const { agencyId, user } = await requireAgency();
   // Phase 2: a locked agency (trial over, no plan) cannot deliver proposals.
   if ((await getEffectivePlan(agencyId)).locked) redirect("/settings/billing");
-  const loaded = await loadProposalData(params.id, agencyId);
+  const loaded = await loadProposalData(params.id, agencyId, { option });
   if (!loaded) notFound();
   const { trip, quote, data, template } = loaded;
   const canEdit = user.activeAgencyRole !== "VIEWER";
@@ -35,6 +38,11 @@ export default async function PreviewPage(
 
   const pricing = data.pricing;
   const proposalAgency = data.agency;
+  const group = data.options;
+  // With options, the message quotes the lowest per-person price.
+  const fromPerPerson = group
+    ? Math.min(...group.options.map((o) => o.pricing?.perPerson ?? Infinity))
+    : null;
 
   return (
     <div className="min-h-screen bg-canvas">
@@ -63,7 +71,8 @@ export default async function PreviewPage(
             destination={trip.destination}
             agencyName={proposalAgency.name}
             total={pricing?.total ?? null}
-            perPerson={pricing?.perPerson ?? null}
+            perPerson={fromPerPerson !== null && Number.isFinite(fromPerPerson) ? fromPerPerson : pricing?.perPerson ?? null}
+            optionCount={group?.options.length ?? 0}
             version={quote?.version ?? null}
             validityDays={14}
             preparedAt={(quote?.updatedAt ?? trip.updatedAt).toISOString()}
@@ -87,7 +96,18 @@ export default async function PreviewPage(
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl py-8 md:py-12 px-4 md:px-6">
+      <main className="mx-auto max-w-5xl py-8 md:py-12 px-4 md:px-6 space-y-8">
+        {group ? (
+          <div className="print:hidden">
+            <OptionComparison
+              options={group.options}
+              selectedId={quote?.id ?? group.selectedId}
+              acceptedId={group.acceptedId}
+              travelers={data.trip.travelers}
+              hrefFor={(id) => `/trips/${trip.id}/preview?option=${encodeURIComponent(id)}`}
+            />
+          </div>
+        ) : null}
         <div className="overflow-hidden rounded-xl border border-line shadow-lift print:border-0 print:shadow-none print:rounded-none">
           <PreviewRenderer
             template={template}

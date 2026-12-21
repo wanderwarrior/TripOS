@@ -81,7 +81,7 @@ region("kashmir", "Jammu & Kashmir", "india", [
   ["srinagar", "Srinagar"],
   ["gulmarg", "Gulmarg"],
   ["pahalgam", "Pahalgam"],
-  ["sonamarg", "Sonamarg"],
+  ["sonamarg", "Sonamarg", "Sonmarg, Sonemarg"],
   ["katra", "Katra", "Vaishno Devi"],
 ], { aliases: "Kashmir, J&K" });
 region("ladakh", "Ladakh", "india", [

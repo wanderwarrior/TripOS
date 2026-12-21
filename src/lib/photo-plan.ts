@@ -103,6 +103,25 @@ export function cityFromTitle(title: string | null | undefined, destination: str
   return best?.name ?? null;
 }
 
+/**
+ * The place a day trip goes to: "Srinagar to Pahalgam to Srinagar" →
+ * "Pahalgam", "Excursion to Gulmarg" → "Gulmarg". You sleep in Srinagar, but
+ * the day's picture should be of where you spend it.
+ */
+export function excursionFromTitle(title: string | null | undefined): string | null {
+  const t = (title ?? "").replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+  if (!t) return null;
+  const parts = t.split(/\s+(?:to|via)\s+|\s*(?:→|->|>|–|—)\s*|\s+-\s+/i).map((p) => p.trim()).filter(Boolean);
+  const places = parts.map((p) => findCity(p)?.name ?? null);
+  if (places.length >= 3 && places[0] && places[0] === places[places.length - 1]) {
+    return places.slice(1, -1).find((p) => p && p !== places[0]) ?? null;
+  }
+  const named =
+    t.match(/\b(?:excursion|day\s+(?:trip|tour|excursion)|day\s+visit)\s+to\s+([A-Za-z][A-Za-z' ]{2,40})/i)?.[1] ??
+    t.match(/^([A-Za-z][A-Za-z' ]{2,40}?)\s+(?:day\s+(?:trip|tour|excursion)|excursion)\b/i)?.[1];
+  return named ? findCity(named.trim())?.name ?? null : null;
+}
+
 /** Search queries for one day, most specific first. */
 export function dayQueries(
   day: { city?: string | null; activities?: string[] | null; title?: string | null },
@@ -114,6 +133,12 @@ export function dayQueries(
   // "Kerala, India" → "India"; "Thailand" → "Thailand".
   const country = city?.label.split(",").pop()?.trim() ?? "";
   const out: string[] = [];
+  const trip = excursionFromTitle(day.title);
+  if (trip && normalize(trip) !== normalize(cityName)) {
+    const tripCountry = findCity(trip)?.label.split(",").pop()?.trim() ?? "";
+    if (tripCountry && normalize(tripCountry) !== normalize(trip)) out.push(join(trip, tripCountry));
+    out.push(trip);
+  }
   for (const name of day.activities ?? []) {
     if (findActivity(cityName, name)) {
       const words = activityKeywords(name);

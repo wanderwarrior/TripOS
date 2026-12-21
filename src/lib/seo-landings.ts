@@ -22,6 +22,8 @@ export type SeoLandingContent = {
   sections: SeoSection[];
   faqs: SeoFaq[];
   related: { label: string; href: string }[];
+  /** A labelled sample of the feature, shown under the hero. */
+  showcase?: "supplier-import" | "package-options";
 };
 
 const RELATED_COMMON = [
@@ -1261,6 +1263,137 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
     related: [
       { label: "Travel agency software (India)", href: "/travel-agency-software-india" },
       { label: "Travel agency CRM", href: "/travel-agency-crm" },
+      { label: "Travel proposal software", href: "/travel-proposal-software" },
+      ...RELATED_COMMON,
+    ],
+  },
+  {
+    slug: "supplier-quote-to-proposal",
+    showcase: "supplier-import",
+    metaTitle: "Turn a DMC / Supplier Quote PDF into Your Branded Proposal | tripOS",
+    metaDescription:
+      "Upload a DMC or supplier quotation (PDF, scan, photo or WhatsApp text). tripOS reads it, you review every field, add your markup and send a proposal under your own brand.",
+    keywords: [
+      "dmc quote to proposal",
+      "supplier quotation to itinerary",
+      "convert supplier pdf to travel proposal",
+      "white label dmc itinerary",
+      "travel quotation software india",
+    ],
+    eyebrow: "Supplier quote → your proposal",
+    h1: "Your DMC sent a PDF. Send your customer your own proposal.",
+    intro:
+      "Most Indian agents resell packages from DMCs and suppliers. tripOS turns the supplier's **PDF, scan, photo or WhatsApp quote** into a proposal with your logo, your prices and your terms — and keeps the supplier's name, contacts and net rates private.",
+    sections: [
+      {
+        h2: "Upload it the way it arrived",
+        body: "A digital PDF, a scanned PDF, a phone photo of a printed quote, or text pasted from email or WhatsApp. AI reads the itinerary, hotels, room types, meal plans, transfers, flights, inclusions, exclusions, cancellation terms and the supplier's prices.",
+      },
+      {
+        h2: "You check every field, side by side",
+        body: "The original sits next to what was read. Anything missing, unclear or contradictory is highlighted — a price that isn't stated, hotel nights that don't add up to the trip, a total that doesn't match its lines, a foreign currency without an exchange rate.",
+        bullets: [
+          "**Nothing is invented.** A missing price stays blank and blocks the proposal until you fill it.",
+          "**Every field is editable** before anything reaches the customer.",
+          "**Each price shows the words it was read from**, so you can check it against the original.",
+        ],
+      },
+      {
+        h2: "Your markup, your price",
+        body: "Add a percentage markup, a fixed amount, or a different markup per line; convert USD, AED, THB and other currencies at your own rate; round the selling price. tripOS shows cost, selling price, profit and per-person price as you go.",
+      },
+      {
+        h2: "The customer only ever sees you",
+        body: "Supplier branding, contacts, bank details, quote references and B2B wording are removed from everything customer-facing; net rates and margins never appear in the proposal, the PDF or the share link. The cancellation policy and important notes stay, because the customer needs them. The supplier details move to private internal notes for your team.",
+      },
+      {
+        h2: "Then it's a normal tripOS proposal",
+        body: "Pick one of eight proposal designs, share a live link or PDF on WhatsApp, and when the customer accepts it becomes a booking with payments and a [GST invoice](/gst-invoicing-for-travel-agents). Supplier offered 3-star and 4-star hotel options? They become [Budget / Standard / Premium options](/travel-package-options) on one link.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Which files can I upload?",
+        a: "PDFs (digital or scanned) and photos (JPG, PNG, WEBP, HEIC) up to 4 MB, or pasted text. Word and Excel quotes: save them as PDF first.",
+      },
+      {
+        q: "Will my customer see the supplier's name or net rates?",
+        a: "No. Supplier names, contacts and trade wording are removed from customer-facing text, and costs and margins are never part of the proposal, PDF or link. tripOS also flags anything that still looks like supplier detail before you send.",
+      },
+      {
+        q: "What if the AI reads a price wrong?",
+        a: "You review every price next to the original before creating the proposal, and each price shows the text it came from. Prices that aren't stated in the quote are never guessed.",
+      },
+      {
+        q: "Are uploaded quotes kept private?",
+        a: "Yes. Originals are stored encrypted, are visible only to your agency's team, and are never shared through customer links.",
+      },
+      {
+        q: "How many quotes can I import?",
+        a: "Starter includes 30 AI quote reads a month and Pro includes 200. Digital PDFs and pasted text can still be imported without AI after that; you then fill in more fields yourself.",
+      },
+    ],
+    related: [
+      { label: "Budget / Standard / Premium options", href: "/travel-package-options" },
+      { label: "Travel proposal software", href: "/travel-proposal-software" },
+      ...RELATED_COMMON,
+    ],
+  },
+  {
+    slug: "travel-package-options",
+    showcase: "package-options",
+    metaTitle: "Budget, Standard & Premium Package Options in One Travel Proposal | tripOS",
+    metaDescription:
+      "Send one proposal with Budget, Standard and Premium options. Customers compare hotels, meals and prices side by side, pick one and accept online. Each option keeps its own cost and margin.",
+    keywords: [
+      "travel package options proposal",
+      "budget standard premium tour package",
+      "multiple quote options travel agent",
+      "hotel category options itinerary",
+      "travel quotation with options",
+    ],
+    eyebrow: "Package options",
+    h1: "Budget, Standard, Premium — one link, the customer picks",
+    intro:
+      "Indian travellers like to compare. Instead of sending three PDFs, send **one proposal with options**: the same journey with different hotels, rooms, meal plans and extras, each with its own price — and let the customer choose.",
+    sections: [
+      {
+        h2: "Make an option by changing only what differs",
+        body: "Start from your itinerary or an imported supplier quote, then duplicate it as an option and change the hotels, room types, meal plans, flights or transfers. The day-by-day stays shared, so there's nothing to retype.",
+      },
+      {
+        h2: "Each option has its own numbers",
+        body: "Costs, markup, fixed margins and rounding are set per option, with profit worked out separately for each. Name options as you like and mark one as Recommended or Best value.",
+      },
+      {
+        h2: "A clear comparison for the customer",
+        body: "The proposal shows each option's total and per-person price, the stays city by city, meals, flights and transfers, with the differences highlighted. Each option has its own day-by-day view and PDF.",
+      },
+      {
+        h2: "Choose, accept, pay",
+        body: "The customer accepts the option they want on the same link. It becomes a booking at the agreed price, with payments, vouchers and a GST invoice as usual — and the accepted version is saved as agreed.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Do I have to use options?",
+        a: "No. A proposal with a single quote works exactly as before; options are there when you want them.",
+      },
+      {
+        q: "Can AI suggest upgrades for a premium option?",
+        a: "Yes, as ideas only — such as a higher hotel category or private transfers. AI never adds prices; you check the supplier's rates and availability before adding anything.",
+      },
+      {
+        q: "How many options can one proposal have?",
+        a: "Up to four. Most agents use two or three.",
+      },
+      {
+        q: "Is it included in my plan?",
+        a: "Yes, package options are included on Starter and Pro at no extra cost.",
+      },
+    ],
+    related: [
+      { label: "Supplier quote to proposal", href: "/supplier-quote-to-proposal" },
       { label: "Travel proposal software", href: "/travel-proposal-software" },
       ...RELATED_COMMON,
     ],

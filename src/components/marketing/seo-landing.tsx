@@ -3,6 +3,7 @@ import { ArrowRight, Check } from "lucide-react";
 import { JsonLd } from "@/components/seo/json-ld";
 import { breadcrumbSchema, faqSchema } from "@/lib/structured-data";
 import { getSeoLanding, type SeoLandingContent } from "@/lib/seo-landings";
+import { FeatureShowcase } from "@/components/marketing/feature-showcase";
 
 const INLINE = /\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*/g;
 
@@ -38,13 +39,13 @@ function inline(text: string, k: string): React.ReactNode[] {
   return out;
 }
 
-export function SeoLanding({ slug }: { slug: string }) {
+export function SeoLanding({ slug, option }: { slug: string; option?: string }) {
   const l = getSeoLanding(slug);
   if (!l) return null;
-  return <Render l={l} />;
+  return <Render l={l} option={option} />;
 }
 
-function Render({ l }: { l: SeoLandingContent }) {
+function Render({ l, option }: { l: SeoLandingContent; option?: string }) {
   return (
     <>
       <JsonLd
@@ -82,6 +83,8 @@ function Render({ l }: { l: SeoLandingContent }) {
           7-day free trial · ₹0 today · cancel anytime
         </p>
       </section>
+
+      {l.showcase ? <FeatureShowcase kind={l.showcase} slug={l.slug} option={option} /> : null}
 
       {/* Body */}
       <section className="mx-auto max-w-3xl px-5 md:px-10 py-10 space-y-10">

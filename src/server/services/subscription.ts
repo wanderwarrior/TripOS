@@ -5,7 +5,7 @@ import type {
   SubscriptionStatus,
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { PLANS, type PlanFeatures } from "@/lib/plans";
+import { PLANS, PREVIEW_SUPPLIER_IMPORTS, TRIAL_SUPPLIER_IMPORTS, type PlanFeatures } from "@/lib/plans";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // How long after a trial ends we wait for the first autopay charge to land.
@@ -262,6 +262,71 @@ export async function withGeneration<T>(agencyId: string, run: () => Promise<T>)
       where: preview ? { agencyId, previewUsedAt: now } : { agencyId, generationMonth: month, generationCount: { gt: 0 } },
       data: preview ? { previewUsedAt: null } : { generationCount: { decrement: 1 } },
     });
+    throw error;
+  }
+}
+
+function istMonth(now = new Date()) {
+  return new Date(now.getTime() + 330 * 60000).toISOString().slice(0, 7);
+}
+
+/** Supplier-quote imports allowed this month and used so far. */
+export async function supplierImportUsage(agencyId: string): Promise<{ used: number; limit: number; preview: boolean }> {
+  const sub = await getOrCreateSubscription(agencyId);
+  const plan = resolve(sub);
+  const preview = isPreview(sub);
+  const limit = preview
+    ? PREVIEW_SUPPLIER_IMPORTS
+    : plan.trialActive && sub.previewSignupAt
+      ? TRIAL_SUPPLIER_IMPORTS
+      : PLANS[plan.tier].supplierImportsPerMonth;
+  const key = preview ? "preview" : istMonth();
+  return { used: sub.importMonth === key ? sub.importCount : 0, limit, preview };
+}
+
+/**
+ * Meters AI reads of supplier quotes (the only part of the import that costs
+ * money). Reserves one before `run`; returns it when `run` throws or reports
+ * that no AI was used (`charged: false`), e.g. the plain-text reader.
+ * Previews get a small lifetime allowance; locked agencies can't import.
+ */
+export async function withSupplierImport<T>(
+  agencyId: string,
+  run: () => Promise<{ value: T; charged: boolean }>,
+): Promise<T> {
+  const sub = await getOrCreateSubscription(agencyId);
+  const plan = resolve(sub);
+  const preview = isPreview(sub);
+  if (!preview && plan.locked) throw new Error("Choose a plan in Billing to import supplier quotes.");
+  const { limit } = await supplierImportUsage(agencyId);
+  const key = preview ? "preview" : istMonth();
+  const base = { agencyId, plan: sub.plan, status: sub.status };
+  await prisma.subscription.updateMany({
+    where: { ...base, OR: [{ importMonth: null }, { importMonth: { not: key } }] },
+    data: { importMonth: key, importCount: 0 },
+  });
+  const reserved = await prisma.subscription.updateMany({
+    where: { ...base, importMonth: key, importCount: { lt: limit } },
+    data: { importCount: { increment: 1 } },
+  });
+  if (!reserved.count) {
+    throw new Error(
+      preview
+        ? `Your ${PREVIEW_SUPPLIER_IMPORTS} free supplier imports are used. Start your free trial in Billing to import more.`
+        : `You've used this month's ${limit} supplier quote imports. Paste the quote as text, or upgrade in Billing.`,
+    );
+  }
+  const refund = () =>
+    prisma.subscription.updateMany({
+      where: { agencyId, importMonth: key, importCount: { gt: 0 } },
+      data: { importCount: { decrement: 1 } },
+    });
+  try {
+    const { value, charged } = await run();
+    if (!charged) await refund();
+    return value;
+  } catch (error) {
+    await refund();
     throw error;
   }
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, Plus, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, FileUp, Plus, Sparkles } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { LeadStatusPill } from "@/components/crm/contact-status-pill";
 import { ContactStrip } from "@/components/crm/contact-strip";
@@ -178,6 +178,12 @@ export default async function LeadDetailPage(
               }}
             />
           {!isCustomer && <ConvertCustomerDialog contactId={contact.id} />}
+          <Link href={`/trips/new?contactId=${contact.id}&from=supplier`}>
+            <Button variant="outline">
+              <FileUp className="h-4 w-4" />
+              From supplier quote
+            </Button>
+          </Link>
           <Link href={`/trips/new?contactId=${contact.id}`}>
             <Button variant={isCustomer ? "accent" : "default"}>
               <Plus className="h-4 w-4" />

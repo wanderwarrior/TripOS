@@ -4,10 +4,10 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider  = "postgresql"
   // Pooled connection (e.g. Neon's PgBouncer endpoint) — used at runtime by
   // serverless functions, which would otherwise exhaust Postgres connections.
-  url      = env("DATABASE_URL")
+  url       = env("DATABASE_URL")
   // Direct (unpooled) connection — used by `prisma migrate` / `db push`, which
   // can't run through a transaction pooler. Falls back to DATABASE_URL locally.
   directUrl = env("DIRECT_URL")
@@ -363,12 +363,12 @@ model User {
   // Attribution / assignment relations (who in the agency did/owns this).
   // Agency tenancy itself lives on the entity via agencyId; these are
   // nullable because the original creator may have been removed.
-  ownedContacts    Contact[]          @relation("ContactOwner")
-  ownedTrips       Trip[]             @relation("TripOwner")
-  createdInvoices  Invoice[]          @relation("InvoiceCreator")
-  sentMessages     WhatsappMessage[]  @relation("WhatsappSender")
-  createdTemplates WhatsappTemplate[] @relation("TemplateCreator")
-  activities       Activity[]         @relation("ActivityActor")
+  ownedContacts     Contact[]          @relation("ContactOwner")
+  ownedTrips        Trip[]             @relation("TripOwner")
+  createdInvoices   Invoice[]          @relation("InvoiceCreator")
+  sentMessages      WhatsappMessage[]  @relation("WhatsappSender")
+  createdTemplates  WhatsappTemplate[] @relation("TemplateCreator")
+  activities        Activity[]         @relation("ActivityActor")
   googleConnections GoogleConnection[] @relation("GoogleConnectionConnector")
 }
 
@@ -420,6 +420,7 @@ model Agency {
   whatsappTemplates   WhatsappTemplate[]
   whatsappAutomations WhatsappAutomationRule[]
   paymentLinks        PaymentLink[]
+  supplierImports     SupplierImport[]
 
   @@index([slug])
 }
@@ -476,9 +477,9 @@ model Subscription {
   plan   PlanTier           @default(TRIAL)
   status SubscriptionStatus @default(TRIALING)
 
-  trialEndsAt      DateTime?
-  currentPeriodEnd DateTime?
-  cancelAtPeriodEnd Boolean  @default(false)
+  trialEndsAt       DateTime?
+  currentPeriodEnd  DateTime?
+  cancelAtPeriodEnd Boolean   @default(false)
 
   // Razorpay Subscriptions linkage (null until the agency pays).
   previewUsedAt      DateTime?
@@ -489,12 +490,15 @@ model Subscription {
   firstPaidAt        DateTime?
   renewalStoppedAt   DateTime?
   generationMonth    String?
-  generationCount    Int @default(0)
+  generationCount    Int       @default(0)
+  // Supplier-quote imports (AI reads) used this month (IST), like generations.
+  importMonth        String?
+  importCount        Int       @default(0)
   // Autopay trial: tier the mandate converts to, and the one-off emails.
   pendingPlan        PlanTier?
   trialReminderAt    DateTime?
   billingNoticeAt    DateTime?
-  providerSubId      String? @unique
+  providerSubId      String?   @unique
   providerCustomerId String?
 
   createdAt DateTime @default(now())
@@ -593,7 +597,7 @@ model Traveler {
   visaNotes            String?
 
   // Service preferences carried trip to trip.
-  dietary String?
+  dietary        String?
   // Loyalty program memberships: [{ program, number }]
   loyaltyNumbers Json?
 
@@ -610,17 +614,17 @@ model Traveler {
 
 model Trip {
   proposalStyle String?
-  id       String  @id @default(cuid())
-  agencyId String
-  agency   Agency  @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  id            String   @id @default(cuid())
+  agencyId      String
+  agency        Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   // Operations owner — the staffer responsible for executing this trip.
   // Often different from the sales person who closed it.
-  ownerId  String?
-  owner    User?   @relation("TripOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  ownerId       String?
+  owner         User?    @relation("TripOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   // The contact this trip is for. Nullable — a trip can stand alone and be
   // linked to a contact later.
-  contactId String?
-  contact   Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  contactId     String?
+  contact       Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
 
   destination String
   days        Int
@@ -651,6 +655,7 @@ model Trip {
   vendorPayments    VendorPayment[]
   activities        Activity[]
   whatsappMessages  WhatsappMessage[]
+  supplierImports   SupplierImport[]
 
   @@index([agencyId, createdAt])
   @@index([agencyId, ownerId])
@@ -688,17 +693,45 @@ model Quote {
   sellingPrice Float       @default(0)
   profit       Float       @default(0)
 
-  shareToken String?  @unique
+  shareToken    String?  @unique
   // Operator-only notes — never reaches the customer, used for haggle
   // boundaries, supplier reminders, internal context on each version.
   internalNotes String?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Pricing extras. markupFixed is a flat INR amount added on top of the
+  // percentage markup; roundTo rounds the selling price up to a multiple
+  // (0 = exact). Both default to the old behaviour.
+  markupFixed Float @default(0)
+  roundTo     Int   @default(0)
+
+  // Package options (Budget / Standard / Premium). Quotes that share a
+  // groupId are offered to the customer together on one link; the customer
+  // accepts exactly one. A quote without a groupId is a single-option
+  // proposal, exactly as before.
+  groupId         String?
+  optionName      String?
+  optionPosition  Int     @default(0)
+  // "RECOMMENDED" | "BEST_VALUE" | null — the agent's highlight.
+  optionBadge     String?
+  // Option-specific itinerary overrides (hotels, rooms, meal plans,
+  // inclusions...) on top of the trip's shared itinerary.
+  optionOverrides Json?
+
+  // What the customer agreed to: customer-safe snapshot (option name,
+  // selling price, per-person, stays) frozen at acceptance.
+  acceptedAt       DateTime?
+  acceptedSnapshot Json?
+
+  // The supplier import this quote was created from (operator-only).
+  sourceImportId String?
 
   booking Booking?
 
   @@unique([tripId, version])
   @@index([tripId, status])
+  @@index([groupId])
 }
 
 model QuoteItem {
@@ -707,8 +740,21 @@ model QuoteItem {
   quote    Quote  @relation(fields: [quoteId], references: [id], onDelete: Cascade)
   category String
   label    String
+  // Total cost in INR for this line. Always authoritative: every total,
+  // invoice and report reads it.
   cost     Float
   position Int    @default(0)
+
+  // Item-wise markup (percent). Null = use the quote's markupPct.
+  markupPct    Float?
+  // How the INR cost was worked out, when the supplier priced it another
+  // way: sourceAmount (in `currency`) x units x fxRate (INR per unit).
+  currency     String?
+  fxRate       Float?
+  sourceAmount Float?
+  units        Float?
+  // "TOTAL" | "PER_PERSON" | "PER_ROOM" | "PER_NIGHT" | "PER_VEHICLE"
+  basis        String?
 
   @@index([quoteId])
 }
@@ -1032,7 +1078,7 @@ model AgencySettings {
   // Branding
   // Primary logo — the universal fallback used everywhere when a
   // surface-specific variant below isn't set.
-  logoUrl String?
+  logoUrl      String?
   // Optional surface-specific variants. logoLightUrl is a light/reversed mark
   // shown on dark surfaces (proposal cover, price block, closing); logoDarkUrl
   // is a dark mark shown on light surfaces (content pages, running header).
@@ -1061,28 +1107,28 @@ model AgencySettings {
   // === Proposal / itinerary branding =======================================
   // How the customer-facing proposal page renders. All optional with
   // sensible defaults — the agency can ship without touching any of these.
-  proposalTheme         String  @default("classic") // classic | editorial | minimal
-  proposalAccentColor   String? // hex e.g. "#C8A96A" — overrides the sand accent
+  proposalTheme                String  @default("classic") // classic | editorial | minimal
+  proposalAccentColor          String? // hex e.g. "#C8A96A" — overrides the sand accent
   // Full palette overrides. proposalSurfaceColor replaces the default navy on
   // dark surfaces (cover, price block, closing); proposalTintColor replaces
   // the ivory on light content pages. Both null = ship the classic defaults.
-  proposalSurfaceColor  String? // hex e.g. "#0C1620"
-  proposalTintColor     String? // hex e.g. "#FAF7F0"
-  proposalCoverStyle    String  @default("photo")   // photo | gradient | solid
-  proposalShowAtAGlance Boolean @default(true)
-  proposalShowInclusions Boolean @default(true)
-  proposalShowTerms      Boolean @default(true)
+  proposalSurfaceColor         String? // hex e.g. "#0C1620"
+  proposalTintColor            String? // hex e.g. "#FAF7F0"
+  proposalCoverStyle           String  @default("photo") // photo | gradient | solid
+  proposalShowAtAGlance        Boolean @default(true)
+  proposalShowInclusions       Boolean @default(true)
+  proposalShowTerms            Boolean @default(true)
   // Short brand tagline under the logo on the cover (e.g. "Luxury journeys
   // since 2014"). Falls back to "Crafted travel" when empty.
-  proposalTagline        String?
+  proposalTagline              String?
   // Show the phone · email · website contact strip on the cover.
-  proposalShowContactStrip Boolean @default(true)
+  proposalShowContactStrip     Boolean @default(true)
   // Show the registered-business footer (address + GSTIN) on the closing page.
   proposalShowRegisteredFooter Boolean @default(true)
   // Closing sign-off shown above the agency contact block.
-  proposalSignatureNote  String?
+  proposalSignatureNote        String?
   // Stamp the agency logo on every major section header.
-  proposalRepeatLogo     Boolean @default(true)
+  proposalRepeatLogo           Boolean @default(true)
 
   // === WhatsApp Cloud API (per-agency BYO credentials) ====================
   // The agency connects its own Meta WhatsApp Business account. Secret values
@@ -1287,14 +1333,14 @@ model WhatsappMessage {
 
   // Optional links — any of these can be set so the message timelines
   // against the right CRM entity. Storing all of them keeps queries simple.
-  contactId  String?
-  contact    Contact?  @relation(fields: [contactId], references: [id], onDelete: SetNull)
-  tripId     String?
-  trip       Trip?     @relation(fields: [tripId], references: [id], onDelete: SetNull)
-  invoiceId  String?
-  invoice    Invoice?  @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
-  bookingId  String?
-  booking    Booking?  @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  contactId String?
+  contact   Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  tripId    String?
+  trip      Trip?    @relation(fields: [tripId], references: [id], onDelete: SetNull)
+  invoiceId String?
+  invoice   Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  bookingId String?
+  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
 
   kind      WhatsappMessageKind @default(TEXT)
   direction WhatsappDirection
@@ -1414,4 +1460,55 @@ model WhatsappAutomationRule {
 
   @@unique([agencyId, trigger])
   @@index([agencyId, enabled])
+}
+
+enum SupplierImportStatus {
+  PROCESSING
+  READY
+  FAILED
+  CONVERTED
+}
+
+/// A supplier / DMC quotation the agency uploaded (PDF, scan, photo or
+/// pasted text) and the details read from it. Operator-only: nothing here is
+/// ever shown to the customer. The original file is stored encrypted under
+/// `storageKey`; `extraction` is what was read (never edited), `draft` is
+/// the agent's reviewed version that becomes the proposal.
+model SupplierImport {
+  id          String               @id @default(cuid())
+  agencyId    String
+  agency      Agency               @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  tripId      String?
+  trip        Trip?                @relation(fields: [tripId], references: [id], onDelete: SetNull)
+  createdById String?
+  status      SupplierImportStatus @default(PROCESSING)
+
+  // "PDF" | "IMAGE" | "TEXT"
+  sourceKind String
+  fileName   String?
+  mimeType   String?
+  sizeBytes  Int?
+  pageCount  Int?
+  storageKey String?
+  // Pasted text, or the PDF's text layer (capped), used for review search
+  // and the no-AI fallback reader.
+  sourceText String?
+
+  extraction   Json?
+  draft        Json?
+  // "ai" | "text" — which reader produced `extraction`.
+  method       String?
+  model        String?
+  inputTokens  Int?
+  outputTokens Int?
+  error        String?
+
+  convertedAt DateTime?
+  quoteIds    String[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([agencyId, createdAt])
+  @@index([tripId])
 }

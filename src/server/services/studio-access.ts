@@ -15,7 +15,7 @@ export async function loadStudio(tripId: string) {
   const subscription = await getOrCreateSubscription(agencyId);
   if (isPreview(subscription)) redirect(`/trips/${tripId}`);
   if ((await getEffectivePlan(agencyId)).locked) redirect("/settings/billing");
-  const loaded = await loadProposalData(tripId, agencyId);
+  const loaded = await loadProposalData(tripId, agencyId, { applyOption: false });
   if (!loaded) notFound();
   if (!loaded.data.itinerary) redirect(`/trips/${tripId}`);
   return { ...loaded, canEdit: user.activeAgencyRole !== "VIEWER" };

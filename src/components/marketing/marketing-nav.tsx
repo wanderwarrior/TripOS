@@ -15,6 +15,7 @@ const btnPrimary = `${BTN_BASE} bg-[#e3c98f] text-[#1a1205] hover:bg-[#ecd6a4]`;
 
 const NAV_LINKS = [
   { label: "Designs", href: "/#designs" },
+  { label: "Supplier quotes", href: "/supplier-quote-to-proposal" },
   { label: "Features", href: "/#features" },
   { label: "Pricing", href: "/pricing" },
   { label: "Guides", href: "/blog" },

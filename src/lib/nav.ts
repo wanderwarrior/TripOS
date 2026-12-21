@@ -10,6 +10,7 @@ import {
   CalendarClock,
   Compass,
   FileText,
+  FileUp,
   Heart,
   LayoutDashboard,
   LifeBuoy,
@@ -100,6 +101,12 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Trips",
         icon: Compass,
         desc: "Build itineraries, price quotes and turn them into bookings.",
+      },
+      {
+        href: "/imports",
+        label: "Supplier quotes",
+        icon: FileUp,
+        desc: "Turn a DMC's PDF or WhatsApp quote into your own branded proposal.",
       },
       {
         href: "/bookings",

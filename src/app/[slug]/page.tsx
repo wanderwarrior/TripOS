@@ -24,12 +24,17 @@ export async function generateMetadata(
   return seoLandingMetadata(params.slug);
 }
 
-export default async function Page(props: { params: Promise<{ slug: string }> }) {
-  const params = await props.params;
+export default async function Page(props: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ option?: string | string[] }>;
+}) {
+  const [params, searchParams] = await Promise.all([props.params, props.searchParams]);
   if (!getSeoLanding(params.slug)) notFound();
+  // Only the package-options sample reads this: which sample option is open.
+  const option = typeof searchParams.option === "string" ? searchParams.option : undefined;
   return (
     <MarketingShell>
-      <SeoLanding slug={params.slug} />
+      <SeoLanding slug={params.slug} option={option} />
     </MarketingShell>
   );
 }

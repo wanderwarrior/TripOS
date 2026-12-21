@@ -56,6 +56,8 @@ export async function getTripWorkflow(tripId: string): Promise<TripWorkflow | nu
           quotes: true,
         },
       },
+      // Package options are quotes too; name them as options, not versions.
+      quotes: { where: { groupId: { not: null } }, select: { id: true } },
       bookings: {
         where: { status: { not: "CANCELLED" } },
         select: { id: true },
@@ -74,6 +76,7 @@ export async function getTripWorkflow(tripId: string): Promise<TripWorkflow | nu
   if (!trip) return null;
 
   const quotesCount = trip._count.quotes;
+  const allOptions = quotesCount > 1 && trip.quotes.length === quotesCount;
   const activeBookingId = trip.bookings[0]?.id ?? null;
   const assignments = trip.vendorAssignments.filter((a) => a.status !== "CANCELLED");
   const assignmentCount = assignments.length;
@@ -111,7 +114,7 @@ export async function getTripWorkflow(tripId: string): Promise<TripWorkflow | nu
       label: "Quote",
       done: hasQuote,
       current: false,
-      hint: hasQuote ? `${quotesCount} version${quotesCount === 1 ? "" : "s"}` : "Build pricing",
+      hint: hasQuote ? (allOptions ? `${quotesCount} options` : `${quotesCount} version${quotesCount === 1 ? "" : "s"}`) : "Build pricing",
     },
     {
       key: "book",
