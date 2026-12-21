@@ -13,7 +13,9 @@ import { referralReward } from "@/server/services/referrals";
 import { prisma } from "@/lib/prisma";
 import {
   addAdSpendAction,
+  createPromoAction,
   deleteAdSpendAction,
+  togglePromoAction,
   reviewReferralAction,
   setExperimentsAction,
   setReferralRewardAction,
@@ -33,7 +35,7 @@ export default async function GrowthPage(props: { searchParams: Promise<{ days?:
   if (!admin) notFound();
   const { days: d } = await props.searchParams;
   const days = [7, 30, 90, 365].includes(Number(d)) ? Number(d) : 30;
-  const [g, cohorts, inactive, features, active, reward, referrals] = await Promise.all([
+  const [g, cohorts, inactive, features, active, reward, referrals, promos] = await Promise.all([
     getGrowthDashboard(days),
     getCohorts(6),
     getInactiveAgencies(15),
@@ -41,6 +43,7 @@ export default async function GrowthPage(props: { searchParams: Promise<{ days?:
     activeExperiments(),
     referralReward(),
     prisma.referral.findMany({ orderBy: { createdAt: "desc" }, take: 30 }),
+    prisma.promoCode.findMany({ orderBy: { createdAt: "desc" }, take: 30 }),
   ]);
   const agencyNames = new Map(
     (
@@ -237,6 +240,50 @@ export default async function GrowthPage(props: { searchParams: Promise<{ days?:
             small numbers swing by chance.
           </p>
         </form>
+      </Section>
+
+      <Section title="Promo codes">
+        <p className="mb-3 text-sm text-muted">
+          First create the offer in Razorpay (Offers → applicable on subscriptions) and copy its id. The code only passes
+          that offer to Razorpay, which applies the discount; tripOS refuses codes outside their dates or limit.
+        </p>
+        <form action={createPromoAction} className="grid gap-3 sm:grid-cols-4">
+          <Field label="Code"><input name="code" required maxLength={24} className={`${INPUT} font-mono uppercase`} /></Field>
+          <Field label="Description (internal)"><input name="description" required maxLength={200} className={INPUT} /></Field>
+          <Field label="Razorpay offer id"><input name="providerOfferId" required placeholder="offer_…" className={`${INPUT} font-mono`} /></Field>
+          <Field label="Max redemptions (optional)"><input name="maxRedemptions" type="number" min={1} className={INPUT} /></Field>
+          <Field label="Starts (optional, IST)"><input name="startsAt" type="date" className={INPUT} /></Field>
+          <Field label="Ends (IST, last day)"><input name="endsAt" type="date" required className={INPUT} /></Field>
+          <fieldset className="text-xs text-muted">
+            Plans (none = both)
+            <label className="mt-2 flex items-center gap-2 text-sm text-ink"><input type="checkbox" name="plans" value="STARTER" /> Starter</label>
+            <label className="flex items-center gap-2 text-sm text-ink"><input type="checkbox" name="plans" value="PRO" /> Pro</label>
+          </fieldset>
+          <div className="flex items-end"><button className="tc-btn tc-btn-primary w-full" type="submit">Create code</button></div>
+        </form>
+        {promos.length > 0 && (
+          <table className="mt-4 w-full text-sm">
+            <thead className="text-left text-muted"><tr><th className="font-normal">Code</th><th className="font-normal">Offer</th><th className="font-normal">Plans</th><th className="font-normal">Dates</th><th className="font-normal">Used</th><th /></tr></thead>
+            <tbody>
+              {promos.map((p) => (
+                <tr key={p.id} className="border-t border-line">
+                  <td className="py-2 font-mono">{p.code}<span className="block font-sans text-xs text-muted">{p.description}</span></td>
+                  <td className="font-mono text-xs">{p.providerOfferId}</td>
+                  <td>{p.plans.join(", ") || "Both"}</td>
+                  <td className="text-xs">{p.startsAt?.toISOString().slice(0, 10) ?? "now"} → {p.endsAt ? new Date(p.endsAt.getTime() - 1).toISOString().slice(0, 10) : "—"}</td>
+                  <td>{p.redemptions}{p.maxRedemptions ? ` / ${p.maxRedemptions}` : ""}</td>
+                  <td className="text-right">
+                    <form action={togglePromoAction}>
+                      <input type="hidden" name="id" value={p.id} />
+                      <input type="hidden" name="active" value={p.active ? "false" : "true"} />
+                      <button className="text-xs underline" type="submit">{p.active ? "Turn off" : "Turn on"}</button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </Section>
 
       <Section title="Referrals">

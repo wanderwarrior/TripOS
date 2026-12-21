@@ -18,7 +18,10 @@ export function PlanPicker({
   trial,
   chargeAt,
   compact = false,
+  promo = false,
 }: {
+  /** Show a promo code field (only while a real offer is running). */
+  promo?: boolean;
   /** First mandate of a new agency: ₹0 today, first charge after the trial. */
   trial: boolean;
   /** When the first charge happens (trial end), or null to charge at checkout. */
@@ -69,6 +72,21 @@ export function PlanPicker({
           })}
         </div>
       </fieldset>
+
+      {promo ? (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-muted">Have a promo code?</summary>
+          <input
+            name="promo"
+            maxLength={24}
+            autoComplete="off"
+            aria-label="Promo code"
+            placeholder="CODE"
+            className="mt-2 h-10 w-48 rounded-[9px] border border-line bg-paper px-3 font-mono uppercase text-sm focus:border-[var(--gold-line)] focus:outline-none"
+          />
+          <p className="mt-1 text-xs text-muted">Razorpay shows the discounted amount before you approve.</p>
+        </details>
+      ) : null}
 
       {trial && charge && reminder ? (
         <ol className={`grid gap-3 rounded-2xl border border-line bg-paper-2 p-4 text-sm ${compact ? "" : "sm:grid-cols-3"}`}>

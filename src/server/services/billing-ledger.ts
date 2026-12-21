@@ -13,6 +13,7 @@ import { PLANS } from "@/lib/plans";
 import { razorpayGet } from "./agency-billing";
 import { trackServerEvent } from "./growth";
 import { qualifyReferral } from "./referrals";
+import { redeemPromoFor } from "./promos";
 
 type RzInvoice = {
   id: string;
@@ -97,7 +98,10 @@ export async function reconcilePayments(
       occurredAt: paidAt,
       props: { plan, interval, sequence: before + 1 },
     });
-    if (first) await qualifyReferral(agencyId).catch(() => {});
+    if (first) {
+      await qualifyReferral(agencyId).catch(() => {});
+      await redeemPromoFor(agencyId).catch(() => {});
+    }
   }
   let refunds = 0;
   if (opts.checkRefunds) {

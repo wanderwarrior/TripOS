@@ -13,18 +13,19 @@ import { PLANS, PRICING_ORDER, TRIAL_MANDATE_DAYS, formatPlanPrice } from "@/lib
 import { formatDate } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 import { paymentHistory } from "@/server/services/billing-ledger";
+import { hasActivePromos } from "@/server/services/promos";
 import { CANCEL_REASONS } from "@/lib/growth-events";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Billing" };
 
 export default async function BillingPage(props: {
-  searchParams: Promise<{ check?: string; pay?: string; approved?: string; cancelled?: string }>;
+  searchParams: Promise<{ check?: string; pay?: string; approved?: string; cancelled?: string; promo?: string }>;
 }) {
   const searchParams = await props.searchParams;
   const { agencyId, user } = await requireAgency();
   const sub = await getOrCreateSubscription(agencyId);
-  const [access, seats, trip, imports, payments] = await Promise.all([
+  const [access, seats, trip, imports, payments, promosOn] = await Promise.all([
     getEffectivePlan(agencyId),
     seatUsage(agencyId),
     prisma.trip.findFirst({
@@ -34,6 +35,7 @@ export default async function BillingPage(props: {
     }),
     supplierImportUsage(agencyId),
     user.activeAgencyRole === "OWNER" ? paymentHistory(agencyId).catch(() => []) : Promise.resolve([]),
+    hasActivePromos().catch(() => false),
   ]);
   const owner = user.activeAgencyRole === "OWNER";
   const ready = billingReady();
@@ -113,6 +115,12 @@ export default async function BillingPage(props: {
           <p role="status" className="mb-6 rounded-xl bg-ok-soft p-4 text-ok-ink">
             Autopay cancelled. Nothing will be charged
             {access.trialActive && sub.trialEndsAt ? `, and you keep access until ${formatDate(sub.trialEndsAt)}` : ""}.
+          </p>
+        )}
+        {searchParams.promo === "invalid" && (
+          <p role="alert" className="mb-6 rounded-xl bg-warn-soft p-4 text-warn-ink">
+            That promo code isn&rsquo;t valid for this plan, or the offer has ended. Nothing was started; check the
+            code or continue without one.
           </p>
         )}
         {searchParams.check && (
@@ -296,7 +304,7 @@ export default async function BillingPage(props: {
 
         {showPicker ? (
           <div className="mt-6">
-            <PlanPicker trial={eligible} chargeAt={keepTrial ? sub.trialEndsAt : null} />
+            <PlanPicker trial={eligible} chargeAt={keepTrial ? sub.trialEndsAt : null} promo={promosOn} />
           </div>
         ) : (
           <div className="mt-6 grid gap-5 md:grid-cols-2">

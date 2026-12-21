@@ -76,3 +76,55 @@ export async function setReferralRewardAction(form: FormData) {
   await setReferralReward(text);
   revalidatePath(PAGE);
 }
+
+const promoSchema = z.object({
+  code: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,24}$/, "3–24 letters, numbers, - or _"),
+  description: z.string().trim().min(3).max(200),
+  providerOfferId: z.string().trim().regex(/^offer_[A-Za-z0-9]+$/, "Razorpay offer id (offer_…)"),
+  plans: z.array(z.enum(["STARTER", "PRO"])),
+  startsAt: z.string().optional(),
+  endsAt: z.string().min(1, "Give the offer a real end date"),
+  maxRedemptions: z.coerce.number().int().min(1).max(100000).optional(),
+});
+
+/** IST date (YYYY-MM-DD) → the start of that day, or of the next day for an end date. */
+function istDay(v: string | undefined, end = false) {
+  if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  const d = new Date(`${v}T00:00:00+05:30`);
+  return end ? new Date(d.getTime() + 86400000) : d;
+}
+
+export async function createPromoAction(form: FormData) {
+  await requirePlatformAdmin();
+  const data = promoSchema.parse({
+    code: form.get("code"),
+    description: form.get("description"),
+    providerOfferId: form.get("providerOfferId"),
+    plans: form.getAll("plans"),
+    startsAt: form.get("startsAt") || undefined,
+    endsAt: form.get("endsAt"),
+    maxRedemptions: form.get("maxRedemptions") || undefined,
+  });
+  const endsAt = istDay(data.endsAt, true);
+  if (!endsAt || endsAt <= new Date()) throw new Error("The end date must be in the future.");
+  await prisma.promoCode.create({
+    data: {
+      code: data.code,
+      description: data.description,
+      providerOfferId: data.providerOfferId,
+      plans: data.plans,
+      startsAt: istDay(data.startsAt),
+      endsAt,
+      maxRedemptions: data.maxRedemptions ?? null,
+    },
+  });
+  revalidatePath(PAGE);
+}
+
+export async function togglePromoAction(form: FormData) {
+  await requirePlatformAdmin();
+  const id = z.string().min(1).max(40).parse(form.get("id"));
+  const active = form.get("active") === "true";
+  await prisma.promoCode.update({ where: { id }, data: { active } });
+  revalidatePath(PAGE);
+}

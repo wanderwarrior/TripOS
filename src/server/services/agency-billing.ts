@@ -108,7 +108,7 @@ function checkoutUrl(remote: Remote) {
   return url.href;
 }
 
-export async function startCheckout(agencyId: string, tier: Tier) {
+export async function startCheckout(agencyId: string, tier: Tier, promo?: { code: string; providerOfferId: string } | null) {
   const sub = await getOrCreateSubscription(agencyId);
   const access = await getEffectivePlan(agencyId);
   // A dated trial without a mandate (a legacy trial, or one whose mandate was
@@ -133,7 +133,9 @@ export async function startCheckout(agencyId: string, tier: Tier) {
     plan_id, quantity: 1, total_count: 60, customer_notify: 1,
     expire_by: Math.min(Math.floor(now/1000) + 86400, startSec ?? Infinity),
     ...(startSec ? { start_at: startSec } : {}),
-    notes: { agencyId, reference: claim },
+    // A Razorpay offer the founder created; Razorpay applies and enforces it.
+    ...(promo ? { offer_id: promo.providerOfferId } : {}),
+    notes: { agencyId, reference: claim, ...(promo ? { promo: promo.code } : {}) },
   }).catch(async error => {
     if (error instanceof RejectedRequest) {
       await prisma.subscription.updateMany({where:{agencyId,providerSubId:claim},data:{providerSubId:null}});
@@ -145,7 +147,8 @@ export async function startCheckout(agencyId: string, tier: Tier) {
       (startSec !== null && remote.start_at !== startSec)) throw new Error("Incorrect subscription");
   // pendingPlan stays empty until the approved mandate is confirmed (see
   // syncSubscription): reminders, the trial banner and the day-7 hold rely on it.
-  await prisma.subscription.update({where:{agencyId,providerSubId:claim},data:{providerSubId:remote.id,cancelAtPeriodEnd:false,pendingPlan:null,checkoutStartedAt:sub.checkoutStartedAt ?? new Date()}});
+  await prisma.subscription.update({where:{agencyId,providerSubId:claim},data:{providerSubId:remote.id,cancelAtPeriodEnd:false,pendingPlan:null,checkoutStartedAt:sub.checkoutStartedAt ?? new Date(),
+    promoCode:promo?.code ?? null}});
   await trackServerEvent({name:"checkout_started",agencyId,dedupeKey:"checkout_started:"+remote.id,
     value:PLANS[tier].priceMonthly,props:{plan:tier,trial:!!startSec}});
   return checkoutUrl(remote);
