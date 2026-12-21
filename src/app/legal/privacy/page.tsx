@@ -6,7 +6,7 @@ export const metadata = { title: "Privacy Policy" };
 
 export default function PrivacyPage() {
   return (
-    <LegalDoc title="Privacy Policy" updated="May 2026">
+    <LegalDoc title="Privacy Policy" updated="December 2026">
       <p>
         This Privacy Policy explains how tripOS collects, uses, and protects
         information when you use the Service. We act as a processor for the
@@ -48,17 +48,58 @@ export default function PrivacyPage() {
       <p>
         We share data only with sub-processors needed to run the Service —
         including our hosting provider, database, AI provider, Razorpay
-        (payments), and Meta (WhatsApp). We do not sell your data.
+        (payments), our email provider, and Meta (WhatsApp). With your consent
+        (see section 4), Google and Meta also receive the measurement data
+        described there. We do not sell your data.
       </p>
 
-      <h2>4. Data security</h2>
+      <h2>4. Cookies, analytics &amp; advertising measurement</h2>
+      <p>
+        The banner on our website lets you choose separately whether we may use
+        analytics cookies and advertising cookies. You can change your choice
+        at any time from &ldquo;Cookie settings&rdquo; at the bottom of our
+        website.
+      </p>
+      <ul>
+        <li>
+          <strong>Always on</strong> — cookies needed to sign you in and keep
+          you secure, one that remembers your cookie choice, and first-party
+          cookies (kept up to 90 days) that note which campaign, website or
+          page first brought you to us. These hold campaign and page names
+          only, not who you are; if you create an account, we save that
+          source with your agency so we know which of our marketing works. We
+          also count visits to our public pages and clicks on our sign-up
+          buttons, without an identifier for you.
+        </li>
+        <li>
+          <strong>Analytics (only if you allow it)</strong> — product
+          analytics and Google Analytics, to understand how our website and
+          product are used.
+        </li>
+        <li>
+          <strong>Advertising (only if you allow it)</strong> — the Google Ads
+          and Meta (Facebook/Instagram) tags, and the ad click identifiers in
+          our links. When you sign up, start a trial or pay, we may then tell
+          Google or Meta that this happened, so they can measure our ads. For
+          Meta this includes a one-way hashed (unreadable) copy of your email
+          address and an internal account reference.
+        </li>
+      </ul>
+      <p>
+        We never send advertising or analytics platforms the contents of your
+        trips, itineraries, quotes, supplier documents, or any information
+        about your customers and travellers. Tracking tags do not run inside
+        the app or on the proposal links you send to clients.
+      </p>
+
+      <h2>5. Data security</h2>
       <p>
         Data is isolated per agency. Access is permission-controlled, traffic is
         encrypted in transit, and passwords are stored hashed. No system is
         perfectly secure, but we take reasonable measures to protect your data.
       </p>
 
-      <h2>5. Retention &amp; your rights</h2>
+      <h2>6. Retention &amp; your rights</h2>
       <p>
         We retain data for as long as your account is active. You may request
         export or deletion of your agency&apos;s data, subject to legal
@@ -67,13 +108,13 @@ export default function PrivacyPage() {
         controller.
       </p>
 
-      <h2>6. International &amp; legal basis</h2>
+      <h2>7. International &amp; legal basis</h2>
       <p>
         We process data in line with applicable Indian data-protection law
         (including the DPDP Act) and other laws relevant to your use.
       </p>
 
-      <h2>7. Contact</h2>
+      <h2>8. Contact</h2>
       <p>
         Privacy questions or requests? Write to us through the{" "}
         <Link href="/contact">contact form</Link> and mention

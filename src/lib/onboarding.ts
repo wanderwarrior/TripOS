@@ -101,3 +101,22 @@ export function buildFirstTrip(input: {
     onboarding: true,
   };
 }
+
+/**
+ * Sample client enquiries for the first itinerary, written the way they
+ * arrive on WhatsApp. Fictional, and labelled "Sample" wherever shown.
+ */
+export const SAMPLE_ENQUIRIES: { label: string; text: string }[] = [
+  {
+    label: "Bali honeymoon",
+    text: "Hi! We're a couple planning our honeymoon to Bali, 5 nights in March. Budget around ₹1.2 lakh for both, flights separate. Want 2 nights in Ubud with a private pool villa and 3 nights near the beach in Seminyak. Breakfast included please.",
+  },
+  {
+    label: "Kashmir family trip",
+    text: "Namaste, family of 4 (2 adults, kids aged 8 and 12) looking at Kashmir for 6 nights in May. 1 night houseboat in Srinagar, then Gulmarg and Pahalgam. 3 star hotels with breakfast and dinner, private cab throughout.",
+  },
+  {
+    label: "Goa friends getaway",
+    text: "Hello, 6 friends want Goa for 3 nights at the end of December. Around ₹15,000 per person without flights. Stay in North Goa close to the beach, one day for water sports and an evening river cruise.",
+  },
+];

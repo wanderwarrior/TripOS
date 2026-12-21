@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { HELP_ARTICLES } from "@/lib/help-content";
 import { listBlogPosts } from "@/lib/blog-content";
 import { SEO_LANDING_SLUGS } from "@/lib/seo-landings";
+import { USE_CASES } from "@/lib/use-cases";
 
 const APP_URL = (
   process.env.NEXT_PUBLIC_APP_URL ||
@@ -27,6 +28,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/legal/refund", priority: 0.3, freq: "yearly" },
     { path: "/login", priority: 0.4, freq: "yearly" },
     { path: "/signup", priority: 0.8, freq: "monthly" },
+    { path: "/tools", priority: 0.7, freq: "monthly" },
+    { path: "/academy", priority: 0.6, freq: "monthly" },
+    { path: "/roadmap", priority: 0.5, freq: "monthly" },
+    { path: "/status", priority: 0.3, freq: "daily" },
+    { path: "/tools/package-cost-calculator", priority: 0.7, freq: "monthly" },
+    { path: "/tools/markup-margin-calculator", priority: 0.6, freq: "monthly" },
+    { path: "/tools/quotation-template", priority: 0.6, freq: "monthly" },
   ];
 
   const staticEntries: MetadataRoute.Sitemap = staticPaths.map((p) => ({
@@ -58,5 +66,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.9,
   }));
 
-  return [...staticEntries, ...landingEntries, ...blogEntries, ...helpEntries];
+  const useCaseEntries: MetadataRoute.Sitemap = USE_CASES.map((u) => ({
+    url: `${APP_URL}/for/${u.slug}`,
+    lastModified: now,
+    changeFrequency: "monthly",
+    priority: 0.7,
+  }));
+
+  return [...staticEntries, ...landingEntries, ...useCaseEntries, ...blogEntries, ...helpEntries];
 }

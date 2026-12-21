@@ -39,6 +39,7 @@ import { NextBestActions } from "@/components/crm/next-best-actions";
 import { NewLeadDialog } from "@/components/crm/contact-form-dialog";
 import { OneTimeHint } from "@/components/ui/one-time-hint";
 import { OnboardingPanel } from "@/components/onboarding-panel";
+import { MonthInReview } from "@/components/dashboard/month-in-review";
 import { prisma } from "@/lib/prisma";
 import { requireAgency } from "@/lib/session";
 import { WelcomeWalkthrough } from "@/components/welcome-walkthrough";
@@ -426,6 +427,8 @@ export default async function DashboardPage(
           />
         ) : null}
       </section>
+
+      <MonthInReview agencyId={agencyId} owner={user.activeAgencyRole === "OWNER"} />
 
       <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">

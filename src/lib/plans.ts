@@ -106,6 +106,14 @@ export const PAID_PLANS: PlanTier[] = ["STARTER", "PRO"];
 /** Plans shown on the public pricing page, in display order. */
 export const PRICING_ORDER: PlanTier[] = ["STARTER", "PRO"];
 
+/** A monthly price per day of a 30-day month, rounded (₹1,499 → ₹50). */
+export function perDayPrice(monthlyRupees: number): number {
+  return Math.round(monthlyRupees / 30);
+}
+
+/** Factual plan recommendation, by team size (Starter has 3 seats). */
+export const RECOMMENDED_BADGE: Partial<Record<PlanTier, string>> = { PRO: "Best for 4+ people" };
+
 export function formatPlanPrice(rupees: number): string {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",

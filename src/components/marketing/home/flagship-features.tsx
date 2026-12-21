@@ -47,7 +47,7 @@ const OPTIONS: { name: string; stay: string; pp: string; badge?: string }[] = [
   { name: "Premium", stay: "Pool villa · half board", pp: "₹74,000" },
 ];
 
-function OptionsPicture() {
+export function OptionsPicture() {
   return (
     <div className="grid grid-cols-3 gap-2">
       {OPTIONS.map((o) => (

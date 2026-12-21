@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { PLANS, TRIAL_MANDATE_DAYS } from "@/lib/plans";
 import type { Subscription } from "@prisma/client";
 import { getOrCreateSubscription, getEffectivePlan, isPreview } from "./subscription";
+import { trackServerEvent } from "./growth";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -39,6 +40,13 @@ function config() {
 
 export function billingReady() { return !!config(); }
 
+/** Tier of a Razorpay plan id (null if it isn't one of ours). */
+export function tierOfPlanId(planId: string | null | undefined): Tier | null {
+  const cfg = config();
+  if (!cfg || !planId) return null;
+  return planId === cfg.STARTER ? "STARTER" : planId === cfg.PRO ? "PRO" : null;
+}
+
 /** Public key id for Razorpay's browser checkout (never the secret). */
 export function checkoutKey() { return config()?.key ?? null; }
 
@@ -62,6 +70,11 @@ export function validSignature(raw: string, signature: string) {
 }
 
 class RejectedRequest extends Error {}
+
+/** Read-only Razorpay API call (for the payment ledger). */
+export function razorpayGet<T>(path: string): Promise<T> {
+  return api<T>(path);
+}
 
 async function api<T>(path: string, data?: object): Promise<T> {
   const cfg = config();
@@ -95,7 +108,7 @@ function checkoutUrl(remote: Remote) {
   return url.href;
 }
 
-export async function startCheckout(agencyId: string, tier: Tier) {
+export async function startCheckout(agencyId: string, tier: Tier, promo?: { code: string; providerOfferId: string } | null) {
   const sub = await getOrCreateSubscription(agencyId);
   const access = await getEffectivePlan(agencyId);
   // A dated trial without a mandate (a legacy trial, or one whose mandate was
@@ -120,7 +133,9 @@ export async function startCheckout(agencyId: string, tier: Tier) {
     plan_id, quantity: 1, total_count: 60, customer_notify: 1,
     expire_by: Math.min(Math.floor(now/1000) + 86400, startSec ?? Infinity),
     ...(startSec ? { start_at: startSec } : {}),
-    notes: { agencyId, reference: claim },
+    // A Razorpay offer the founder created; Razorpay applies and enforces it.
+    ...(promo ? { offer_id: promo.providerOfferId } : {}),
+    notes: { agencyId, reference: claim, ...(promo ? { promo: promo.code } : {}) },
   }).catch(async error => {
     if (error instanceof RejectedRequest) {
       await prisma.subscription.updateMany({where:{agencyId,providerSubId:claim},data:{providerSubId:null}});
@@ -132,7 +147,10 @@ export async function startCheckout(agencyId: string, tier: Tier) {
       (startSec !== null && remote.start_at !== startSec)) throw new Error("Incorrect subscription");
   // pendingPlan stays empty until the approved mandate is confirmed (see
   // syncSubscription): reminders, the trial banner and the day-7 hold rely on it.
-  await prisma.subscription.update({where:{agencyId,providerSubId:claim},data:{providerSubId:remote.id,cancelAtPeriodEnd:false,pendingPlan:null,checkoutStartedAt:sub.checkoutStartedAt ?? new Date()}});
+  await prisma.subscription.update({where:{agencyId,providerSubId:claim},data:{providerSubId:remote.id,cancelAtPeriodEnd:false,pendingPlan:null,checkoutStartedAt:sub.checkoutStartedAt ?? new Date(),
+    promoCode:promo?.code ?? null}});
+  await trackServerEvent({name:"checkout_started",agencyId,dedupeKey:"checkout_started:"+remote.id,
+    value:PLANS[tier].priceMonthly,props:{plan:tier,trial:!!startSec}});
   return checkoutUrl(remote);
 }
 
@@ -140,7 +158,7 @@ export async function startCheckout(agencyId: string, tier: Tier) {
 // a signed stale event, a mandate authorization alone or a future unpaid
 // period. An approved mandate whose first charge is in the future grants the
 // free trial only, capped at the trial length.
-export async function syncSubscription(id: string, action: "refresh" | "cancel" | "resume" = "refresh") {
+export async function syncSubscription(id: string, action: "refresh" | "cancel" | "resume" = "refresh", opts: { reason?: string } = {}) {
   if (!/^sub_[a-zA-Z0-9]+$/.test(id)) throw new Error("Checkout reconciliation required");
   const sub = await prisma.subscription.findUnique({where:{providerSubId:id}});
   if (!sub) return;
@@ -160,12 +178,18 @@ export async function syncSubscription(id: string, action: "refresh" | "cancel" 
     await write({providerSubId:null, providerCustomerId:null, cancelAtPeriodEnd:false, pendingPlan:null,
       ...(state === "cancelled" && sub.firstPaidAt && !sub.cancelAtPeriodEnd ? {renewalStoppedAt:new Date()} : {}),
       ...(sub.plan === "TRIAL" ? {status:"TRIALING"} : {status:paidThrough ? "ACTIVE" : "CANCELLED", cancelAtPeriodEnd:!!paidThrough})});
+    await trackServerEvent({name:"subscription_cancelled",agencyId:sub.agencyId,dedupeKey:"subscription_cancelled:"+id,
+      props:{state,paid:!!sub.firstPaidAt,plan:sub.plan}});
     return;
   }
   if (action === "cancel") {
     const scheduled = state === "active";
     if (scheduled && sub.cancelAtPeriodEnd) return;
     await api("subscriptions/" + id + "/cancel",{cancel_at_cycle_end:scheduled ? 1 : 0});
+    // The owner's own cancellation, with their reason (the provider's later
+    // "cancelled" webhook then finds this event already stored).
+    await trackServerEvent({name:"subscription_cancelled",agencyId:sub.agencyId,dedupeKey:"subscription_cancelled:"+id,
+      props:{state:"owner",paid:!!sub.firstPaidAt,plan:sub.plan,reason:opts.reason?.slice(0,60) ?? null}});
     if (scheduled) await prisma.subscription.updateMany({where:{providerSubId:id},data:{cancelAtPeriodEnd:true,renewalStoppedAt:new Date()}});
     else await syncSubscription(id);
     return;
@@ -184,6 +208,8 @@ export async function syncSubscription(id: string, action: "refresh" | "cancel" 
       const ends = sub.trialEndsAt ?? new Date(startAt);
       if (sub.trialEndsAt?.getTime() === ends.getTime() && sub.pendingPlan === tier) return;
       await write({trialEndsAt:ends, pendingPlan:tier});
+      await trackServerEvent({name:"trial_started",agencyId:sub.agencyId,dedupeKey:"trial_started:"+sub.agencyId,
+        props:{plan:tier}});
     }
     return;
   }
@@ -193,9 +219,14 @@ export async function syncSubscription(id: string, action: "refresh" | "cancel" 
     if (sub.plan === tier && sub.status === "ACTIVE" && sub.currentPeriodEnd?.getTime() === end.getTime() &&
         !sub.trialEndsAt && !sub.pendingPlan && sub.firstPaidAt &&
         sub.providerCustomerId === (remote.customer_id || null)) return;
-    await write({plan:tier,status:"ACTIVE",trialEndsAt:null,currentPeriodEnd:end,pendingPlan:null,
+    await write({plan:tier,status:"ACTIVE",trialEndsAt:null,currentPeriodEnd:end,pendingPlan:null,pastDueAt:null,
       firstPaidAt:sub.firstPaidAt ?? new Date(), providerCustomerId:remote.customer_id || null});
   } else if (["pending","halted","paused"].includes(state)) {
-    if (!sub.currentPeriodEnd || sub.currentPeriodEnd.getTime() <= Date.now()) await write({status:"PAST_DUE"});
+    if (!sub.currentPeriodEnd || sub.currentPeriodEnd.getTime() <= Date.now()) await write({status:"PAST_DUE",pastDueAt:sub.pastDueAt ?? new Date()});
+    // A charge failed (pending = Razorpay is retrying; halted = retries used up).
+    if (state !== "paused") {
+      await trackServerEvent({name:"payment_failed",agencyId:sub.agencyId,
+        dedupeKey:"payment_failed:"+id+":"+(remote.current_end ?? 0)+":"+state,props:{state,plan:tier}});
+    }
   } else throw new Error("Awaiting confirmed paid period");
 }

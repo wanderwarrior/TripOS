@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { PreviewRenderer } from "@/components/preview-renderer";
 import { PreviewActions } from "@/components/preview-actions";
 import { requireAgency } from "@/lib/session";
+import { trackMilestone } from "@/server/services/growth";
 import { getGoogleConnection, hasScope } from "@/lib/google/connection";
 import { loadProposalData } from "@/server/services/proposal-data";
 import { TripDesignControl } from "@/components/proposals/trip-design-control";
@@ -26,6 +27,7 @@ export default async function PreviewPage(
   const loaded = await loadProposalData(params.id, agencyId, { option });
   if (!loaded) notFound();
   const { trip, quote, data, template } = loaded;
+  await trackMilestone("proposal_previewed", agencyId, user.id);
   const canEdit = user.activeAgencyRole !== "VIEWER";
 
   // Google capabilities — drive the optional "Save to Drive" / "Email via

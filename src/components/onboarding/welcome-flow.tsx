@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
@@ -28,6 +29,7 @@ import { takeBrief } from "@/lib/preview-brief";
 import {
   MARKETS,
   ONBOARDED_COOKIE,
+  SAMPLE_ENQUIRIES,
   ONBOARDING_ANSWERS_KEY,
   SPECIALITIES,
   TRAVEL_STYLES,
@@ -373,6 +375,12 @@ export function WelcomeFlow({
                   >
                     Start from a destination instead
                   </button>
+                  <SampleEnquiries
+                    onPick={(t) => {
+                      setBrief(t);
+                      setError(null);
+                    }}
+                  />
                 </div>
               ) : (
                 <div className="space-y-7">
@@ -462,7 +470,38 @@ export function WelcomeFlow({
                     >
                       Use the brief from the homepage instead
                     </button>
-                  ) : null}
+                  ) : (
+                    <div className="rounded-xl border border-line bg-paper/40 p-4">
+                      <p className="text-sm text-ink">Got a client&rsquo;s WhatsApp message? Paste it and we&rsquo;ll plan from it.</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUseBrief(true);
+                          setError(null);
+                        }}
+                        className="mt-2 text-sm text-gold underline underline-offset-4 hover:text-ink"
+                      >
+                        Paste an enquiry
+                      </button>
+                      <SampleEnquiries
+                        onPick={(t) => {
+                          setBrief(t);
+                          setUseBrief(true);
+                          setError(null);
+                        }}
+                      />
+                    </div>
+                  )}
+                  <p className="text-sm text-muted">
+                    Have a supplier&rsquo;s quote PDF?{" "}
+                    <Link
+                      href="/imports/new"
+                      onClick={markOnboarded}
+                      className="text-ink underline underline-offset-4 hover:text-gold"
+                    >
+                      Turn it into your branded proposal instead
+                    </Link>
+                  </p>
                 </div>
               )}
 
@@ -640,5 +679,26 @@ function PrimaryButton({
     >
       {children}
     </button>
+  );
+}
+
+function SampleEnquiries({ onPick }: { onPick: (text: string) => void }) {
+  return (
+    <div className="mt-3">
+      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-faint">Or try a sample enquiry</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {SAMPLE_ENQUIRIES.map((e) => (
+          <button
+            key={e.label}
+            type="button"
+            onClick={() => onPick(e.text)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper/50 px-3 py-1.5 text-sm text-ink-2 transition-colors hover:border-[var(--gold-line)] hover:text-ink"
+          >
+            <span className="rounded bg-line/60 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted">Sample</span>
+            {e.label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

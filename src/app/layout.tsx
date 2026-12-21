@@ -4,6 +4,7 @@ import { Inter, JetBrains_Mono, Playfair_Display } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { AnalyticsProvider } from "@/components/analytics-provider";
 import { CookieConsent } from "@/components/cookie-consent";
+import { MarketingTags } from "@/components/marketing-tags";
 import { JsonLd } from "@/components/seo/json-ld";
 import {
   organizationSchema,
@@ -135,6 +136,7 @@ export default function RootLayout({
         <Toaster />
         <CookieConsent />
         <AnalyticsProvider />
+        <MarketingTags />
       </body>
     </html>
   );

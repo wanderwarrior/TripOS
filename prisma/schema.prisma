@@ -345,16 +345,19 @@ model ContactMessage {
 }
 
 model User {
-  id             String    @id @default(cuid())
-  email          String    @unique
-  name           String?
-  image          String?
+  id                String    @id @default(cuid())
+  email             String    @unique
+  name              String?
+  image             String?
   // Set on credentials-provider signup. NULL means "passwordless invite
   // pending" or "magic-link / OAuth only" once those are added.
-  hashedPassword String?
-  emailVerified  DateTime?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  hashedPassword    String?
+  emailVerified     DateTime?
+  // Set when the user unsubscribes from product tips and offers (lifecycle
+  // email). Billing and security email is always sent.
+  marketingOptOutAt DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   memberships         Membership[]
   sentInvites         Invite[]             @relation("InviteSender")
@@ -405,6 +408,8 @@ model Agency {
   approvedAt   DateTime?
   // Phone the requester gave when asking for a trial (shown to the admin).
   requestPhone String?
+  // The agency's own referral code (created the first time it's shown).
+  referralCode String?      @unique
 
   memberships         Membership[]
   invites             Invite[]
@@ -421,6 +426,7 @@ model Agency {
   whatsappAutomations WhatsappAutomationRule[]
   paymentLinks        PaymentLink[]
   supplierImports     SupplierImport[]
+  attribution         MarketingAttribution?
 
   @@index([slug])
 }
@@ -500,6 +506,12 @@ model Subscription {
   billingNoticeAt    DateTime?
   providerSubId      String?   @unique
   providerCustomerId String?
+  // "monthly" | "yearly" (null = monthly, every subscription before annual plans).
+  billingInterval    String?
+  // Promo code applied at checkout (see PromoCode).
+  promoCode          String?
+  // When the current failed-payment spell began (cleared on the next paid period).
+  pastDueAt          DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1511,4 +1523,170 @@ model SupplierImport {
 
   @@index([agencyId, createdAt])
   @@index([tripId])
+}
+
+// --- Growth: attribution, events, billing ledger, lifecycle email, referrals ---
+
+/// Where an agency came from. First touch is the visit that first brought the
+/// owner to the site; last touch the one right before signup. Click ids
+/// (gclid, fbclid, _fbc, _fbp) are stored only with advertising consent.
+model MarketingAttribution {
+  agencyId String @id
+  agency   Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  firstSource   String?
+  firstMedium   String?
+  firstCampaign String?
+  firstContent  String?
+  firstTerm     String?
+  firstLanding  String?
+  firstReferrer String?
+  firstAt       DateTime?
+
+  lastSource   String?
+  lastMedium   String?
+  lastCampaign String?
+  lastContent  String?
+  lastTerm     String?
+  lastLanding  String?
+  lastReferrer String?
+  lastAt       DateTime?
+
+  clickIds     Json?
+  /// Experiment variants the visitor saw before signing up ({ exp: variant }).
+  experiments  Json?
+  adConsent    Boolean  @default(false)
+  referralCode String?
+  createdAt    DateTime @default(now())
+
+  @@index([firstSource])
+  @@index([lastSource])
+}
+
+/// Funnel, product and billing events: the source for the owner's growth
+/// dashboard. Holds no itinerary, supplier or traveller content.
+model GrowthEvent {
+  id        String   @id @default(cuid())
+  name      String
+  /// One real-world event is stored once (retried webhooks, double clicks).
+  dedupeKey String?  @unique
+  agencyId  String?
+  userId    String?
+  /// First-party visitor id, only with analytics consent.
+  anonId    String?
+  path      String?
+  /// Revenue events: amount in rupees.
+  value     Int?
+  props     Json?
+  createdAt DateTime @default(now())
+
+  @@index([name, createdAt])
+  @@index([agencyId, createdAt])
+}
+
+/// Verified subscription payments, read back from Razorpay (never from the
+/// checkout return or an unverified payload). The source of truth for revenue.
+model BillingPayment {
+  id                String    @id @default(cuid())
+  agencyId          String
+  providerPaymentId String    @unique
+  providerInvoiceId String?
+  providerSubId     String?
+  plan              PlanTier?
+  interval          String?
+  /// Paise, as Razorpay reports it.
+  amount            Int
+  currency          String    @default("INR")
+  /// "captured" | "refunded" | "partially_refunded"
+  status            String
+  amountRefunded    Int       @default(0)
+  paidAt            DateTime
+  invoiceUrl        String?
+  /// 1 for the agency's first paid charge, then 2, 3…
+  sequence          Int?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([agencyId, paidAt])
+  @@index([paidAt])
+}
+
+/// Advertising spend the owner enters by hand (per month and channel), for
+/// CAC and ROI. Integrations with ad platforms can write here later.
+model AdSpend {
+  id        String   @id @default(cuid())
+  /// IST month, "2027-01".
+  month     String
+  /// "google" | "meta" | "other"
+  channel   String
+  campaign  String?
+  /// Rupees.
+  amount    Int
+  note      String?
+  source    String   @default("manual")
+  createdBy String?
+  createdAt DateTime @default(now())
+
+  @@index([month])
+}
+
+/// Every lifecycle or billing email we tried to send. dedupeKey makes each
+/// one go out once; the log also drives frequency limits and retries.
+model EmailLog {
+  id         String    @id @default(cuid())
+  kind       String
+  dedupeKey  String    @unique
+  userId     String?
+  agencyId   String?
+  /// "sent" | "failed" | "skipped"
+  status     String
+  attempts   Int       @default(1)
+  error      String?
+  providerId String?
+  createdAt  DateTime  @default(now())
+  sentAt     DateTime?
+
+  @@index([userId, createdAt])
+  @@index([kind, createdAt])
+  @@index([status, createdAt])
+}
+
+/// One agency referred by another. Rewards are only due once the referred
+/// agency's first payment is verified (status QUALIFIED), and are marked
+/// REWARDED by the platform owner when given.
+model Referral {
+  id               String    @id @default(cuid())
+  referrerAgencyId String
+  referredAgencyId String    @unique
+  code             String
+  /// "SIGNED_UP" | "QUALIFIED" | "REWARDED" | "REJECTED"
+  status           String    @default("SIGNED_UP")
+  /// Reasons to look twice (same email domain, same phone…), never auto-rewarded.
+  flags            String[]
+  qualifiedAt      DateTime?
+  rewardedAt       DateTime?
+  rewardNote       String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([referrerAgencyId])
+  @@index([status])
+}
+
+/// Promotional codes. A code applies a Razorpay offer (created in the
+/// Razorpay dashboard first) to the new subscription; it has a real start,
+/// end and redemption limit.
+model PromoCode {
+  id              String    @id @default(cuid())
+  code            String    @unique
+  description     String
+  providerOfferId String?
+  /// Plans it applies to ("STARTER", "PRO"); empty = any.
+  plans           String[]
+  startsAt        DateTime?
+  endsAt          DateTime?
+  maxRedemptions  Int?
+  redemptions     Int       @default(0)
+  active          Boolean   @default(true)
+  createdAt       DateTime  @default(now())
 }

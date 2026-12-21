@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { signupAction } from "@/server/actions/auth";
+import { trackOncePerSession } from "@/lib/track";
 
 export function SignupForm() {
   const [form, setForm] = useState({
@@ -39,7 +40,11 @@ export function SignupForm() {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form
+      onSubmit={submit}
+      onFocus={() => trackOncePerSession("registration_started", "signup", { method: "password" })}
+      className="space-y-4"
+    >
       <div className="space-y-1.5">
         <Label htmlFor="agencyName">Agency name</Label>
         <Input

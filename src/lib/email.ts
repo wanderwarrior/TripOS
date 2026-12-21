@@ -12,9 +12,11 @@ type SendArgs = {
   subject: string;
   html: string;
   text: string;
+  /** Extra headers, e.g. List-Unsubscribe for lifecycle emails. */
+  headers?: Record<string, string>;
 };
 
-export async function sendEmail(args: SendArgs): Promise<{ ok: boolean }> {
+export async function sendEmail(args: SendArgs): Promise<{ ok: boolean; id?: string; status?: number }> {
   const apiKey = process.env.RESEND_API_KEY;
   // thetripos.com is a verified sending domain in Resend. Never fall back to
   // Resend's onboarding@resend.dev test sender: Resend only delivers that to
@@ -43,13 +45,15 @@ export async function sendEmail(args: SendArgs): Promise<{ ok: boolean }> {
         subject: args.subject,
         html: args.html,
         text: args.text,
+        ...(args.headers ? { headers: args.headers } : {}),
       }),
     });
     if (!res.ok) {
       console.error("[email] send failed", res.status, await res.text());
-      return { ok: false };
+      return { ok: false, status: res.status };
     }
-    return { ok: true };
+    const body = (await res.json().catch(() => null)) as { id?: string } | null;
+    return { ok: true, id: typeof body?.id === "string" ? body.id : undefined };
   } catch (e) {
     console.error("[email] send error", e);
     return { ok: false };
@@ -148,6 +152,8 @@ export function brandedEmail(opts: {
   heading: string;
   bodyHtml: string;
   cta?: { label: string; url: string };
+  /** Small print under the card (e.g. why you got this + unsubscribe). */
+  footerHtml?: string;
 }): string {
   const cta = opts.cta
     ? `<a href="${opts.cta.url}" style="display:inline-block;background:#0B1C2C;color:#FAF7F0;text-decoration:none;padding:12px 24px;border-radius:9999px;font-size:14px;font-weight:600;margin-top:8px">${opts.cta.label}</a>`
@@ -162,6 +168,7 @@ export function brandedEmail(opts: {
       <div style="font-size:14px;line-height:1.6;color:#3A3A3A">${opts.bodyHtml}</div>
       ${cta}
     </div>
+    ${opts.footerHtml ? `<p style="text-align:center;font-size:11px;line-height:1.5;color:#8a8273;margin:16px 0 0">${opts.footerHtml}</p>` : ""}
     ${craftedByFooter()}
   </div>
 </body></html>`;
@@ -170,7 +177,7 @@ export function brandedEmail(opts: {
 // --- helpers --------------------------------------------------------------
 
 /** Escape user/agency-supplied text before interpolating into email HTML. */
-function esc(s: string): string {
+export function esc(s: string): string {
   return s
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")

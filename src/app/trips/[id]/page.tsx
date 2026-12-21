@@ -28,7 +28,7 @@ import {
 import { prisma } from "@/lib/prisma";
 import { loadProposalData } from "@/server/services/proposal-data";
 import { TripDesignControl } from "@/components/proposals/trip-design-control";
-import { requireAgency } from "@/lib/session";
+import { can, requireAgency } from "@/lib/session";
 import { getTripWorkflow } from "@/server/services/trip-workflow";
 import { isRazorpayConfiguredForAgency } from "@/server/services/integrations";
 import type { ItineraryContent } from "@/lib/ai";
@@ -211,6 +211,10 @@ export default async function TripWorkspacePage(
           tripId={trip.id}
           destination={trip.destination}
           hasItinerary={Boolean(itineraryContent)}
+          askLogo={
+            can(user.activeAgencyRole, "agency:settings") &&
+            !(await prisma.agencySettings.findUnique({ where: { agencyId }, select: { logoUrl: true } }))?.logoUrl
+          }
         />
       ) : null}
       {canEdit && !quoteShared && welcome !== "1" && <section id="first-quote" className="scroll-mt-24 mb-4 rounded-xl border p-4 bg-paper">

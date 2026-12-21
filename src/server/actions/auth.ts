@@ -11,6 +11,7 @@ import { getSessionUser } from "@/lib/session";
 import { brandedEmail, sendEmail } from "@/lib/email";
 import { clientIpFrom, rateLimit } from "@/lib/rate-limit";
 import { notifyAdmin } from "@/lib/notify";
+import { recordSignup } from "@/server/services/growth";
 
 function publicBase(): string {
   return (
@@ -83,7 +84,7 @@ export async function signupAction(input: SignupInput) {
   const slug = await uniqueSlug(slugify(data.agencyName));
   const hashedPassword = await bcrypt.hash(data.password, 10);
 
-  await prisma.$transaction(async (tx) => {
+  const created = await prisma.$transaction(async (tx) => {
     // Existing identities must use sign-in or verified recovery.
     const user = await tx.user.create({
       data: { email, name: data.name, hashedPassword },
@@ -114,12 +115,15 @@ export async function signupAction(input: SignupInput) {
         previewSignupAt: new Date(),
       },
     });
+    return { userId: user.id, agencyId: agency.id };
   });
 
   // FYI ping to the founder on every new signup (webhook).
   await notifyAdmin(
     `🆕 New signup\n${data.agencyName} · ${data.name}\n${email} · ${data.phone}`
   );
+  // Where they came from, referral, experiments, and the conversion (never throws).
+  await recordSignup(created.agencyId, created.userId, { email, phone: data.phone, method: "password" });
 
   await signIn("credentials", {
     email,

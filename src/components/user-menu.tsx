@@ -12,8 +12,7 @@ import {
   ShieldCheck,
   Sparkles,
   User,
-  Users,
-} from "lucide-react";
+  Users, Gift} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -150,6 +149,14 @@ export function UserMenu({
             <Link href="/settings/billing" className="flex items-center gap-2">
               <CreditCard className="h-3.5 w-3.5" />
               Billing & plan
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
+        {role === "OWNER" ? (
+          <DropdownMenuItem asChild>
+            <Link href="/settings/referrals" className="flex items-center gap-2">
+              <Gift className="h-3.5 w-3.5" />
+              Refer an agency
             </Link>
           </DropdownMenuItem>
         ) : null}

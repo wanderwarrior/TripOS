@@ -1,5 +1,6 @@
 "use server";
 
+import { trackMilestone } from "@/server/services/growth";
 import { TRIP_STYLES } from "@/lib/proposal-branding";
 import { revalidatePath } from "next/cache";
 import { getOrCreateSubscription, isPreview, withGeneration } from "@/server/services/subscription";
@@ -152,6 +153,7 @@ export async function createTripAction(input: CreateTripInput) {
     type: "TRIP_CREATED",
     title: `Trip created — ${trip.destination}`,
   });
+  await trackMilestone("first_itinerary_generated", user.activeAgencyId, user.id, { source: "ai_form" });
 
   if (trip.contactId) {
     await recomputeContactStatus(trip.contactId);
@@ -235,6 +237,7 @@ export async function createTripFromBriefAction(
     type: "TRIP_CREATED",
     title: `Trip created from brief — ${trip.destination}`,
   });
+  await trackMilestone("first_itinerary_generated", user.activeAgencyId, user.id, { source: "ai_brief" });
 
   if (trip.contactId) {
     await recomputeContactStatus(trip.contactId);

@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Eye, ListChecks, PartyPopper, Tag, X } from "lucide-react";
+import { ArrowRight, Check, Eye, ListChecks, PartyPopper, Tag, X } from "lucide-react";
+import { toast } from "sonner";
+import { ImageUpload } from "@/components/ui/image-upload";
+import { saveAgencyLogoAction } from "@/server/actions/agency-settings";
 
 // Shown once on the trip page right after /welcome builds the first
 // itinerary (?welcome=1). It clears the query so a refresh is quiet.
@@ -12,12 +15,32 @@ export function FirstTripCelebration({
   tripId,
   destination,
   hasItinerary,
+  askLogo = false,
 }: {
   tripId: string;
   destination: string;
   hasItinerary: boolean;
+  /** No logo yet and this member may set it: offer it right here. */
+  askLogo?: boolean;
 }) {
   const [open, setOpen] = useState(true);
+  const [logo, setLogo] = useState<string | null>(null);
+  const [savingLogo, setSavingLogo] = useState(false);
+
+  async function saveLogo(url: string | null) {
+    if (!url) return setLogo(null);
+    setLogo(url);
+    setSavingLogo(true);
+    try {
+      await saveAgencyLogoAction(url);
+      toast.success("Logo added. Your proposals and PDFs now carry it.");
+    } catch (e) {
+      setLogo(null);
+      toast.error(e instanceof Error ? e.message : "Couldn't save the logo. Try again in Settings → Agency.");
+    } finally {
+      setSavingLogo(false);
+    }
+  }
 
   useEffect(() => {
     // Native history keeps the server render (and this card) in place.
@@ -126,6 +149,22 @@ export function FirstTripCelebration({
             );
           })}
         </ol>
+      ) : null}
+
+      {hasItinerary && askLogo ? (
+        <div className="mt-4 flex flex-col gap-4 rounded-xl border border-dashed border-[var(--gold-line)] bg-paper-2/50 p-4 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-2 text-sm font-medium text-ink">
+              {logo && !savingLogo ? <Check className="h-4 w-4 text-ok" /> : null}
+              Make it yours: add your logo
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              It goes on this proposal, every PDF and every client link. PNG or JPG; you can change it later in
+              Settings → Agency.
+            </p>
+          </div>
+          <ImageUpload value={logo} onChange={saveLogo} height="h-20" className="sm:w-56" label="Upload logo" />
+        </div>
       ) : null}
     </section>
   );

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CookieSettingsLink } from "@/components/cookie-settings-link";
 import { Instagram, Linkedin } from "lucide-react";
 import { getSessionUser } from "@/lib/session";
 import { MarketingNav } from "@/components/marketing/marketing-nav";
@@ -65,6 +66,8 @@ export async function MarketingShell({
               { label: "Features", href: "/#features" },
               { label: "Pricing", href: "/pricing" },
               { label: "Changelog", href: "/changelog" },
+              { label: "Roadmap", href: "/roadmap" },
+              { label: "System status", href: "/status" },
               { label: "Security", href: "/security" },
               { label: "Start free trial", href: "/signup" },
             ]}
@@ -76,6 +79,9 @@ export async function MarketingShell({
               { label: "Travel agency CRM", href: "/travel-agency-crm" },
               { label: "Travel proposal software", href: "/travel-proposal-software" },
               { label: "GST invoicing", href: "/gst-invoicing-for-travel-agents" },
+              { label: "For honeymoon specialists", href: "/for/honeymoon-specialists" },
+              { label: "For DMC package resellers", href: "/for/dmc-package-resellers" },
+              { label: "For group tour operators", href: "/for/group-tour-operators" },
               { label: "Compare tripOS", href: "/compare" },
             ]}
           />
@@ -86,6 +92,8 @@ export async function MarketingShell({
               { label: "Guides", href: "/blog" },
               { label: "Contact", href: "/contact" },
               { label: "Help centre", href: "/help" },
+              { label: "Academy", href: "/academy" },
+              { label: "Free tools", href: "/tools" },
               { label: "Sign in", href: "/login" },
             ]}
           />
@@ -101,7 +109,10 @@ export async function MarketingShell({
         </div>
         <div className="border-t border-line/60">
           <div className="mx-auto max-w-6xl px-5 md:px-10 h-14 flex items-center justify-between text-xs text-muted">
-            <span>© {new Date().getFullYear()} tripOS</span>
+            <span>
+              © {new Date().getFullYear()} tripOS ·{" "}
+              <CookieSettingsLink className="underline-offset-4 hover:text-ink hover:underline" />
+            </span>
             <span className="uppercase tracking-[0.2em] hidden sm:inline">
               Crafted for premium travel
             </span>

@@ -12,17 +12,20 @@ import { manageBilling } from "@/server/actions/agency-billing";
 import { PLANS, PRICING_ORDER, TRIAL_MANDATE_DAYS, formatPlanPrice } from "@/lib/plans";
 import { formatDate } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
+import { paymentHistory } from "@/server/services/billing-ledger";
+import { hasActivePromos } from "@/server/services/promos";
+import { CANCEL_REASONS } from "@/lib/growth-events";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Billing" };
 
 export default async function BillingPage(props: {
-  searchParams: Promise<{ check?: string; pay?: string; approved?: string; cancelled?: string }>;
+  searchParams: Promise<{ check?: string; pay?: string; approved?: string; cancelled?: string; promo?: string }>;
 }) {
   const searchParams = await props.searchParams;
   const { agencyId, user } = await requireAgency();
   const sub = await getOrCreateSubscription(agencyId);
-  const [access, seats, trip, imports] = await Promise.all([
+  const [access, seats, trip, imports, payments, promosOn] = await Promise.all([
     getEffectivePlan(agencyId),
     seatUsage(agencyId),
     prisma.trip.findFirst({
@@ -31,6 +34,8 @@ export default async function BillingPage(props: {
       select: { id: true, destination: true },
     }),
     supplierImportUsage(agencyId),
+    user.activeAgencyRole === "OWNER" ? paymentHistory(agencyId).catch(() => []) : Promise.resolve([]),
+    hasActivePromos().catch(() => false),
   ]);
   const owner = user.activeAgencyRole === "OWNER";
   const ready = billingReady();
@@ -110,6 +115,12 @@ export default async function BillingPage(props: {
           <p role="status" className="mb-6 rounded-xl bg-ok-soft p-4 text-ok-ink">
             Autopay cancelled. Nothing will be charged
             {access.trialActive && sub.trialEndsAt ? `, and you keep access until ${formatDate(sub.trialEndsAt)}` : ""}.
+          </p>
+        )}
+        {searchParams.promo === "invalid" && (
+          <p role="alert" className="mb-6 rounded-xl bg-warn-soft p-4 text-warn-ink">
+            That promo code isn&rsquo;t valid for this plan, or the offer has ended. Nothing was started; check the
+            code or continue without one.
           </p>
         )}
         {searchParams.check && (
@@ -226,6 +237,19 @@ export default async function BillingPage(props: {
                         ? "This cancels the autopay request you haven't approved yet. Nothing is charged."
                         : "This stops future renewals. Access continues through the paid period."}
                   </p>
+                  {!awaiting && (
+                    <label className="mb-3 block max-w-md text-sm">
+                      <span className="text-muted">What&rsquo;s the main reason? (optional, helps us improve)</span>
+                      <select name="reason" defaultValue="" className="mt-1 h-10 w-full rounded-[9px] border border-line bg-paper px-3 text-sm focus:border-[var(--gold-line)] focus:outline-none">
+                        <option value="">Prefer not to say</option>
+                        {CANCEL_REASONS.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                   <UpgradeButton label="Confirm cancellation" />
                 </form>
               </details>
@@ -233,9 +257,54 @@ export default async function BillingPage(props: {
           </section>
         ) : null}
 
+        {owner && payments.length > 0 && (
+          <section className="mt-6 rounded-2xl border border-line bg-paper p-5" aria-labelledby="payments-h">
+            <h2 id="payments-h" className="font-medium text-ink">
+              Payment history
+            </h2>
+            <p className="mt-1 text-sm text-muted">Charges confirmed by Razorpay. Receipts open on Razorpay.</p>
+            <table className="mt-3 w-full text-sm">
+              <thead className="text-left text-muted">
+                <tr>
+                  <th className="py-1 font-normal">Date</th>
+                  <th className="py-1 font-normal">Plan</th>
+                  <th className="py-1 font-normal">Amount</th>
+                  <th className="py-1 font-normal">Status</th>
+                  <th className="py-1 font-normal">
+                    <span className="sr-only">Receipt</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {payments.map((p) => (
+                  <tr key={p.id} className="border-t border-line">
+                    <td className="py-2">{formatDate(p.paidAt)}</td>
+                    <td className="py-2">{p.plan ? PLANS[p.plan].name : "—"}{p.interval === "annual" ? " (annual)" : ""}</td>
+                    <td className="py-2">{formatPlanPrice(Math.round(p.amount / 100))}</td>
+                    <td className="py-2">
+                      {p.status === "refunded"
+                        ? "Refunded"
+                        : p.status === "partially_refunded"
+                          ? `Part refunded (${formatPlanPrice(Math.round(p.amountRefunded / 100))})`
+                          : "Paid"}
+                    </td>
+                    <td className="py-2 text-right">
+                      {p.invoiceUrl && (
+                        <a className="underline" href={p.invoiceUrl} target="_blank" rel="noopener noreferrer">
+                          Receipt
+                        </a>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
+
         {showPicker ? (
           <div className="mt-6">
-            <PlanPicker trial={eligible} chargeAt={keepTrial ? sub.trialEndsAt : null} />
+            <PlanPicker trial={eligible} chargeAt={keepTrial ? sub.trialEndsAt : null} promo={promosOn} />
           </div>
         ) : (
           <div className="mt-6 grid gap-5 md:grid-cols-2">
