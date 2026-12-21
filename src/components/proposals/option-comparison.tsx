@@ -92,7 +92,32 @@ export function OptionComparison({
       </div>
 
       {rows.length ? (
-        <div className="overflow-x-auto rounded-xl border border-line bg-white">
+        <>
+        {/* Phones: one block per row, so a third or fourth option isn't cut off
+            behind a sideways scroll. Prices are on the cards above. */}
+        <div className="sm:hidden rounded-xl border border-line bg-white divide-y divide-line/70">
+          {rows.map((r) => (
+            <div key={r.label} className="px-4 py-3">
+              <p className="text-xs font-medium text-muted">
+                {r.label}
+                {r.differs ? null : <span className="font-normal"> · same in every option</span>}
+              </p>
+              {r.differs ? (
+                <dl className="mt-1.5 space-y-1">
+                  {r.values.map((v, i) => (
+                    <div key={i} className={`flex gap-3 text-sm ${options[i].id === selectedId ? "text-ink" : "text-ink-2"}`}>
+                      <dt className="w-[34%] shrink-0 break-words font-semibold">{options[i].name}</dt>
+                      <dd className="min-w-0 break-words">{v ?? "—"}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className="mt-1 text-sm text-ink-2">{r.values[0] ?? "—"}</p>
+              )}
+            </div>
+          ))}
+        </div>
+        <div className="hidden sm:block overflow-x-auto rounded-xl border border-line bg-white">
           <table className="w-full min-w-[520px] text-sm">
             <caption className="sr-only">What changes between the options</caption>
             <thead>
@@ -131,6 +156,7 @@ export function OptionComparison({
           </table>
           <p className="border-t border-line/70 px-4 py-2 text-[11px] text-muted">Bold rows are what differs between the options.</p>
         </div>
+        </>
       ) : null}
     </section>
   );

@@ -155,4 +155,4 @@ so leave them in place.
   R2. They are unreadable without the key, and a cleanup job can come later.
 - Upgrade ideas come from a fixed library when there is no AI key. They never
   carry prices.
-- The sample proposals and `/compare` pages do not yet show options.
+- The `/compare` pages don't mention the two features yet. The two feature landing pages have labelled live samples.

@@ -22,6 +22,8 @@ export type SeoLandingContent = {
   sections: SeoSection[];
   faqs: SeoFaq[];
   related: { label: string; href: string }[];
+  /** A labelled sample of the feature, shown under the hero. */
+  showcase?: "supplier-import" | "package-options";
 };
 
 const RELATED_COMMON = [
@@ -1267,6 +1269,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
   },
   {
     slug: "supplier-quote-to-proposal",
+    showcase: "supplier-import",
     metaTitle: "Turn a DMC / Supplier Quote PDF into Your Branded Proposal | tripOS",
     metaDescription:
       "Upload a DMC or supplier quotation (PDF, scan, photo or WhatsApp text). tripOS reads it, you review every field, add your markup and send a proposal under your own brand.",
@@ -1338,6 +1341,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
   },
   {
     slug: "travel-package-options",
+    showcase: "package-options",
     metaTitle: "Budget, Standard & Premium Package Options in One Travel Proposal | tripOS",
     metaDescription:
       "Send one proposal with Budget, Standard and Premium options. Customers compare hotels, meals and prices side by side, pick one and accept online. Each option keeps its own cost and margin.",

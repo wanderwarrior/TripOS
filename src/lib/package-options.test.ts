@@ -134,3 +134,18 @@ describe("customer-facing labels", () => {
     expect(optionLabel("Premium Options")).toBe("Premium Options");
   });
 });
+
+describe("public options sample", () => {
+  it("is a believable comparison: rising prices, real differences, one of each badge", async () => {
+    const { SAMPLE_OPTIONS, SAMPLE_OPTION_TRAVELERS } = await import("./sample-options");
+    const totals = SAMPLE_OPTIONS.map((o) => o.pricing!.total);
+    expect(totals).toEqual([...totals].sort((a, b) => a - b));
+    for (const o of SAMPLE_OPTIONS) expect(o.pricing!.perPerson).toBe(o.pricing!.total / SAMPLE_OPTION_TRAVELERS);
+    expect(SAMPLE_OPTIONS.map((o) => o.badge).filter(Boolean).sort()).toEqual(["BEST_VALUE", "RECOMMENDED"]);
+    const rows = comparisonRows(SAMPLE_OPTIONS);
+    expect(rows.find((r) => r.label === "Stay in Ubud")!.differs).toBe(true);
+    expect(rows.find((r) => r.label === "Meals")!.differs).toBe(true);
+    // No cost or margin can reach the page: the sample carries selling prices only.
+    expect(JSON.stringify(SAMPLE_OPTIONS)).not.toMatch(/cost|margin|markup/i);
+  });
+});

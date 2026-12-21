@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ArrowRight, Check, EyeOff, FileUp, Layers, Lock, Star } from "lucide-react";
 import { Reveal } from "@/components/marketing/motion-primitives";
 
-function SupplierPicture() {
+export function SupplierPicture() {
   return (
     <div className="grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
       {/* the supplier's quote */}
