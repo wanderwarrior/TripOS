@@ -9,6 +9,7 @@
 import { BROWSER_EVENTS, GROWTH_EVENTS, type GrowthEventName } from "./growth-events";
 import { getConsentState } from "./consent";
 import { isTrackablePath } from "./attribution";
+import type { MetaFbq } from "./meta-pixel";
 
 type Props = Record<string, string | number | boolean | undefined>;
 
@@ -16,7 +17,8 @@ declare global {
   interface Window {
     dataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
-    fbq?: ((...args: unknown[]) => void) & { disablePushState?: boolean };
+    fbq?: MetaFbq;
+    _fbq?: MetaFbq;
     __tcTags?: { gtm: boolean; gtag: boolean; meta: boolean };
   }
 }
