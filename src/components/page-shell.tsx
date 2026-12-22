@@ -82,6 +82,13 @@ function PlanBanner({
       </BannerBar>
     );
   }
+  if (plan.needsUpgrade && plan.status === "PAST_DUE") {
+    return (
+      <BannerBar tone="danger" cta="Fix payment">
+        Your last payment didn&rsquo;t go through. Client links, PDFs and new trips are paused; your work is saved.
+      </BannerBar>
+    );
+  }
   if (plan.needsUpgrade) {
     return (
       <BannerBar tone="danger">
@@ -107,9 +114,11 @@ function PlanBanner({
 
 function BannerBar({
   tone,
+  cta = "View plans",
   children,
 }: {
   tone: "warn" | "danger";
+  cta?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -129,7 +138,7 @@ function BannerBar({
         href="/settings/billing"
         className="shrink-0 rounded-full bg-navy px-3.5 py-1 text-xs font-medium text-ivory hover:bg-navy/90 transition-colors"
       >
-        View plans
+        {cta}
       </Link>
     </div>
   );
