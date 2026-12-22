@@ -274,10 +274,12 @@ export function ImportReview(p: Props) {
 
           {/* trip & travellers */}
           <Card title="Trip and travellers">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <Txt c={c} path="trip.destination" label="Destination" value={draft.trip.destination} onChange={(v) => edit((d) => void (d.trip.destination = v || null))} className="col-span-2" />
+            <div className={DATE_FIELDS}>
+              <Txt c={c} path="trip.destination" label="Destination" value={draft.trip.destination} onChange={(v) => edit((d) => void (d.trip.destination = v || null))} className="col-span-full" />
               <Txt c={c} path="trip.startDate" label="Start date" type="date" value={draft.trip.startDate} onChange={(v) => edit((d) => void (d.trip.startDate = v || null))} />
               <Txt c={c} path="trip.endDate" label="End date" type="date" value={draft.trip.endDate} onChange={(v) => edit((d) => void (d.trip.endDate = v || null))} />
+            </div>
+            <div className={cn(SMALL_FIELDS, "mt-2")}>
               <Txt c={c} path="trip.nights" label="Nights" type="number" value={draft.trip.nights} onChange={(v) => edit((d) => void (d.trip.nights = numOrNull(v)))} />
               <Txt c={c} path="trip.days" label="Days" type="number" value={draft.trip.days} onChange={(v) => edit((d) => void (d.trip.days = numOrNull(v)))} />
               <Txt c={c} path="travellers.adults" label="Adults" type="number" value={draft.travellers.adults} onChange={(v) => edit((d) => void (d.travellers.adults = numOrNull(v)))} />
@@ -293,30 +295,30 @@ export function ImportReview(p: Props) {
             <div className="space-y-2">
               {draft.pricing.lines.map((l, i) => (
                 <div key={i} className="rounded-lg border border-line bg-paper-2 p-2">
-                  <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-12">
-                    <Txt c={c} path={`pricing.lines.${i}.label`} label="What" value={l.label} onChange={(v) => edit((d) => void (d.pricing.lines[i].label = v))} className="col-span-2 sm:col-span-5" />
-                    <label className="block space-y-0.5 sm:col-span-3">
+                  <div className={FIELDS}>
+                    <Txt c={c} path={`pricing.lines.${i}.label`} label="What" value={l.label} onChange={(v) => edit((d) => void (d.pricing.lines[i].label = v))} className="col-span-2" />
+                    <label className="block space-y-0.5">
                       <span className="text-[11px] font-medium text-muted">Category</span>
                       <select disabled={readOnly} value={l.category} onChange={(e) => edit((d) => void (d.pricing.lines[i].category = e.target.value as LineItemCategory))} className="block h-8 w-full rounded-md border border-line bg-paper px-1.5 text-sm">
                         {CATS.map((c) => <option key={c} value={c}>{c === "Package" ? "Land package" : c}</option>)}
                       </select>
                     </label>
-                    <Txt c={c} path={`pricing.lines.${i}.option`} label="Option" value={l.option} placeholder="All options" onChange={(v) => edit((d) => void (d.pricing.lines[i].option = v.trim() || null))} className="sm:col-span-4" />
-                    <Txt c={c} path={`pricing.lines.${i}.amount`} label="Amount" type="number" value={l.amount} placeholder="not stated" onChange={(v) => edit((d) => void (d.pricing.lines[i].amount = numOrNull(v)))} className="sm:col-span-3" />
-                    <label className="block space-y-0.5 sm:col-span-2">
+                    <Txt c={c} path={`pricing.lines.${i}.option`} label="Option" value={l.option} placeholder="All options" onChange={(v) => edit((d) => void (d.pricing.lines[i].option = v.trim() || null))} />
+                    <Txt c={c} path={`pricing.lines.${i}.amount`} label="Amount" type="number" value={l.amount} placeholder="not stated" onChange={(v) => edit((d) => void (d.pricing.lines[i].amount = numOrNull(v)))} />
+                    <label className="block space-y-0.5">
                       <span className="text-[11px] font-medium text-muted">Currency</span>
                       <select id={`f-pricing.lines.${i}.currency`} disabled={readOnly} value={l.currency} onChange={(e) => edit((d) => void (d.pricing.lines[i].currency = e.target.value))} className={cn("block h-8 w-full rounded-md border border-line bg-paper px-1.5 text-sm", ring(`pricing.lines.${i}.currency`))}>
                         {IMPORT_CURRENCIES.map((c) => <option key={c}>{c}</option>)}
                       </select>
                     </label>
-                    <label className="block space-y-0.5 sm:col-span-3">
+                    <label className="block space-y-0.5">
                       <span className="text-[11px] font-medium text-muted">Priced</span>
                       <select disabled={readOnly} value={l.basis} onChange={(e) => edit((d) => void (d.pricing.lines[i].basis = e.target.value as PriceBasis))} className="block h-8 w-full rounded-md border border-line bg-paper px-1.5 text-sm">
                         {PRICE_BASES.map((b) => <option key={b} value={b}>{BASIS_LABEL[b]}</option>)}
                       </select>
                     </label>
-                    <Txt c={c} path={`pricing.lines.${i}.units`} label="× Units" type="number" value={l.units} placeholder={l.basis === "PER_PERSON" && travellers ? String(travellers) : "1"} onChange={(v) => edit((d) => void (d.pricing.lines[i].units = numOrNull(v)))} className="sm:col-span-2" />
-                    <Txt c={c} path={`pricing.lines.${i}.markupPct`} label="Markup %" type="number" value={l.markupPct} placeholder={String(draft.review.markupPct)} onChange={(v) => edit((d) => void (d.pricing.lines[i].markupPct = numOrNull(v)))} className="sm:col-span-2" />
+                    <Txt c={c} path={`pricing.lines.${i}.units`} label="× Units" type="number" value={l.units} placeholder={l.basis === "PER_PERSON" && travellers ? String(travellers) : "1"} onChange={(v) => edit((d) => void (d.pricing.lines[i].units = numOrNull(v)))} />
+                    <Txt c={c} path={`pricing.lines.${i}.markupPct`} label="Markup %" type="number" value={l.markupPct} placeholder={String(draft.review.markupPct)} onChange={(v) => edit((d) => void (d.pricing.lines[i].markupPct = numOrNull(v)))} />
                   </div>
                   <div className="mt-1 flex items-start justify-between gap-2">
                     <p className="min-w-0 text-[11px] text-muted">{l.sourceText ? <>Read from: “<span className="italic">{l.sourceText}</span>”</> : "Added by you"}</p>
@@ -335,21 +337,21 @@ export function ImportReview(p: Props) {
             <div className="mt-3 space-y-1.5">
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Supplier taxes</p>
               {draft.pricing.taxes.map((t, i) => (
-                <div key={i} id={`f-pricing.taxes.${i}`} className={cn("grid grid-cols-2 items-end gap-1.5 rounded-md sm:grid-cols-12", ring(`pricing.taxes.${i}`))}>
-                  <Txt c={c} path={`pricing.taxes.${i}.label`} label="Tax" value={t.label} onChange={(v) => edit((d) => void (d.pricing.taxes[i].label = v))} className="sm:col-span-4" />
-                  <Txt c={c} path={`pricing.taxes.${i}.ratePct`} label="Rate %" type="number" value={t.ratePct} onChange={(v) => edit((d) => void (d.pricing.taxes[i].ratePct = numOrNull(v)))} className="sm:col-span-2" />
-                  <Txt c={c} path={`pricing.taxes.${i}.amount`} label="Or amount" type="number" value={t.amount} onChange={(v) => edit((d) => void (d.pricing.taxes[i].amount = numOrNull(v)))} className="sm:col-span-3" />
-                  <label className="flex h-8 items-center gap-1.5 text-xs text-ink sm:col-span-2">
+                <div key={i} id={`f-pricing.taxes.${i}`} className={cn("grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] items-end gap-1.5 rounded-md", ring(`pricing.taxes.${i}`))}>
+                  <Txt c={c} path={`pricing.taxes.${i}.label`} label="Tax" value={t.label} onChange={(v) => edit((d) => void (d.pricing.taxes[i].label = v))} />
+                  <Txt c={c} path={`pricing.taxes.${i}.ratePct`} label="Rate %" type="number" value={t.ratePct} onChange={(v) => edit((d) => void (d.pricing.taxes[i].ratePct = numOrNull(v)))} />
+                  <Txt c={c} path={`pricing.taxes.${i}.amount`} label="Or amount" type="number" value={t.amount} onChange={(v) => edit((d) => void (d.pricing.taxes[i].amount = numOrNull(v)))} />
+                  <label className="flex h-8 items-center gap-1.5 whitespace-nowrap text-xs text-ink">
                     <input type="checkbox" disabled={readOnly} checked={t.included} onChange={(e) => edit((d) => void (d.pricing.taxes[i].included = e.target.checked))} />
                     In prices
                   </label>
-                  {!readOnly ? <button onClick={() => edit((d) => void d.pricing.taxes.splice(i, 1))} className="h-8 text-[11px] text-muted hover:text-bad sm:col-span-1">Remove</button> : null}
+                  {!readOnly ? <button onClick={() => edit((d) => void d.pricing.taxes.splice(i, 1))} className="h-8 justify-self-start text-[11px] text-muted hover:text-bad">Remove</button> : null}
                 </div>
               ))}
               {!readOnly ? (
                 <button className="text-xs text-muted underline underline-offset-4 hover:text-ink" onClick={() => edit((d) => void d.pricing.taxes.push({ label: "GST", ratePct: null, amount: null, currency: d.currency || "INR", included: false }))}>+ Add a tax</button>
               ) : null}
-              <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-3">
+              <div className={cn(DATE_FIELDS, "pt-1")}>
                 <Txt c={c} path="pricing.statedTotal" label="Supplier’s stated total" type="number" value={draft.pricing.statedTotal} onChange={(v) => edit((d) => void (d.pricing.statedTotal = numOrNull(v)))} />
                 <label className="block space-y-0.5">
                   <span className="text-[11px] font-medium text-muted">Total is</span>
@@ -408,7 +410,7 @@ export function ImportReview(p: Props) {
 
           {/* your pricing */}
           <Card title="Your pricing" hint="Selling price = cost + markup">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className={FIELDS}>
               <Txt c={c} path="review.markupPct" label="Markup %" type="number" value={draft.review.markupPct} onChange={(v) => edit((d) => void (d.review.markupPct = Math.max(0, Math.min(500, numOrNull(v) ?? 0))))} />
               <Txt c={c} path="review.markupFixed" label="Fixed markup ₹" type="number" value={draft.review.markupFixed || ""} onChange={(v) => edit((d) => void (d.review.markupFixed = Math.max(0, numOrNull(v) ?? 0)))} />
               <label className="block space-y-0.5">
@@ -449,12 +451,12 @@ export function ImportReview(p: Props) {
           <Card title="Hotels" id="f-hotels" ringClass={ring("hotels")} hint={opts.length ? `Options: ${opts.map((n) => (titleOf(n) ? `${n} (${titleOf(n)})` : n)).join(", ")}` : undefined}>
             <div className="space-y-2">
               {draft.hotels.map((h, i) => (
-                <div key={i} className="grid grid-cols-2 gap-1.5 rounded-lg border border-line bg-paper-2 p-2 sm:grid-cols-6">
-                  <Txt c={c} path={`hotels.${i}.name`} label="Hotel" value={h.name} onChange={(v) => edit((d) => void (d.hotels[i].name = v || null))} className="col-span-2 sm:col-span-3" />
+                <div key={i} className={cn(FIELDS, "rounded-lg border border-line bg-paper-2 p-2")}>
+                  <Txt c={c} path={`hotels.${i}.name`} label="Hotel" value={h.name} onChange={(v) => edit((d) => void (d.hotels[i].name = v || null))} className="col-span-2" />
                   <Txt c={c} path={`hotels.${i}.city`} label="City" value={h.city} onChange={(v) => edit((d) => void (d.hotels[i].city = v || null))} />
                   <Txt c={c} path={`hotels.${i}.nights`} label="Nights" type="number" value={h.nights} onChange={(v) => edit((d) => void (d.hotels[i].nights = numOrNull(v)))} />
+                  <Txt c={c} path={`hotels.${i}.roomType`} label="Room" value={h.roomType} onChange={(v) => edit((d) => void (d.hotels[i].roomType = v || null))} className="col-span-2" />
                   <Txt c={c} path={`hotels.${i}.option`} label="Option" value={h.option} placeholder="All" onChange={(v) => edit((d) => void (d.hotels[i].option = v.trim() || null))} />
-                  <Txt c={c} path={`hotels.${i}.roomType`} label="Room" value={h.roomType} onChange={(v) => edit((d) => void (d.hotels[i].roomType = v || null))} className="col-span-2 sm:col-span-2" />
                   <Txt c={c} path={`hotels.${i}.mealPlan`} label="Meal plan" value={h.mealPlan} placeholder="CP / MAP / AP" onChange={(v) => edit((d) => void (d.hotels[i].mealPlan = v || null))} />
                   <Txt c={c} path={`hotels.${i}.category`} label="Category" value={h.category} onChange={(v) => edit((d) => void (d.hotels[i].category = v || null))} />
                   <Txt c={c} path={`hotels.${i}.rooms`} label="Rooms" type="number" value={h.rooms} onChange={(v) => edit((d) => void (d.hotels[i].rooms = numOrNull(v)))} />
@@ -474,11 +476,11 @@ export function ImportReview(p: Props) {
             <div className="space-y-2">
               {draft.days.map((day, i) => (
                 <div key={`${i}-${draft.days.length}`} className="rounded-lg border border-line bg-paper-2 p-2">
-                  <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-8">
-                    <Txt c={c} path={`days.${i}.day`} label="Day" type="number" value={day.day} onChange={(v) => edit((d) => void (d.days[i].day = Math.max(1, numOrNull(v) ?? 1)))} />
-                    <Txt c={c} path={`days.${i}.city`} label="City" value={day.city} onChange={(v) => edit((d) => void (d.days[i].city = v || null))} className="col-span-3 sm:col-span-2" />
-                    <Txt c={c} path={`days.${i}.title`} label="Title" value={day.title} onChange={(v) => edit((d) => void (d.days[i].title = v || null))} className="col-span-3 sm:col-span-4" />
-                    <Txt c={c} path={`days.${i}.meals`} label="Meals" value={day.meals} placeholder="B, D" onChange={(v) => edit((d) => void (d.days[i].meals = v || null))} />
+                  <div className="flex flex-wrap gap-1.5">
+                    <Txt c={c} path={`days.${i}.day`} label="Day" type="number" value={day.day} onChange={(v) => edit((d) => void (d.days[i].day = Math.max(1, numOrNull(v) ?? 1)))} className="w-[4.5rem] shrink-0" />
+                    <Txt c={c} path={`days.${i}.city`} label="City" value={day.city} onChange={(v) => edit((d) => void (d.days[i].city = v || null))} className="min-w-[7rem] flex-1" />
+                    <Txt c={c} path={`days.${i}.meals`} label="Meals" value={day.meals} placeholder="B, D" onChange={(v) => edit((d) => void (d.days[i].meals = v || null))} className="w-20 shrink-0" />
+                    <Txt c={c} path={`days.${i}.title`} label="Title" value={day.title} onChange={(v) => edit((d) => void (d.days[i].title = v || null))} className="basis-full" />
                   </div>
                   <Textarea rows={2} defaultValue={day.description ?? ""} disabled={readOnly} aria-label={`Day ${day.day} description`} onBlur={(e) => edit((d) => void (d.days[i].description = e.target.value.trim() || null))} className="mt-1.5 text-sm" />
                   <div className="mt-1 flex justify-between gap-2">
@@ -497,7 +499,7 @@ export function ImportReview(p: Props) {
 
           {/* inclusions & terms */}
           <Card title="Inclusions and terms">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
               <ListBox c={c} key={`inc-${p.id}`} path="inclusions" label="Included" hint="one per line" value={draft.inclusions} onChange={(v) => edit((d) => void (d.inclusions = v))} />
               <ListBox c={c} key={`exc-${p.id}`} path="exclusions" label="Not included" hint="one per line" value={draft.exclusions} onChange={(v) => edit((d) => void (d.exclusions = v))} />
               <ListBox c={c} key={`can-${p.id}`} path="cancellationPolicy" label="Cancellation policy" hint="shown to the customer" value={draft.cancellationPolicy} onChange={(v) => edit((d) => void (d.cancellationPolicy = v))} />
@@ -515,7 +517,7 @@ export function ImportReview(p: Props) {
 
           {/* supplier (private) */}
           <Card title="Supplier" hint="Private · internal notes only">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-2">
               <Txt c={c} path="supplier.name" label="Company" value={draft.supplier.name} onChange={(v) => edit((d) => void (d.supplier.name = v || null))} />
               <Txt c={c} path="supplier.contactPerson" label="Contact" value={draft.supplier.contactPerson} onChange={(v) => edit((d) => void (d.supplier.contactPerson = v || null))} />
               <Txt c={c} path="supplier.reference" label="Quote ref" value={draft.supplier.reference} onChange={(v) => edit((d) => void (d.supplier.reference = v || null))} />
@@ -574,6 +576,13 @@ export function ImportReview(p: Props) {
   );
 }
 
+// Field rows wrap by the space the column actually has, not by the window's
+// width: beside the PDF on a laptop this column is ~400px wide, and a fixed
+// 12-column row there cut "42500" to "4250" and dates to "14/02/202".
+const FIELDS = "grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-1.5";
+const DATE_FIELDS = "grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2";
+const SMALL_FIELDS = "grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2";
+
 type FieldCtx = { readOnly: boolean; ring: (path: string) => string; title: (path: string) => string | undefined };
 
 function Txt({ c, path, label, value, onChange, className, placeholder, type = "text" }: { c: FieldCtx; path: string; label: string; value: string | number | null; onChange: (v: string) => void; className?: string; placeholder?: string; type?: string }) {
@@ -587,7 +596,7 @@ function Txt({ c, path, label, value, onChange, className, placeholder, type = "
         placeholder={placeholder}
         disabled={c.readOnly}
         onChange={(e) => onChange(e.target.value)}
-        className={cn("h-8 text-sm", c.ring(path))}
+        className={cn("h-8 px-2.5 text-sm", c.ring(path))}
         title={c.title(path)}
       />
     </label>
