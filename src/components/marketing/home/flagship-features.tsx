@@ -114,12 +114,12 @@ export function FlagshipFeatures() {
   return (
     <section id="supplier-quotes" className="scroll-mt-24 mx-auto max-w-6xl px-5 py-24 md:px-10 md:py-28">
       <Reveal className="mx-auto max-w-3xl text-center">
-        <p className="tc-eyebrow gold">Built for how Indian agents sell</p>
+        <p className="tc-eyebrow gold">Quote Flip · built for how Indian agents sell</p>
         <h2 className="mt-3 text-balance font-display text-4xl leading-[1.08] text-ink md:text-6xl">
-          Resell DMC packages under your own brand
+          Flip the supplier’s quote into your own proposal
         </h2>
         <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-muted md:text-lg">
-          Most of your trips start as a supplier’s quote. tripOS turns it into your proposal, and lets the customer choose between options on one link.
+          A blank page is the slow way to build a proposal. Quote Flip starts where most of your trips start, the DMC’s quote, and turns it into yours: their name and net rates out, your markup and destination photos in, GST and TCS worked out, and up to four options on one link.
         </p>
       </Reveal>
       <div className="mt-12 grid gap-5 lg:grid-cols-2">
