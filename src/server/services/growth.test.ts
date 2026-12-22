@@ -5,10 +5,16 @@ const s = vi.hoisted(() => ({
   keys: new Set<string>(),
   created: [] as { name: string; createdAt?: Date }[],
   sent: [] as { name: string; eventId: string }[],
+  cookies: {} as Record<string, string>,
+  ua: null as string | null,
+  attribution: [] as { adConsent: boolean; clickIds?: Record<string, string> }[],
 }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, set: () => {} }) }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: (n: string) => (n in s.cookies ? { value: s.cookies[n] } : undefined), set: () => {} }),
+  headers: async () => new Headers(s.ua ? { "user-agent": s.ua } : {}),
+}));
 vi.mock("./ad-platforms", () => ({ sendToAdPlatforms: async (e: { name: string; eventId: string }) => void s.sent.push(e) }));
 vi.mock("./referrals", () => ({ recordReferralSignup: async () => {} }));
 vi.mock("@/lib/prisma", () => ({
@@ -24,15 +30,26 @@ vi.mock("@/lib/prisma", () => ({
       },
       findUnique: async ({ where }: { where: { dedupeKey: string } }) => (s.keys.has(where.dedupeKey) ? { id: "x" } : null),
     },
+    marketingAttribution: {
+      upsert: async ({ create }: { create: { adConsent: boolean; clickIds?: Record<string, string> } }) => {
+        s.attribution.push(create);
+        return create;
+      },
+    },
   },
 }));
 
-import { recordEvent, trackMilestone, trackServerEvent } from "./growth";
+import { CLICK_ID_COOKIE, encodeCookieJson } from "@/lib/attribution";
+import { CONSENT_COOKIE } from "@/lib/consent";
+import { recordEvent, recordSignup, trackMilestone, trackServerEvent } from "./growth";
 
 beforeEach(() => {
   s.keys.clear();
   s.created = [];
   s.sent = [];
+  s.cookies = {};
+  s.ua = null;
+  s.attribution = [];
 });
 
 describe("growth events", () => {
@@ -63,5 +80,26 @@ describe("growth events", () => {
     expect(await trackMilestone("first_itinerary_generated", "a1")).toBe(true);
     expect(await trackMilestone("first_itinerary_generated", "a1")).toBe(false);
     expect(s.sent).toHaveLength(1);
+  });
+});
+
+describe("recordSignup", () => {
+  const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131.0 Safari/537.36";
+
+  it("keeps the signup browser's user agent, from the request, with advertising consent", async () => {
+    // A user agent smuggled into the click-id cookie is ignored.
+    s.cookies = { [CONSENT_COOKIE]: "a1.d1", [CLICK_ID_COOKIE]: encodeCookieJson({ fbp: "fb.1.1.2", ua: "forged" }) };
+    s.ua = UA;
+    await recordSignup("a1", "u1", { email: "owner@example.test", method: "password" });
+    expect(s.attribution[0]).toMatchObject({ adConsent: true, clickIds: { fbp: "fb.1.1.2", ua: UA } });
+    expect(s.sent).toEqual([expect.objectContaining({ name: "registration_completed", eventId: "registration_completed:a1" })]);
+  });
+
+  it("keeps no user agent or ad ids without advertising consent", async () => {
+    s.cookies = { [CONSENT_COOKIE]: "a1.d0", [CLICK_ID_COOKIE]: encodeCookieJson({ fbp: "fb.1.1.2" }) };
+    s.ua = UA;
+    await recordSignup("a2", "u2", { email: "owner@example.test", method: "google" });
+    expect(s.attribution[0].adConsent).toBe(false);
+    expect(s.attribution[0].clickIds).toBeUndefined();
   });
 });

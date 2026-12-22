@@ -8,7 +8,8 @@ import "server-only";
 //
 // What leaves tripOS: the event name, time, our event id, a value for
 // payments, a SHA-256 hash of the owner's email and of the agency id (Meta
-// matching), and ad click ids from the original visit. Never itinerary,
+// matching), ad click ids from the original visit, and for Meta the signup
+// browser's user agent (required on website events). Never itinerary,
 // supplier, traveller or invoice content. No env, no consent: nothing is sent.
 
 import { createHash } from "node:crypto";
@@ -48,6 +49,8 @@ export function metaPayload(e: AdEvent, ctx: { email: string | null; ids: ClickI
   if (ctx.email) user_data.em = [sha256(ctx.email)];
   if (ctx.ids.fbc) user_data.fbc = ctx.ids.fbc;
   if (ctx.ids.fbp) user_data.fbp = ctx.ids.fbp;
+  // Required by Meta for action_source "website".
+  if (ctx.ids.ua) user_data.client_user_agent = ctx.ids.ua;
   const custom_data: Record<string, unknown> = {};
   if (e.value != null) {
     custom_data.value = e.value;
