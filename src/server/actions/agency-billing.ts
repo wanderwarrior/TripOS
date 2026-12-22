@@ -43,7 +43,9 @@ export async function manageBilling(form: FormData) {
         || (action === "cancel" ? page + "?cancelled=1" : page);
       if (action === "refresh") await reconcilePaymentsSafely(sub.providerSubId, agencyId, sub.plan);
     }
-  } catch {
+  } catch (error) {
+    // Logged without payloads or secrets, so a failed checkout or cancel is traceable.
+    console.error("[billing] manageBilling failed", String(action), error instanceof Error ? error.message : "unknown");
     destination = page + "?check=1";
   }
   revalidatePath("/", "layout");
