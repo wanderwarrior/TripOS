@@ -28,6 +28,7 @@ import { Testimonials, QUOTES } from "@/components/marketing/testimonials";
 import { DesignShowcase } from "@/components/marketing/home/design-showcase";
 import { FlagshipFeatures } from "@/components/marketing/home/flagship-features";
 import { FeatureBento } from "@/components/marketing/home/feature-bento";
+import { QuoteNight } from "@/components/marketing/home/quote-night";
 import {
   Reveal,
   ScrollProgress,
@@ -52,9 +53,11 @@ export async function Landing({
   return (
     <>
       <ScrollProgress />
-      {/* Narrative: the product in motion (hero) → what clients receive
-          (designs) → the four steps → everything after the yes → honest
-          comparison → why we built it → price → questions → convert. */}
+      {/* Narrative, by awareness: the promise (hero) → the pain, told the
+          agent's way (QuoteNight) → what clients receive (designs) → the
+          named mechanism, Quote Flip (flagship) → the four steps →
+          everything after the yes → honest comparison → proof → why we
+          built it → offer → price → questions → convert. */}
       <Hero
         isAuthed={isAuthed}
         videoUrl={heroVideoUrl}
@@ -63,6 +66,7 @@ export async function Landing({
         cta={heroCta}
       />
       <DestinationStrip />
+      <QuoteNight />
       <DesignShowcase signedIn={isAuthed} />
       <FlagshipFeatures />
       <FourSteps />

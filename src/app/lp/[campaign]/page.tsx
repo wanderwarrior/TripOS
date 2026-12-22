@@ -5,6 +5,7 @@ import { MarketingShell } from "@/components/marketing/marketing-shell";
 import { SupplierPicture, OptionsPicture } from "@/components/marketing/home/flagship-features";
 import { EnquiryPicture } from "@/components/marketing/enquiry-picture";
 import { HeroTripGenerator } from "@/components/marketing/hero-trip-generator";
+import { QuoteNight } from "@/components/marketing/home/quote-night";
 import { TrackedLink } from "@/components/tracked-link";
 import { CAMPAIGN_PAGES, campaignPage } from "@/lib/campaign-pages";
 import { PLANS, TRIAL_MANDATE_DAYS, formatPlanPrice, perDayPrice } from "@/lib/plans";
@@ -60,7 +61,23 @@ export default async function CampaignLanding(props: { params: Promise<{ campaig
         </p>
       </section>
 
-      <section className="mx-auto max-w-4xl px-5 md:px-10">
+      {page.story && <QuoteNight fixHref="#how" fixLabel="See how tripOS fixes it" />}
+
+      {page.steps && (
+        <section className="mx-auto max-w-5xl px-5 pb-14 md:px-10">
+          <ol className="grid gap-3 md:grid-cols-5">
+            {page.steps.map((s, i) => (
+              <li key={s.title} className="rounded-2xl border border-line bg-paper p-5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink font-mono text-xs font-semibold text-canvas">{i + 1}</span>
+                <h2 className="mt-3 font-display text-xl text-ink">{s.title}</h2>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted">{s.body}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      <section id="how" className="mx-auto max-w-4xl scroll-mt-24 px-5 md:px-10">
         <div className="rounded-3xl border border-line bg-paper-2/60 p-5 md:p-8">
           {page.picture === "supplier" ? <SupplierPicture /> : page.picture === "options" ? <OptionsPicture /> : <EnquiryPicture />}
           <p className="mt-4 text-center text-[11px] text-muted">Sample data for illustration. Names and prices are fictional.</p>
