@@ -435,7 +435,7 @@ export const BLOG_POSTS: BlogPost[] = [
           "Get **net rates** from your Bali DMC for hotels, transfers and activities, then add your markup — never show cost or margin to the client.",
           "Quote a single **all-in price per couple/person**, with inclusions and exclusions clearly listed (visa, flights, GST, personal expenses).",
           "Offer a **4-star and a 5-star option** so the question becomes 'which one', not 'yes or no'.",
-          "Remember **TCS on the foreign package** — factor it correctly. See [TCS on foreign tour packages](/blog/tcs-on-foreign-tour-packages-india).",
+          "Add **2% TCS on the foreign package** (a flat rate from 1 April 2026) and show it as its own line. See [TCS on foreign tour packages](/blog/tcs-on-foreign-tour-packages-india).",
         ],
       },
       { type: "h2", text: "Turn the enquiry into a booking" },
@@ -459,9 +459,10 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "tcs-on-foreign-tour-packages-india",
     title: "TCS on foreign tour packages in India: what travel agents need to know",
     description:
-      "A practical explainer on TCS for overseas tour packages — the rates and thresholds, who collects it, how it appears on your invoice, and how to handle it cleanly.",
+      "A practical explainer on TCS for overseas tour packages: the flat 2% rate from 1 April 2026, who collects it, a worked example, and how to show it to clients without surprises.",
     category: "Finance",
     date: "2026-06-05",
+    updated: "2026-12-22",
     author: "tripOS Team",
     readingMinutes: 7,
     keywords: [
@@ -477,26 +478,32 @@ export const BLOG_POSTS: BlogPost[] = [
       },
       {
         type: "callout",
-        text: "This is general guidance, not tax advice. TCS rates, thresholds and conditions change and depend on specifics — always confirm the current position with your CA before invoicing.",
+        text: "Updated for the rules in force from 1 April 2026. This is general guidance, not tax advice: TCS rules change and depend on the specifics, so confirm the current position with your CA before invoicing.",
       },
       { type: "h2", text: "What TCS is, in one line" },
       {
         type: "p",
         text: "When a seller of an overseas tour package collects payment from a traveller, the seller must collect a percentage as TCS and deposit it with the government. The traveller can later claim it against their income tax — it's not an extra cost to them, but it does increase the amount they pay you upfront.",
       },
-      { type: "h2", text: "Who collects it — and the threshold question" },
+      { type: "h2", text: "The rate from 1 April 2026: a flat 2%" },
       {
         type: "ul",
         items: [
-          "The **seller of the overseas tour programme** is generally responsible for collecting TCS on the package amount.",
-          "A **threshold** typically applies per traveller per financial year, with a **lower rate up to the threshold and a higher rate beyond it** — confirm the current figures with your CA.",
-          "Keep the traveller's **PAN** on file; the rate is higher without it.",
+          "From **1 April 2026**, TCS on an overseas tour programme package is a **flat 2%**, from the first rupee. It replaces the earlier two-slab system (5% up to ₹10 lakh a year and 20% above), so there is **no threshold** to track any more.",
+          "The **seller of the overseas tour programme** collects it from the traveller and deposits it with the government.",
+          "Keep the traveller's **PAN** on file: a higher rate applies without it.",
+          "For bookings paid partly before and partly after 1 April 2026, confirm the treatment with your CA.",
         ],
+      },
+      { type: "h2", text: "A worked example" },
+      {
+        type: "p",
+        text: "A Bali package for two at **₹2,85,600**, sold under 5% GST without ITC. GST adds **₹14,280**, making ₹2,99,880. TCS is usually worked out on the full amount the client pays, so 2% adds **₹5,998**. The client pays **₹3,05,878** and later claims the ₹5,998 back when filing their income-tax return.",
       },
       { type: "h2", text: "How TCS should appear to your client" },
       {
         type: "p",
-        text: "Show TCS as a clearly labelled line, separate from the package price and from GST. Travellers accept it far more easily when you explain upfront that it's refundable against their taxes — surprise charges at payment time are where bookings wobble.",
+        text: "Show TCS as a clearly labelled line, separate from the package price and from GST, with the total payable underneath. Travellers accept it far more easily when you explain upfront that they can claim it back against their taxes. Surprise charges at payment time are where bookings wobble.",
       },
       { type: "h2", text: "Keep TCS and GST clean as you scale" },
       {
@@ -505,7 +512,7 @@ export const BLOG_POSTS: BlogPost[] = [
       },
       {
         type: "callout",
-        text: "tripOS issues clean, GST-compliant tax invoices and helps you present package pricing, GST and TCS clearly to clients — so foreign-package billing stays correct as your volume grows.",
+        text: "tripOS proposals list GST and, for overseas packages, 2% TCS as separate lines with the total payable, so the client sees the full amount before they say yes. Invoices are GST-compliant tax invoices.",
       },
       {
         type: "cta",
@@ -631,7 +638,7 @@ export const BLOG_POSTS: BlogPost[] = [
           "Get **net rates** from your Dubai DMC for hotel, transfers, tours and visa, then add your markup — never show cost or margin.",
           "Quote a single **all-in price per person/couple**, with clear inclusions and exclusions (flights, visa, tourism dirham, personal expenses).",
           "Offer a **3-star and a 5-star** option so the question becomes 'which one'.",
-          "Factor **TCS on the foreign package** correctly — see [TCS on foreign tour packages](/blog/tcs-on-foreign-tour-packages-india).",
+          "Add **2% TCS on the foreign package** (a flat rate from 1 April 2026) as its own line. See [TCS on foreign tour packages](/blog/tcs-on-foreign-tour-packages-india).",
         ],
       },
       { type: "h2", text: "Close the booking" },
