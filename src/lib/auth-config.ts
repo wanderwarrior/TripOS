@@ -9,13 +9,14 @@
 // Note: NEXTAUTH_SECRET / AUTH_SECRET must be set in .env. Generate one
 // with `openssl rand -base64 32`.
 
-import type { NextAuthConfig } from "next-auth";
+import { CredentialsSignin, type NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { authEdgeConfig } from "@/lib/auth-edge";
+import { allowLoginAttempt, clientIpFrom } from "@/lib/rate-limit";
 import {
   provisionOAuthUser,
   resolveActiveMembership,
@@ -50,6 +51,11 @@ type AppJwt = Record<string, unknown> & {
   activeAgencyName?: string;
 };
 
+/** Thrown when an account or address has made too many sign-in attempts. */
+export class TooManySignInAttempts extends CredentialsSignin {
+  code = "rate_limited";
+}
+
 const credentialsSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
@@ -79,10 +85,14 @@ export const authConfig: NextAuthConfig = {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(raw) {
+      async authorize(raw, request) {
         const parsed = credentialsSchema.safeParse(raw);
         if (!parsed.success) return null;
         const { email, password } = parsed.data;
+        // Throttle before the database and bcrypt: covers loginAction and a
+        // direct POST to /api/auth/callback/credentials alike.
+        const ip = request?.headers ? clientIpFrom(request.headers) : "unknown";
+        if (!allowLoginAttempt(email.trim().toLowerCase(), ip)) throw new TooManySignInAttempts();
 
         const user = await prisma.user.findUnique({
           where: { email: email.trim().toLowerCase() },

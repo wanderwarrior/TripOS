@@ -150,6 +150,9 @@ export async function loginAction(input: z.input<typeof loginSchema>) {
   } catch (err) {
     // Auth.js throws a redirect "error" on success — let it bubble.
     if (err instanceof Error && err.message === "NEXT_REDIRECT") throw err;
+    if ((err as { code?: string } | null)?.code === "rate_limited") {
+      return { ok: false as const, error: "Too many sign-in attempts. Please wait 15 minutes and try again." };
+    }
     return { ok: false as const, error: "Invalid email or password." };
   }
 }
@@ -240,8 +243,6 @@ export async function requestPasswordResetAction(input: { email: string }) {
         cta: { label: "Reset password", url },
       }),
     });
-    // Dev visibility when no email provider is configured.
-    console.log(`[password-reset] link for ${email}: ${url}`);
   }
 
   return { ok: true as const };
