@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Cookie } from "lucide-react";
 import { getConsentState, setConsentState, type ConsentState } from "@/lib/consent";
+import { isClientFacingPath } from "@/lib/attribution";
 import { pageview } from "@/lib/analytics";
 
 // Consent banner with two purposes: analytics and advertising measurement.
@@ -16,10 +17,14 @@ export function CookieConsent() {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Never inside the studio's preview frame: the page around it shows one.
-    setShow(getConsentState() === null && window.self === window.top);
+    // Never inside the studio's preview frame (the page around it shows one),
+    // and never on the agency's client pages: a proposal or voucher is theirs,
+    // and nothing there needs consent (no tags run on it).
+    const clientPage = isClientFacingPath(window.location.pathname);
+    setShow(getConsentState() === null && window.self === window.top && !clientPage);
     // The footer's "Cookie settings" link reopens it.
     const reopen = () => {
+      if (clientPage) return;
       setPicks(getConsentState() ?? { analytics: true, ads: false });
       setCustom(true);
       setShow(true);

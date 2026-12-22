@@ -208,6 +208,15 @@ const APP_SECTIONS = new Set([
   "operations", "vendors", "follow-ups", "admin", "communications", "share", "v", "accept-invite",
   "reset-password", "forgot-password", "api", "pending", "welcome", "unsubscribe", "quotes", "team",
 ]);
+/**
+ * Pages an agency's own clients open: proposal links (/share/…) and vouchers
+ * (/v/…). They are the agency's, white-label: no tripOS cookie banner, no tags.
+ */
+export function isClientFacingPath(path: string): boolean {
+  const first = path.split("/").filter(Boolean)[0];
+  return first === "share" || first === "v";
+}
+
 export function isTrackablePath(path: string): boolean {
   if (path === "/") return true;
   const parts = path.split("/").filter(Boolean);

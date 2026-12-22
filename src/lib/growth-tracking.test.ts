@@ -6,6 +6,7 @@ import {
   decodeCookieJson,
   encodeCookieJson,
   isConversionPath,
+  isClientFacingPath,
   isTrackablePath,
   touchFrom,
 } from "./attribution";
@@ -122,4 +123,16 @@ describe("event catalogue", () => {
 it("prices per day honestly", () => {
   expect(perDayPrice(PLANS.STARTER.priceMonthly)).toBe(50);
   expect(PLANS.STARTER.priceMonthly / 30).toBeCloseTo(49.97, 1);
+});
+
+describe("isClientFacingPath", () => {
+  it("marks an agency's proposal and voucher links as client pages", () => {
+    expect(isClientFacingPath("/share/bali-ananya-rohan")).toBe(true);
+    expect(isClientFacingPath("/v/abc123")).toBe(true);
+  });
+  it("leaves the marketing site and the app alone", () => {
+    for (const p of ["/", "/pricing", "/blog/x", "/dashboard", "/trips/t1", "/shared", "/vendors"]) {
+      expect(isClientFacingPath(p)).toBe(false);
+    }
+  });
 });
