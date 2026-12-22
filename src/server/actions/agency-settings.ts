@@ -28,14 +28,21 @@ const gstinSchema = z
     message: "Enter a valid 15-character GSTIN (e.g. 27AAACT1234A1ZS).",
   });
 
+// Logos come from our own upload (a site path or our https storage). The PDF
+// renderer fetches them server-side, so refuse other schemes and odd strings.
+const LOGO_URL_RE = /^(?:https:\/\/|\/)[^\s"'<>]+$/;
+const logoUrl = optStr(500).refine((v) => v === null || LOGO_URL_RE.test(v), {
+  message: "Upload the logo again.",
+});
+
 const schema = z.object({
   legalName: z.string().min(2, "Legal name is required").max(160),
   tradeName: optStr(160),
   gstin: gstinSchema,
   pan: optStr(15),
-  logoUrl: optStr(500),
-  logoLightUrl: optStr(500),
-  logoDarkUrl: optStr(500),
+  logoUrl: logoUrl,
+  logoLightUrl: logoUrl,
+  logoDarkUrl: logoUrl,
 
   addressLine1: optStr(200),
   addressLine2: optStr(200),
@@ -81,6 +88,9 @@ const schema = z.object({
 export type AgencySettingsInput = z.input<typeof schema>;
 
 export async function saveAgencySettingsAction(input: AgencySettingsInput) {
+  // Bank details, GSTIN and the invoice prefix: owners only, like every other
+  // agency setting (a Viewer or Staff login must not be able to change them).
+  await assertCan("agency:settings");
   const data = schema.parse(input);
   // The first two digits of a GSTIN ARE the state code — derive it so the
   // supplier state code can never drift from the GSTIN (it drives the
@@ -137,7 +147,7 @@ export async function saveAgencySettingsAction(input: AgencySettingsInput) {
 export async function saveAgencyLogoAction(logoUrl: string) {
   const user = await assertCan("agency:settings");
   const url = z.string().trim().min(1).max(500).parse(logoUrl);
-  if (!/^(?:https:\/\/|\/)[^\s"'<>]+$/.test(url)) throw new Error("Upload the logo again.");
+  if (!LOGO_URL_RE.test(url)) throw new Error("Upload the logo again.");
   const existing = await prisma.agencySettings.findUnique({
     where: { agencyId: user.activeAgencyId },
     select: { legalName: true },
