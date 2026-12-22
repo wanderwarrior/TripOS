@@ -8,8 +8,16 @@ import { prisma } from "@/lib/prisma";
 import { PLANS, PREVIEW_SUPPLIER_IMPORTS, TRIAL_SUPPLIER_IMPORTS, type PlanFeatures } from "@/lib/plans";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-// How long after a trial ends we wait for the first autopay charge to land.
+const IST_OFFSET_MS = 330 * 60 * 1000;
+// How long after a trial ends, or a paid period ends, we wait for the autopay
+// charge to land before locking.
 const CHARGE_WINDOW_MS = 36 * 60 * 60 * 1000;
+
+/** Calendar days from today to `ends` in India time: 0 = ends today. */
+function istDaysUntil(ends: Date, now: number) {
+  const day = (ms: number) => Math.floor((ms + IST_OFFSET_MS) / DAY_MS);
+  return Math.max(0, day(ends.getTime()) - day(now));
+}
 
 export type EffectivePlan = {
   /** The stored plan tier. */
@@ -36,9 +44,14 @@ export type EffectivePlan = {
   mandate: boolean;
   /** Tier the mandate converts to at the end of the trial. */
   pendingPlan: PlanTier | null;
+  /**
+   * An autopay charge is due and not yet confirmed (the first charge after a
+   * trial, or a renewal): access continues meanwhile, on the plan being charged.
+   */
+  chargePending: boolean;
 };
 
-type BasePlan = Omit<EffectivePlan, "locked" | "graceUntil" | "mandate" | "pendingPlan">;
+type BasePlan = Omit<EffectivePlan, "locked" | "graceUntil" | "mandate" | "pendingPlan" | "chargePending">;
 
 /**
  * Launch grace for agencies that existed before paid plans: until this date
@@ -99,9 +112,7 @@ function resolveBase(sub: Subscription): BasePlan {
       trialActive: false, needsUpgrade: true, features: PLANS.STARTER.features, seats: 1,
     };
     const active = ends ? ends.getTime() > now : false;
-    const daysLeft = ends
-      ? Math.max(0, Math.ceil((ends.getTime() - now) / DAY_MS))
-      : 0;
+    const daysLeft = ends ? istDaysUntil(ends, now) : 0;
     if (active) {
       return {
         tier: "TRIAL",
@@ -141,20 +152,30 @@ function resolveBase(sub: Subscription): BasePlan {
 }
 
 function resolve(sub: Subscription): EffectivePlan {
-  const base = resolveBase(sub);
+  let base = resolveBase(sub);
   const grace = billingGraceUntil();
   const now = Date.now();
+  // An autopay charge runs when the trial or the paid period ends, and its
+  // webhook can take hours (UPI Autopay and card mandates debit after a bank
+  // notice): don't lock a paying agency out while that charge is in flight. A
+  // failed charge moves the subscription to PAST_DUE, which locks as usual.
+  const autopay = !!sub.providerSubId?.startsWith("sub_");
+  const inWindow = (end: Date | null) => !!end && end.getTime() <= now && now < end.getTime() + CHARGE_WINDOW_MS;
+  const firstCharge = sub.status === "TRIALING" && !!sub.pendingPlan && autopay && inWindow(sub.trialEndsAt);
+  const renewal = sub.status === "ACTIVE" && autopay && !sub.cancelAtPeriodEnd && inWindow(sub.currentPeriodEnd);
+  const chargePending = firstCharge || renewal;
+  if (chargePending) {
+    // Access of the plan being charged, not the lapsed-trial fallback.
+    const tier = firstCharge ? sub.pendingPlan! : sub.plan;
+    const def = PLANS[tier] ?? PLANS.STARTER;
+    base = { ...base, tier, needsUpgrade: false, features: def.features, seats: def.seats };
+  }
   const inGrace =
     base.needsUpgrade && !isPreview(sub) && !!grace && grace.getTime() > now;
-  // The first autopay charge runs at the trial's end and its webhook can take
-  // a few hours: don't lock the agency out while that charge is in flight. A
-  // failed charge moves the subscription to PAST_DUE, which locks as usual.
-  const chargePending =
-    sub.status === "TRIALING" && !!sub.pendingPlan && !!sub.providerSubId?.startsWith("sub_") &&
-    !!sub.trialEndsAt && sub.trialEndsAt.getTime() <= now && now < sub.trialEndsAt.getTime() + CHARGE_WINDOW_MS;
   return {
     ...base,
-    locked: base.needsUpgrade && !inGrace && !chargePending,
+    chargePending,
+    locked: base.needsUpgrade && !inGrace,
     graceUntil: inGrace ? grace : null,
     // pendingPlan is written only once Razorpay confirms the approved mandate,
     // so an opened but unapproved checkout never reads as autopay.
