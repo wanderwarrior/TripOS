@@ -31,7 +31,8 @@ import {
   type ClickIds,
 } from "@/lib/attribution";
 import { CONSENT_EVENT, getConsentState, type ConsentState } from "@/lib/consent";
-import { sendToTags, trackOncePerSession } from "@/lib/track";
+import { newEventId, sendToTags, trackOncePerSession } from "@/lib/track";
+import { installMetaBaseCode, metaPixelInitialised } from "@/lib/meta-pixel";
 import type { GrowthEventName } from "@/lib/growth-events";
 
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;
@@ -124,40 +125,27 @@ function applyConsent(c: ConsentState) {
     }
   }
   if (c.ads && META_PIXEL_ID && !tags.meta) {
-    /* Meta's loader, without automatic event detection or history tracking. */
-    type Fbq = ((...args: unknown[]) => void) & {
-      callMethod?: (...a: unknown[]) => void;
-      queue: unknown[];
-      loaded: boolean;
-      version: string;
-      push: unknown;
-      disablePushState?: boolean;
-    };
-    if (!window.fbq) {
-      const n = ((...args: unknown[]) => {
-        if (n.callMethod) n.callMethod(...args);
-        else n.queue.push(args);
-      }) as Fbq;
-      n.queue = [];
-      n.loaded = true;
-      n.version = "2.0";
-      n.push = n;
-      window.fbq = n;
-    }
-    window.fbq!.disablePushState = true;
-    window.fbq!("set", "autoConfig", false, META_PIXEL_ID);
-    window.fbq!("init", META_PIXEL_ID);
-    addScript("https://connect.facebook.net/en_US/fbevents.js");
+    // Meta's official base code (lib/meta-pixel): defines fbq and _fbq, loads fbevents.js once.
+    installMetaBaseCode();
+    const fbq = window.fbq!;
+    // Page views are sent by hand on route changes (MarketingTags below), so
+    // fbevents.js must not add its own on history changes. No automatic event
+    // detection either.
+    fbq.disablePushState = true;
+    fbq("set", "autoConfig", false, META_PIXEL_ID);
+    // One init per page load, even if something else already initialised it.
+    if (!metaPixelInitialised(fbq, META_PIXEL_ID)) fbq("init", META_PIXEL_ID);
     tags.meta = true;
   }
-  if (!c.ads && tags.meta && window.fbq) window.fbq("consent", "revoke");
-  if (c.ads && tags.meta && window.fbq) window.fbq("consent", "grant");
+  // The footer's "Cookie settings" can change advertising consent at any time.
+  if (tags.meta && window.fbq) window.fbq("consent", c.ads ? "grant" : "revoke");
 }
 
 export function MarketingTags() {
   const pathname = usePathname();
   const [consent, setConsent] = useState<ConsentState | null>(null);
-  const lastPage = useRef<string | null>(null);
+  // The last page view sent, and whether Meta was loaded to receive it.
+  const lastPage = useRef<{ path: string; meta: boolean } | null>(null);
 
   useEffect(() => {
     if (window.self !== window.top) return;
@@ -180,9 +168,16 @@ export function MarketingTags() {
       captureAttribution(consent);
       trackOncePerSession("landing_page_viewed", "visit", { landing: path });
       if (path === "/pricing") trackOncePerSession("pricing_viewed", path);
-      if (lastPage.current !== path && consent) {
-        lastPage.current = path;
-        sendToTags("page_view", { page_location: window.location.href, page_path: path, page_title: document.title });
+      if (consent) {
+        const props = { page_location: window.location.href, page_path: path, page_title: document.title };
+        const meta = !!window.__tcTags?.meta;
+        if (lastPage.current?.path !== path) {
+          sendToTags("page_view", props);
+        } else if (meta && !lastPage.current.meta) {
+          // Advertising was allowed after this page's view was sent: Meta still needs its PageView.
+          window.fbq?.("track", "PageView", props, { eventID: newEventId() });
+        }
+        lastPage.current = { path, meta };
       }
     }
     if (!isConversionPath(path)) return;
