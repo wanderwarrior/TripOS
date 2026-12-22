@@ -230,3 +230,45 @@ export async function syncSubscription(id: string, action: "refresh" | "cancel" 
     }
   } else throw new Error("Awaiting confirmed paid period");
 }
+
+const CLAIM_RELEASE_MS = 25 * 60 * 60 * 1000;
+
+/**
+ * Daily safety net for missed webhooks (see /api/cron/billing). Re-reads from
+ * Razorpay every autopay subscription whose trial or paid period has ended,
+ * whose charge failed, or whose checkout was never confirmed, so a lost
+ * webhook can't lock a paying agency out or leave a stale state. Read-only
+ * towards Razorpay. Also releases checkout claims left by an uncertain create
+ * response once Razorpay's 24-hour expire_by has passed: nobody ever got that
+ * checkout link, so it can no longer be approved and the owner may retry.
+ */
+export async function resyncDueSubscriptions(limit = 100, now = new Date()) {
+  if (!billingReady()) return { checked: 0, failed: 0, released: 0 };
+  const released = (await prisma.subscription.updateMany({
+    where: { providerSubId: { startsWith: "creating_" }, updatedAt: { lt: new Date(now.getTime() - CLAIM_RELEASE_MS) } },
+    data: { providerSubId: null },
+  })).count;
+  const due = await prisma.subscription.findMany({
+    where: {
+      providerSubId: { startsWith: "sub_" },
+      OR: [
+        { status: "ACTIVE", currentPeriodEnd: { lte: now } },
+        { status: "TRIALING", trialEndsAt: { lte: now } },
+        { status: "TRIALING", pendingPlan: null },
+        { status: "PAST_DUE" },
+      ],
+    },
+    select: { providerSubId: true },
+    orderBy: { updatedAt: "asc" },
+    take: limit,
+  });
+  let failed = 0;
+  for (const s of due) {
+    try {
+      await syncSubscription(s.providerSubId!);
+    } catch {
+      failed++; // e.g. a renewal Razorpay hasn't charged yet; the next run retries
+    }
+  }
+  return { checked: due.length, failed, released };
+}
