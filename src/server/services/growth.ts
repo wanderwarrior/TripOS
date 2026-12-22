@@ -8,7 +8,7 @@ import "server-only";
 // is counted once by the platforms. Nothing here throws into the caller:
 // measurement must never break signup, checkout or a webhook.
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
@@ -118,6 +118,12 @@ export async function recordSignup(agencyId: string, userId: string, meta: { ema
       const v = rawIds[k];
       if (typeof v !== "string" || v.length > 200) continue;
       if (k === "ga" ? consent.analytics : consent.ads) ids[k] = v;
+    }
+    // Meta requires the browser's user agent on website events. Trial and
+    // payment events come later from Razorpay's servers, so keep this one.
+    if (consent.ads) {
+      const ua = (await headers()).get("user-agent")?.trim();
+      if (ua) ids.ua = ua.slice(0, 400);
     }
     const referral = cleanReferralCode(jar.get(REFERRAL_COOKIE)?.value);
     const experiments = decodeAssignments(jar.get(EXPERIMENT_COOKIE)?.value);

@@ -82,7 +82,8 @@ export default function PrivacyPage() {
           our links. When you sign up, start a trial or pay, we may then tell
           Google or Meta that this happened, so they can measure our ads. For
           Meta this includes a one-way hashed (unreadable) copy of your email
-          address and an internal account reference.
+          address, an internal account reference and the browser type you
+          signed up with (its &ldquo;user agent&rdquo;).
         </li>
       </ul>
       <p>

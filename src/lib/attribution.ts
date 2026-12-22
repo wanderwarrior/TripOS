@@ -29,7 +29,15 @@ export type Touch = {
   at: string;
 };
 
-export type ClickIds = { gclid?: string; gbraid?: string; wbraid?: string; fbclid?: string; fbc?: string; fbp?: string; ga?: string };
+export type ClickIds = {
+  gclid?: string; gbraid?: string; wbraid?: string; fbclid?: string; fbc?: string; fbp?: string; ga?: string;
+  /**
+   * The signup browser's user agent, saved at signup with advertising consent
+   * only (never from a cookie). Meta requires it on website events, and trial
+   * and payment events reach us later from Razorpay's servers.
+   */
+  ua?: string;
+};
 
 const cap = (v: string | null | undefined, n = 100) => {
   const t = v?.trim();
