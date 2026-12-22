@@ -1,5 +1,6 @@
 "use client";
 
+import type { AmountDue } from "@/lib/proposal-taxes";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -51,6 +52,8 @@ type Props = {
     quoteVersion: number;
     invoice?: InvoiceShortcut;
   };
+  /** What the customer owes with GST and TCS (lib/proposal-taxes amountDue). */
+  due?: AmountDue;
   /** Razorpay configured? Drives whether the collect-payment flow is live. */
   paymentsConfigured: boolean;
   recipientPhone: string | null;
@@ -60,6 +63,7 @@ type Props = {
 
 export function BookingPanel({
   booking,
+  due,
   paymentsConfigured,
   recipientPhone,
   recipientName,
@@ -84,11 +88,9 @@ export function BookingPanel({
     });
   }
 
-  const pending = Math.max(0, booking.totalAmount - booking.paidAmount);
-  const pct =
-    booking.totalAmount > 0
-      ? Math.round((booking.paidAmount / booking.totalAmount) * 100)
-      : 0;
+  const payable = due?.payable ?? booking.totalAmount;
+  const pending = due?.pending ?? Math.max(0, booking.totalAmount - booking.paidAmount);
+  const pct = payable > 0 ? Math.round((booking.paidAmount / payable) * 100) : 0;
   const cancelled = booking.status === "CANCELLED";
   const completed = booking.status === "COMPLETED";
 
@@ -126,6 +128,11 @@ export function BookingPanel({
           <h2 className="mt-2 font-display text-3xl text-ink font-mono tabular-nums">
             {formatINR(booking.totalAmount)}
           </h2>
+          {due?.note ? (
+            <p className="mt-1 text-sm text-ink-2 tabular-nums">
+              {formatINR(due.payable)} payable · {due.note}
+            </p>
+          ) : null}
           <p className="mt-1 text-xs text-muted">
             Created {formatDate(booking.createdAt)}
           </p>

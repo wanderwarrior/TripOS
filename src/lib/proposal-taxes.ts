@@ -54,6 +54,44 @@ export function proposalTaxes(
   return { gst, tcs, totalWithGst, payable: totalWithGst + (tcs?.amount ?? 0) };
 }
 
+export type AmountDue = {
+  /** Everything the customer pays: package, GST and TCS. */
+  payable: number;
+  /** payable minus what's been paid, never negative. */
+  pending: number;
+  /** "incl. 5% GST + 2% TCS", or null when nothing is added. */
+  note: string | null;
+};
+
+/**
+ * What the customer owes on a booking, so "collect payment" asks for the
+ * amount the proposal and invoice show, not the pre-tax package price. The
+ * invoice total is used when there is one (it is the legal figure); else the
+ * package total plus GST as the proposal showed it. TCS is added on overseas
+ * packages. GST on a service-fee basis isn't known until the invoice exists.
+ */
+export function amountDue(
+  total: number,
+  paid: number,
+  taxes: ProposalTaxes | null,
+  invoiceTotal?: number | null,
+): AmountDue {
+  const invoiced = invoiceTotal != null && invoiceTotal > 0 ? invoiceTotal : null;
+  const base = invoiced ?? taxes?.totalWithGst ?? total;
+  const tcs = taxes?.tcs ? Math.round((base * taxes.tcs.ratePct) / 100) : 0;
+  const payable = base + tcs;
+  const gstPart =
+    invoiced != null
+      ? invoiced > total ? "GST as invoiced" : null
+      : taxes?.gst?.amount != null ? `${taxes.gst.ratePct}% GST` : null;
+  const parts = [gstPart, tcs ? `${taxes!.tcs!.ratePct}% TCS` : null].filter(Boolean);
+  return {
+    payable,
+    pending: Math.max(0, Math.round(payable - paid)),
+    note: parts.length ? `incl. ${parts.join(" + ")}` : null,
+  };
+}
+
 export type TaxRow = { key: string; label: string; amount: number | null; strong?: boolean };
 
 export const TCS_NOTE =
