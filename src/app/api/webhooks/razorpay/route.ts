@@ -7,8 +7,8 @@
 //   payment_link.cancelled  -> mark link CANCELLED
 //   payment_link.expired    -> mark link EXPIRED
 //
-// We always answer 2xx on internal errors so Razorpay doesn't retry-storm;
-// failures are logged.
+// Internal errors answer 503 so Razorpay retries (bounded, about 24 hours);
+// recording a paid link is idempotent, so a retry never double-counts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { verifyRazorpayWebhook } from "@/lib/razorpay";
@@ -70,7 +70,6 @@ export async function POST(req: NextRequest) {
     }
   } catch (e) {
     console.error("[razorpay webhook] processing error", e);
-    // Acknowledge anyway so Razorpay doesn't retry-storm; we've logged it.
-    return NextResponse.json({ ok: false, logged: true });
+    return NextResponse.json({ ok: false }, { status: 503 });
   }
 }
