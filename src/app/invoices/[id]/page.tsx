@@ -21,10 +21,10 @@ export default async function InvoiceDetailPage(
   }
 ) {
   const params = await props.params;
+  const { user, agencyId } = await requireAgency();
   const invoice = await getInvoiceById(params.id);
-  if (!invoice) notFound();
-
-  const { user } = await requireAgency();
+  // Tenant-scoped: another agency's invoice (with its cost and margin) is a 404.
+  if (!invoice || invoice.agencyId !== agencyId) notFound();
   const settings = await getAgencySettings();
 
   // For DRAFT, compute the would-be next number so the issue dialog shows it
