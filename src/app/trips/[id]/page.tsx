@@ -31,7 +31,8 @@ import { TripDesignControl } from "@/components/proposals/trip-design-control";
 import { can, requireAgency } from "@/lib/session";
 import { getTripWorkflow } from "@/server/services/trip-workflow";
 import { isRazorpayConfiguredForAgency } from "@/server/services/integrations";
-import type { ItineraryContent } from "@/lib/ai";
+import { readDay, type ItineraryContent } from "@/lib/ai";
+import { TRIAL_MANDATE_DAYS } from "@/lib/plans";
 import type { LineItemCategory, PricingItem } from "@/types";
 import { TRIP_STATUS_LABEL } from "@/lib/crm";
 import { destinationGradient, destinationPhoto } from "@/lib/destination-photos";
@@ -118,38 +119,66 @@ export default async function TripWorkspacePage(
   const subscription = await getOrCreateSubscription(agencyId);
   if (isPreview(subscription)) {
     // Paywall: day 1 readable, later days blurred and trimmed server-side
-    // (title and a short summary only), plan choice → ₹0 autopay trial.
+    // (title, city, photo and a short opener only), plan choice → ₹0 autopay trial.
     // This returns before loadProposalData below, so the full itinerary is
     // never loaded for, or handed to, a preview agency's browser.
+    // Allowlist: the preview gets only the fields it draws. Day 1 is whole;
+    // later days are a title, a city, their photo and a short opener (notes,
+    // food, hotels, transfers stay server-side). The photos are what make the
+    // preview look like the finished proposal it is.
     const teaser: ItineraryContent | null = itineraryContent
       ? {
-          ...itineraryContent,
-          days: itineraryContent.days.map((day, i) =>
-            i === 0
-              ? day
-              : // Allowlist: later days reach the browser as a title and a
-                // short opener only (notes, food, hotels, transfers stay server-side).
-                { title: day.title, city: day.city ?? null, imageUrl: day.imageUrl ?? null,
-                  activities: [], summary: (day.summary ?? "").slice(0, 90) + "…" }
-          ),
+          summary: itineraryContent.summary,
+          coverImageUrl: itineraryContent.coverImageUrl ?? null,
+          days: itineraryContent.days.map((raw, i) => {
+            // Older trips may have no day photo: use the bundled one for the place.
+            const imageUrl = raw.imageUrl?.trim() || destinationPhoto(raw.city) || destinationPhoto(trip.destination);
+            if (i > 0) {
+              return { title: raw.title, city: raw.city ?? null, imageUrl,
+                activities: [], summary: (raw.summary ?? "").slice(0, 90) + "…" };
+            }
+            const day = readDay(raw);
+            return { title: day.title, city: day.city ?? null, imageUrl, summary: day.summary,
+              activities: day.activities, hotel: day.hotel ?? null, roomType: day.roomType ?? null,
+              meals: day.meals, transferNote: day.transferNote ?? null };
+          }),
         }
       : null;
+    const owner = user.activeAgencyRole === "OWNER";
+    const eligible = trialEligible(subscription);
+    const ready = billingReady();
+    // The preview's call to action. Each case says only what is true for this agency.
+    const unlock = !owner
+      ? { label: "How to open it", note: "Your agency owner starts the plan.", when: "when your agency owner starts a plan" }
+      : !ready
+        ? { label: "How to get started", note: "Your itinerary stays saved.", when: "when your plan starts" }
+        : eligible
+          ? { label: `Start my ${TRIAL_MANDATE_DAYS}-day free trial`, note: "₹0 today · cancel anytime · your itinerary stays saved", when: "with your free trial" }
+          : { label: "Choose a plan", note: "Your itinerary stays saved.", when: "when you choose a plan" };
     return (
       <PageShell>
         <TrialPaywall
           destination={trip.destination}
           days={trip.days}
-          owner={user.activeAgencyRole === "OWNER"}
-          ready={billingReady()}
+          owner={owner}
+          ready={ready}
           checkoutStarted={!!subscription.providerSubId}
-          eligible={trialEligible(subscription)}
+          eligible={eligible}
         >
           <TripStyles
             tripId={trip.id}
             initial={trip.proposalStyle}
             editable={canEdit}
             locked
-            preview={{ agency: user.activeAgencyName, destination: trip.destination, days: trip.days, travelers: trip.travelers, itinerary: teaser }}
+            unlock={unlock}
+            preview={{
+              agency: user.activeAgencyName,
+              destination: trip.destination,
+              days: trip.days,
+              travelers: trip.travelers,
+              itinerary: teaser,
+              cover: itineraryContent?.coverImageUrl?.trim() || destinationPhoto(trip.destination),
+            }}
           />
         </TrialPaywall>
       </PageShell>
