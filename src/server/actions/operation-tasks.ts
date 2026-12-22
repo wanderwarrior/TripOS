@@ -210,6 +210,11 @@ export async function restoreOperationTaskAction(
     select: { id: true },
   });
   if (!trip) throw new Error("Trip not found");
+  // The snapshot comes from the browser: a booking must be on this same trip.
+  if (snapshot.bookingId) {
+    const booking = await prisma.booking.findFirst({ where: { id: snapshot.bookingId, tripId: snapshot.tripId }, select: { id: true } });
+    if (!booking) throw new Error("Booking not found");
+  }
 
   const restored = await prisma.operationTask.create({
     data: {
