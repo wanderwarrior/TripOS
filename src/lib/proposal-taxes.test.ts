@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isOverseasDestination } from "./destination-region";
-import { OVERSEAS_TCS_PCT, proposalTaxes, taxRows } from "./proposal-taxes";
+import { OVERSEAS_TCS_PCT, amountDue, proposalTaxes, taxRows } from "./proposal-taxes";
 
 describe("isOverseasDestination", () => {
   it("recognises overseas trips", () => {
@@ -68,5 +68,27 @@ describe("taxRows", () => {
   it("is empty without taxes", () => {
     expect(taxRows(null)).toEqual({ rows: [], footnote: null, short: null, tag: null });
     expect(taxRows(proposalTaxes(1000, { gstin: "x", overseas: true })).tag).toBe("+ 5% GST + 2% TCS");
+  });
+});
+
+describe("amountDue", () => {
+  const overseas = proposalTaxes(285600, { gstin: "x", overseas: true });
+  it("matches the proposal's total payable before an invoice exists", () => {
+    expect(amountDue(285600, 0, overseas)).toEqual({ payable: 305878, pending: 305878, note: "incl. 5% GST + 2% TCS" });
+    expect(amountDue(285600, 285600, overseas).pending).toBe(20278);
+  });
+  it("uses the invoice total once there is one", () => {
+    const d = amountDue(285600, 100000, overseas, 299880);
+    expect(d.payable).toBe(305878);
+    expect(d.pending).toBe(205878);
+    expect(d.note).toBe("incl. GST as invoiced + 2% TCS");
+  });
+  it("is the plain balance when no tax applies", () => {
+    expect(amountDue(50000, 20000, null)).toEqual({ payable: 50000, pending: 30000, note: null });
+    expect(amountDue(50000, 60000, null).pending).toBe(0);
+  });
+  it("leaves service-fee GST to the invoice", () => {
+    const fee = proposalTaxes(100000, { gstin: "x", basis: "MARGIN_ONLY" });
+    expect(amountDue(100000, 0, fee)).toEqual({ payable: 100000, pending: 100000, note: null });
   });
 });

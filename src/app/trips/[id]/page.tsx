@@ -11,6 +11,8 @@ import { PageShell } from "@/components/page-shell";
 import { FirstTripCelebration } from "@/components/onboarding/first-trip-celebration";
 import { QuoteBuilder, type QuoteData } from "@/components/quotes/quote-builder";
 import { BookingPanel } from "@/components/bookings/booking-panel";
+import { amountDue, proposalTaxes, type AmountDue } from "@/lib/proposal-taxes";
+import { proposalTaxContext } from "@/server/services/proposal-options";
 import { OperationsPanel } from "@/components/operations/operations-panel";
 import { PlanEditorTabs } from "@/components/operations/plan-editor-tabs";
 import { TripWorkflowStepper } from "@/components/operations/trip-workflow-stepper";
@@ -106,6 +108,24 @@ export default async function TripWorkspacePage(
     }),
   ]);
   if (!trip) notFound();
+
+  // What the customer owes on the booking, with GST and TCS, so collecting
+  // payment asks for what the proposal and invoice say.
+  const booked = trip.bookings[0];
+  let due: AmountDue | undefined;
+  if (booked) {
+    const taxSettings = await prisma.agencySettings.findUnique({
+      where: { agencyId },
+      select: { gstin: true, defaultTaxScheme: true, defaultTaxableBasis: true },
+    });
+    const bookedQuote = trip.quotes.find((q) => q.id === booked.quoteId);
+    const taxes = proposalTaxes(booked.totalAmount, {
+      ...proposalTaxContext(taxSettings, trip.destination),
+      packageLike: bookedQuote ? bookedQuote.items.some((i) => i.category !== "Flights") : true,
+    });
+    const invoiceTotal = booked.invoice && booked.invoice.status !== "CANCELLED" ? booked.invoice.grandTotal : null;
+    due = amountDue(booked.totalAmount, booked.paidAmount, taxes, invoiceTotal);
+  }
 
   const workflow = await getTripWorkflow(trip.id);
 
@@ -382,6 +402,7 @@ export default async function TripWorkspacePage(
           recipientPhone={trip.contact?.phone ?? null}
           recipientName={trip.contact?.name ?? null}
           destination={trip.destination}
+          due={due}
           booking={{
             id: activeBooking.id,
             status: activeBooking.status,
