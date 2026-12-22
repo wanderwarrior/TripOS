@@ -2,7 +2,9 @@ import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import { Logo } from "@/components/brand/mark";
 import { prisma } from "@/lib/prisma";
+import { auth } from "@/lib/auth";
 import { AcceptInviteForm } from "@/components/auth/accept-invite-form";
+import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +25,13 @@ export default async function AcceptInvitePage(
     !invite ||
     invite.status !== "PENDING" ||
     invite.expiresAt < new Date();
+
+  // An existing account joins by signing in as itself, never by setting a
+  // password from this link (the inviting owner can see the link too).
+  const existing = invite
+    ? await prisma.user.findUnique({ where: { email: invite.email.trim().toLowerCase() }, select: { id: true } })
+    : null;
+  const signedInAsInvitee = existing ? (await auth())?.user?.id === existing.id : false;
 
   return (
     <main className="min-h-screen bg-canvas flex items-center justify-center px-4 py-12">
@@ -71,7 +80,19 @@ export default async function AcceptInvitePage(
                   <span className="text-ink">{invite.email}</span>
                 </p>
               </div>
-              <AcceptInviteForm token={params.token} />
+              {existing && !signedInAsInvitee ? (
+                <div className="text-center">
+                  <p className="text-sm text-muted">
+                    You already have a tripOS account for this email. Sign in
+                    with it, then open this invite link again to join.
+                  </p>
+                  <Button asChild className="mt-5 w-full">
+                    <Link href="/login">Sign in</Link>
+                  </Button>
+                </div>
+              ) : (
+                <AcceptInviteForm token={params.token} existingAccount={!!existing} />
+              )}
             </>
           )}
         </div>

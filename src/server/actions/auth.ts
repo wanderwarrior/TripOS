@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { signIn, signOut } from "@/lib/auth";
+import { auth, signIn, signOut } from "@/lib/auth";
 import { getSessionUser } from "@/lib/session";
 import { brandedEmail, sendEmail } from "@/lib/email";
 import { clientIpFrom, rateLimit } from "@/lib/rate-limit";
@@ -289,8 +289,9 @@ export async function resetPasswordAction(input: z.input<typeof resetSchema>) {
 
 const acceptInviteSchema = z.object({
   token: z.string().min(8),
-  name: z.string().min(2).max(120),
-  password: z.string().min(8),
+  // New accounts only: an existing account never gets a password from an invite.
+  name: z.string().trim().min(2).max(120).optional(),
+  password: z.string().min(8).optional(),
 });
 
 /**
@@ -320,24 +321,33 @@ export async function acceptInviteAction(
   }
 
   const email = invite.email.trim().toLowerCase();
-  const existing = await prisma.user.findUnique({ where: { email } });
+  const existing = await prisma.user.findUnique({ where: { email }, select: { id: true } });
 
-  const hashedPassword = await bcrypt.hash(data.password, 10);
+  // The inviting owner also sees this link, so the link alone must never
+  // unlock an existing account (e.g. set a password on a Google sign-in, or
+  // add a membership without its owner). An existing account accepts only
+  // while signed in as itself.
+  if (existing) {
+    const session = await auth();
+    if (session?.user?.id !== existing.id) {
+      return {
+        ok: false as const,
+        error: `You already have a tripOS account for ${email}. Sign in with it, then open this invite link again.`,
+      };
+    }
+  } else if (!data.name || !data.password) {
+    return { ok: false as const, error: "Enter your name and a password of at least 8 characters." };
+  }
+
+  const hashedPassword = existing ? null : await bcrypt.hash(data.password!, 10);
 
   await prisma.$transaction(async (tx) => {
     const user = existing
-      ? await tx.user.update({
-          where: { id: existing.id },
-          data: {
-            name: existing.name ?? data.name,
-            hashedPassword: existing.hashedPassword ?? hashedPassword,
-            emailVerified: existing.emailVerified ?? new Date(),
-          },
-        })
+      ? existing
       : await tx.user.create({
           data: {
             email,
-            name: data.name,
+            name: data.name!,
             hashedPassword,
             emailVerified: new Date(),
           },
@@ -355,6 +365,7 @@ export async function acceptInviteAction(
     });
   });
 
+  if (existing) redirect("/dashboard");
   await signIn("credentials", {
     email,
     password: data.password,
