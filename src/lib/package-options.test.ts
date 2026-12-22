@@ -56,6 +56,8 @@ describe("package options", () => {
     expect(premium.badge).toBe("RECOMMENDED");
     expect(upgradeDelta([standard, premium], 1)!.total).toBe(premium.pricing!.total - standard.pricing!.total);
     expect(upgradeDelta([standard, premium], 0)).toBeNull();
+    // Two options at the same price: no "+₹0" line.
+    expect(upgradeDelta([standard, { ...standard, id: "twin" }], 1)).toBeNull();
     // Customer view carries selling numbers only.
     expect(JSON.stringify(premium)).not.toMatch(/cost|markup|profit/i);
   });

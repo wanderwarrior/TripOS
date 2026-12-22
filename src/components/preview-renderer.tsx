@@ -18,6 +18,7 @@ import {
 import type { TravelSegment } from "@prisma/client";
 import { readDay, type ItineraryContent, type ItineraryDay } from "@/lib/ai";
 import type { ProposalPricing } from "@/types";
+import { taxRows } from "@/lib/proposal-taxes";
 import { addDays, formatINR } from "@/lib/utils";
 import { TemplateDocument } from "@/components/proposals/template-document";
 import { isLegacyTemplate, type TemplateId } from "@/lib/templates";
@@ -844,6 +845,7 @@ function Investment({
   const validUntil = meta?.preparedAt
     ? addDays(new Date(meta.preparedAt), validityDays)
     : null;
+  const tax = taxRows(pricing.taxes, formatINR);
 
   return (
     <motion.section
@@ -862,9 +864,10 @@ function Investment({
               travellers
             </div>
           )}
+          {tax.short && <div className="invest-pp">{tax.short}</div>}
           <p className="invest-valid">
             All amounts in Indian Rupees, inclusive of applicable service
-            charges.
+            charges{tax.rows.length ? "; taxes are listed separately" : ""}.
             {validUntil
               ? ` This quotation is valid until ${fmtFull(validUntil)}.`
               : ""}
@@ -879,10 +882,17 @@ function Investment({
                 <span className="a">{formatINR(c.amount)}</span>
               </div>
             ))}
-            <div className="brk-total">
+            <div className={tax.rows.length ? "brk-row" : "brk-total"}>
               <span className="c">Total package</span>
               <span className="a">{formatINR(pricing.total)}</span>
             </div>
+            {tax.rows.map((r) => (
+              <div key={r.key} className={r.strong ? "brk-total" : "brk-row"}>
+                <span className="c">{r.label}</span>
+                <span className="a">{r.amount == null ? "On your invoice" : formatINR(r.amount)}</span>
+              </div>
+            ))}
+            {tax.footnote && <p className="invest-valid">{tax.footnote}</p>}
           </div>
         )}
       </div>

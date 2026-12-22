@@ -8,12 +8,35 @@ import type { ItineraryContent } from "@/lib/ai";
 import { applyOverrides, buildCustomerOption, isOfferable, normalizeOverrides, type CustomerOption } from "@/lib/package-options";
 import { pricingStateOf } from "@/lib/quote-pricing";
 import { buildProposalPricing, type ProposalPricing } from "@/types";
+import { isOverseasDestination } from "@/lib/destination-region";
+import { proposalTaxes, type ProposalTaxContext, type TaxBasis, type TaxScheme } from "@/lib/proposal-taxes";
 
 type QuoteWithItems = Quote & { items: QuoteItem[] };
 
-export function customerPricing(quote: QuoteWithItems | null | undefined, travelers: number): ProposalPricing | null {
+/** What decides the taxes on a proposal: the agency's GST setup and where the trip goes. */
+export function proposalTaxContext(
+  settings: { gstin?: string | null; defaultTaxScheme?: TaxScheme | null; defaultTaxableBasis?: TaxBasis | null } | null | undefined,
+  destination: string | null | undefined,
+): ProposalTaxContext {
+  return {
+    gstin: settings?.gstin ?? null,
+    scheme: settings?.defaultTaxScheme ?? null,
+    basis: settings?.defaultTaxableBasis ?? null,
+    overseas: isOverseasDestination(destination),
+  };
+}
+
+export function customerPricing(
+  quote: QuoteWithItems | null | undefined,
+  travelers: number,
+  tax?: ProposalTaxContext,
+): ProposalPricing | null {
   if (!quote || !quote.items.length) return null;
-  return buildProposalPricing({ ...pricingStateOf(quote), travelers });
+  const pricing = buildProposalPricing({ ...pricingStateOf(quote), travelers });
+  if (!tax) return pricing;
+  // A flights-only quote isn't a tour package (no TCS).
+  const packageLike = quote.items.some((i) => i.category !== "Flights");
+  return { ...pricing, taxes: proposalTaxes(pricing.total, { ...tax, packageLike }) };
 }
 
 /** The itinerary as this quote's option sees it (its hotels, meals, inclusions). */
@@ -38,6 +61,7 @@ export async function loadOptionGroup(
   itinerary: ItineraryContent | null,
   travelers: number,
   wanted?: string | null,
+  tax?: ProposalTaxContext,
 ): Promise<OptionGroupView | null> {
   if (!quote.groupId) return null;
   const members = await prisma.quote.findMany({
@@ -56,7 +80,7 @@ export async function loadOptionGroup(
       position: m.optionPosition,
       badge: m.optionBadge,
       status: m.status,
-      pricing: customerPricing(m, travelers),
+      pricing: customerPricing(m, travelers, tax),
       itinerary,
       overrides: m.optionOverrides,
     }),

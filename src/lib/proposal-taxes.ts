@@ -1,0 +1,99 @@
+// Taxes shown on a proposal, so the price the client accepts matches the
+// invoice they later get. Pure and client-safe.
+//
+// - GST: only when the agency has a GSTIN. With its default scheme on the
+//   full amount, the proposal shows the exact GST the invoice will add. On a
+//   service-fee (margin) basis it shows the rate only: the amount would let a
+//   client work out the agency's margin.
+// - TCS: on overseas tour packages, a flat 2% since 1 April 2026 (Finance Act
+//   2026). Shown as an estimate on the amount the client pays, with a plain
+//   note that it can be claimed back. Flights-only quotes are not packages.
+
+export const OVERSEAS_TCS_PCT = 2;
+
+export type TaxScheme = "GST_5_NO_ITC" | "GST_18_REGULAR" | "EXEMPT";
+// SERVICE_FEE_ONLY is taxed on the full amount by the invoice today (no
+// separate fee field yet), so the proposal does the same.
+export type TaxBasis = "FULL_AMOUNT" | "SERVICE_FEE_ONLY" | "MARGIN_ONLY";
+
+export type ProposalTaxContext = {
+  gstin?: string | null;
+  scheme?: TaxScheme | null;
+  basis?: TaxBasis | null;
+  /** Destination is outside India (see lib/destination-region). */
+  overseas?: boolean;
+};
+
+export type ProposalTaxes = {
+  /** amount is null on a service-fee basis (rate only). */
+  gst: { ratePct: number; amount: number | null } | null;
+  tcs: { ratePct: number; amount: number } | null;
+  /** Total plus GST, when the GST amount is known; else the total. */
+  totalWithGst: number;
+  /** What the client pays: total, GST (when known) and TCS. */
+  payable: number;
+};
+
+export function proposalTaxes(
+  total: number,
+  ctx: ProposalTaxContext & { packageLike?: boolean },
+): ProposalTaxes | null {
+  if (!(total > 0)) return null;
+  let gst: ProposalTaxes["gst"] = null;
+  const scheme = ctx.scheme ?? "GST_5_NO_ITC";
+  if (ctx.gstin?.trim() && scheme !== "EXEMPT") {
+    const ratePct = scheme === "GST_18_REGULAR" ? 18 : 5;
+    gst = { ratePct, amount: ctx.basis === "MARGIN_ONLY" ? null : Math.round((total * ratePct) / 100) };
+  }
+  const totalWithGst = total + (gst?.amount ?? 0);
+  const tcs =
+    ctx.overseas && ctx.packageLike !== false
+      ? { ratePct: OVERSEAS_TCS_PCT, amount: Math.round((totalWithGst * OVERSEAS_TCS_PCT) / 100) }
+      : null;
+  if (!gst && !tcs) return null;
+  return { gst, tcs, totalWithGst, payable: totalWithGst + (tcs?.amount ?? 0) };
+}
+
+export type TaxRow = { key: string; label: string; amount: number | null; strong?: boolean };
+
+export const TCS_NOTE =
+  "TCS is collected on overseas tour packages under Indian income-tax rules. You can claim it back when you file your income-tax return.";
+
+/**
+ * Rows to show under a proposal's "Total", in order, plus a footnote.
+ * Empty when the proposal has no taxes to show.
+ */
+export function taxRows(
+  taxes: ProposalTaxes | null | undefined,
+  money: (n: number) => string = formatRs,
+): { rows: TaxRow[]; footnote: string | null; short: string | null; tag: string | null } {
+  if (!taxes) return { rows: [], footnote: null, short: null, tag: null };
+  const rows: TaxRow[] = [];
+  const { gst, tcs } = taxes;
+  if (gst?.amount != null) {
+    rows.push({ key: "gst", label: `GST (${gst.ratePct}%)`, amount: gst.amount });
+    if (!tcs) rows.push({ key: "payable", label: "Total with GST", amount: taxes.totalWithGst, strong: true });
+  } else if (gst) {
+    rows.push({ key: "gst", label: `GST (${gst.ratePct}%) on our service fee`, amount: null });
+  }
+  if (tcs) {
+    rows.push({ key: "tcs", label: `TCS (${tcs.ratePct}%)*`, amount: tcs.amount });
+    if (gst?.amount != null || !gst) rows.push({ key: "payable", label: "Total payable", amount: taxes.payable, strong: true });
+  }
+  // A one-line summary for under the headline price.
+  const short =
+    gst?.amount != null
+      ? `+ ${gst.ratePct}% GST${tcs ? ` + ${tcs.ratePct}% TCS` : ""} · ${money(tcs ? taxes.payable : taxes.totalWithGst)} payable`
+      : gst
+        ? `+ ${gst.ratePct}% GST on our service fee${tcs ? `, + ${tcs.ratePct}% TCS` : ""}`
+        : tcs
+          ? `+ ${tcs.ratePct}% TCS · ${money(taxes.payable)} payable`
+          : null;
+  // Shortest form, for option cards: "+ 5% GST + 2% TCS".
+  const tag = [gst && `${gst.ratePct}% GST`, tcs && `${tcs.ratePct}% TCS`].filter(Boolean).join(" + ");
+  return { rows, footnote: tcs ? `*${TCS_NOTE}` : null, short, tag: tag ? `+ ${tag}` : null };
+}
+
+function formatRs(n: number): string {
+  return `₹${Math.round(n).toLocaleString("en-IN")}`;
+}

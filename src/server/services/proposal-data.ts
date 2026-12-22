@@ -6,7 +6,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import type { ItineraryContent } from "@/lib/ai";
 import { composeTerms } from "@/lib/proposal-terms";
-import { customerPricing, itineraryFor, loadOptionGroup } from "@/server/services/proposal-options";
+import { customerPricing, itineraryFor, loadOptionGroup, proposalTaxContext } from "@/server/services/proposal-options";
 import {
   PROPOSAL_SETTINGS_SELECT,
   buildProposalAgency,
@@ -48,14 +48,15 @@ export async function loadProposalData(
 
   // Package options: the group the proposal quote belongs to, with the
   // requested (or recommended) option's day-by-day.
-  const options = quote ? await loadOptionGroup(quote, shared, trip.travelers, opts.option) : null;
+  const tax = proposalTaxContext(trip.agency.settings, trip.destination);
+  const options = quote ? await loadOptionGroup(quote, shared, trip.travelers, opts.option, tax) : null;
   if (options && quote && options.selectedId !== quote.id) {
     quote = trip.quotes.find((q) => q.id === options.selectedId) ?? quote;
   }
   const itinerary = opts.applyOption === false ? shared : itineraryFor(quote, shared);
 
   // Customer-safe pricing — selling amounts only, never cost or markup.
-  const pricing = customerPricing(quote, trip.travelers);
+  const pricing = customerPricing(quote, trip.travelers, tax);
 
   const settings = trip.agency.settings;
   const agency = buildProposalAgency(settings, trip.agency.name);

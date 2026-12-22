@@ -379,7 +379,10 @@ export function AgencySettingsForm({
               ))}
             </div>
           </Field>
-          <Field label="Default GST scheme">
+          <Field
+            label="Default GST scheme"
+            hint="With a GSTIN, proposals list this GST on top of the package price, as your invoices do. Overseas packages also show 2% TCS."
+          >
             <Select
               value={form.defaultTaxScheme}
               onValueChange={(v) =>

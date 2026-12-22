@@ -9,7 +9,7 @@ import type { ItineraryContent } from "@/lib/ai";
 import { formatINR } from "@/lib/utils";
 import { composeTerms } from "@/lib/proposal-terms";
 import { OptionComparison } from "@/components/proposals/option-comparison";
-import { customerPricing, itineraryFor, loadOptionGroup, quoteWithItems } from "@/server/services/proposal-options";
+import { customerPricing, itineraryFor, loadOptionGroup, proposalTaxContext, quoteWithItems } from "@/server/services/proposal-options";
 import {
   PROPOSAL_SETTINGS_SELECT,
   buildProposalAgency,
@@ -61,7 +61,8 @@ export default async function PublicQuotePage(
   const travelers = linked.trip.travelers;
 
   // Package options: the link opens the group; the customer picks one.
-  const group = await loadOptionGroup(linked, shared, travelers, wantedOption);
+  const tax = proposalTaxContext(linked.trip.agency.settings, linked.trip.destination);
+  const group = await loadOptionGroup(linked, shared, travelers, wantedOption, tax);
   const quote =
     group && group.selectedId !== linked.id
       ? (await quoteWithItems(group.selectedId)) ?? linked
@@ -81,7 +82,7 @@ export default async function PublicQuotePage(
 
   // Customer-safe pricing — selling amounts only, no cost / markup / profit
   // ever reaches the client.
-  const pricing = customerPricing(quote, travelers);
+  const pricing = customerPricing(quote, travelers, tax);
 
   const canAccept =
     quote.status === "DRAFT" ||

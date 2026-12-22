@@ -49,6 +49,9 @@ export const PROPOSAL_SETTINGS_SELECT = {
   legalName: true,
   tradeName: true,
   gstin: true,
+  // Taxes shown on the price (GST scheme and basis the invoice will use).
+  defaultTaxScheme: true,
+  defaultTaxableBasis: true,
   logoUrl: true,
   logoLightUrl: true,
   logoDarkUrl: true,

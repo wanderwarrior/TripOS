@@ -2,6 +2,7 @@
 // Selling prices only. Server component: choosing an option is a link
 // (?option=<id>), so it works without JavaScript and in every template.
 
+import { taxRows } from "@/lib/proposal-taxes";
 import Link from "next/link";
 import { Check, Star, Tag } from "lucide-react";
 import { comparisonRows, upgradeDelta, OPTION_BADGES, type CustomerOption } from "@/lib/package-options";
@@ -31,6 +32,7 @@ export function OptionComparison({
         {o.pricing ? (
           <p className="mt-1 text-sm text-muted">
             {formatINR(o.pricing.total)} total · {formatINR(o.pricing.perPerson)} per person ({travelers} {travelers === 1 ? "traveller" : "travellers"})
+            {taxRows(o.pricing.taxes).tag ? ` ${taxRows(o.pricing.taxes).tag}` : ""}
           </p>
         ) : null}
       </section>
@@ -70,7 +72,7 @@ export function OptionComparison({
               {o.pricing ? (
                 <>
                   <span className="mt-2 text-2xl font-semibold tabular-nums text-ink">{formatINR(o.pricing.perPerson)}</span>
-                  <span className="text-xs text-muted">per person · {formatINR(o.pricing.total)} total</span>
+                  <span className="text-xs text-muted">per person · {formatINR(o.pricing.total)} total{taxRows(o.pricing.taxes).tag ? ` ${taxRows(o.pricing.taxes).tag}` : ""}</span>
                 </>
               ) : (
                 <span className="mt-2 text-sm text-muted">Price on request</span>
@@ -147,6 +149,7 @@ export function OptionComparison({
                       <>
                         {formatINR(o.pricing.total)}
                         <span className="block text-xs font-normal text-muted">{formatINR(o.pricing.perPerson)} / person</span>
+                        {taxRows(o.pricing.taxes).tag ? <span className="block text-xs font-normal text-muted">{taxRows(o.pricing.taxes).tag}</span> : null}
                       </>
                     ) : "On request"}
                   </td>
