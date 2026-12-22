@@ -8,6 +8,7 @@ import "./templates.css";
 import type { CSSProperties, ReactNode } from "react";
 import { readDay, type ItineraryContent, type ItineraryDay } from "@/lib/ai";
 import type { ProposalPricing } from "@/types";
+import { taxRows } from "@/lib/proposal-taxes";
 import { TEMPLATES, type DesignTemplateId } from "@/lib/templates";
 import { templateFontVars } from "@/lib/template-fonts";
 import { destinationPhoto } from "@/lib/destination-photos";
@@ -707,6 +708,7 @@ function Inclusions({ included, excluded }: { included: string[]; excluded: stri
 }
 
 function Investment({ pricing, c }: { pricing: ProposalPricing; c: Ctx }) {
+  const tax = taxRows(pricing.taxes, inr);
   const prepared = toDate(c.preparedAt ?? null);
   const validUntil = prepared ? new Date(prepared.getTime() + c.validityDays * DAY_MS) : null;
   return (
@@ -717,15 +719,20 @@ function Investment({ pricing, c }: { pricing: ProposalPricing; c: Ctx }) {
           <div className="tp-invest-label">Total for {pricing.travelers} {pricing.travelers === 1 ? "traveller" : "travellers"}</div>
           <div className="tp-invest-amount">{inr(pricing.total)}</div>
           <div className="tp-invest-pp">{inr(pricing.perPerson)} per person</div>
+          {tax.short && <div className="tp-invest-tax">{tax.short}</div>}
           {validUntil && <div className="tp-invest-valid">Price valid until {fmt(validUntil, { day: "numeric", month: "short", year: "numeric" })}</div>}
         </div>
         <dl className="tp-invest-lines">
           {pricing.categories.map((l) => (
             <div key={l.category}><dt>{l.label}</dt><dd>{inr(l.amount)}</dd></div>
           ))}
-          <div className="sum"><dt>Total</dt><dd>{inr(pricing.total)}</dd></div>
+          <div className={tax.rows.length ? "sub" : "sum"}><dt>{tax.rows.length ? "Package total" : "Total"}</dt><dd>{inr(pricing.total)}</dd></div>
+          {tax.rows.map((r) => (
+            <div key={r.key} className={r.strong ? "sum" : undefined}><dt>{r.label}</dt><dd>{r.amount == null ? "On your invoice" : inr(r.amount)}</dd></div>
+          ))}
         </dl>
       </div>
+      {tax.footnote && <p className="tp-invest-foot">{tax.footnote}</p>}
     </section>
   );
 }

@@ -15,6 +15,7 @@ import {
   customerPricing,
   itineraryFor,
   loadOptionGroup,
+  proposalTaxContext,
   type OptionGroupView,
 } from "@/server/services/proposal-options";
 import {
@@ -176,7 +177,7 @@ function buildSnapshot(
       })()
     : null;
 
-  const pricing = customerPricing(quote, quote.trip.travelers);
+  const pricing = customerPricing(quote, quote.trip.travelers, proposalTaxContext(settings, quote.trip.destination));
   const terms = composeTerms(itinerary, brandingData.showTerms ? agencyData.terms : null);
 
   // buildProposalBranding already validated theme/coverStyle and applied
@@ -287,7 +288,8 @@ function findIncluded(id: string) {
 /** Package options: show the wanted (else recommended) option, with the comparison. */
 async function withOptions(quote: IncludedQuote, wanted?: string | null): Promise<ProposalPdfSnapshot> {
   const shared = (quote.trip.itineraries[0]?.content ?? null) as ItineraryContent | null;
-  const group = await loadOptionGroup(quote, shared, quote.trip.travelers, wanted);
+  const tax = proposalTaxContext(quote.trip.agency.settings, quote.trip.destination);
+  const group = await loadOptionGroup(quote, shared, quote.trip.travelers, wanted, tax);
   if (!group || group.selectedId === quote.id) return buildSnapshot(quote, group);
   const chosen = await findIncluded(group.selectedId);
   return buildSnapshot(chosen ?? quote, group);

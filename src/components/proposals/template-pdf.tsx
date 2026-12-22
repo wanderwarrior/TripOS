@@ -5,6 +5,7 @@
 // "Rs." and ticks are drawn as vectors. Artwork comes from template-motifs so
 // the PDF matches the web page for the same trip.
 
+import { taxRows } from "@/lib/proposal-taxes";
 import {
   Circle,
   Document,
@@ -746,6 +747,7 @@ function Inclusions({ c }: { c: Ctx }) {
 function Investment({ c }: { c: Ctx }) {
   const p = c.snap.pricing;
   if (!p) return null;
+  const tax = taxRows(p.taxes, rs);
   const valid = new Date(new Date(c.snap.meta.preparedAt).getTime() + c.snap.meta.validityDays * DAY_MS);
   const dark = c.t === "postcard" ? "#3A2A22" : c.t === "noir" ? "#08080A" : c.p.surface;
   const onDark = c.t === "postcard" ? "#FFF6EC" : c.p.onSurface;
@@ -757,6 +759,7 @@ function Investment({ c }: { c: Ctx }) {
           <Text style={{ fontSize: 8.5, color: alpha(onDark, 0.75, dark) }}>Total for {p.travelers} {p.travelers === 1 ? "traveller" : "travellers"}</Text>
           <Text style={{ fontFamily: c.f.display, fontSize: 30, lineHeight: 1.2, color: c.p.accent, marginTop: 4 }}>{rs(p.total)}</Text>
           <Text style={{ fontSize: 9.5, lineHeight: 1.3, color: onDark, marginTop: 4 }}>{rs(p.perPerson)} per person</Text>
+          {tax.short ? <Text style={{ fontSize: 8.5, lineHeight: 1.3, color: alpha(onDark, 0.85, dark), marginTop: 3 }}>{tax.short}</Text> : null}
           <Text style={{ fontSize: 7.5, color: alpha(onDark, 0.6, dark), marginTop: 8 }}>Price valid until {fmt(valid, { day: "numeric", month: "short", year: "numeric" })}</Text>
         </View>
         <View style={{ flex: 1.1 }}>
@@ -766,12 +769,19 @@ function Investment({ c }: { c: Ctx }) {
               <Text style={{ fontSize: 9, color: onDark }}>{rs(l.amount)}</Text>
             </View>
           ))}
-          <View style={{ flexDirection: "row", justifyContent: "space-between", paddingTop: 6 }}>
-            <Text style={{ fontSize: 9.5, color: onDark, fontFamily: c.f.bold }}>Total</Text>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", paddingTop: 6, paddingBottom: tax.rows.length ? 5 : 0, borderBottomWidth: tax.rows.length ? 0.5 : 0, borderBottomColor: alpha(onDark, 0.18, dark) }}>
+            <Text style={{ fontSize: 9.5, color: onDark, fontFamily: c.f.bold }}>{tax.rows.length ? "Package total" : "Total"}</Text>
             <Text style={{ fontSize: 9.5, color: onDark, fontFamily: c.f.bold }}>{rs(p.total)}</Text>
           </View>
+          {tax.rows.map((r) => (
+            <View key={r.key} style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: r.strong ? 6 : 5, borderBottomWidth: r.strong ? 0 : 0.5, borderBottomColor: alpha(onDark, 0.18, dark) }}>
+              <Text style={{ fontSize: r.strong ? 9.5 : 9, color: onDark, fontFamily: r.strong ? c.f.bold : undefined }}>{r.label}</Text>
+              <Text style={{ fontSize: r.strong ? 9.5 : 9, color: onDark, fontFamily: r.strong ? c.f.bold : undefined }}>{r.amount == null ? "On your invoice" : rs(r.amount)}</Text>
+            </View>
+          ))}
         </View>
       </View>
+      {tax.footnote ? <Text style={{ fontSize: 7.5, lineHeight: 1.4, color: alpha(onDark, 0.65, dark), marginTop: 10 }}>{tax.footnote}</Text> : null}
     </View>
   );
 }

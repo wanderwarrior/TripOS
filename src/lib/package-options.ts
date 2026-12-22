@@ -236,10 +236,10 @@ export function upgradeDelta(options: CustomerOption[], i: number): { total: num
   if (priced.length < 2 || !options[i]?.pricing) return null;
   const cheapest = priced.reduce((a, b) => (b.pricing!.total < a.pricing!.total ? b : a));
   if (cheapest.id === options[i].id) return null;
-  return {
-    total: options[i].pricing!.total - cheapest.pricing!.total,
-    perPerson: options[i].pricing!.perPerson - cheapest.pricing!.perPerson,
-  };
+  const total = options[i].pricing!.total - cheapest.pricing!.total;
+  // Same price as the cheapest: "+₹0 vs the lowest option" says nothing.
+  if (total <= 0) return null;
+  return { total, perPerson: options[i].pricing!.perPerson - cheapest.pricing!.perPerson };
 }
 
 /** Quotes that a customer can still choose from (not rejected / expired). */

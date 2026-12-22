@@ -8,6 +8,7 @@
 // gap — so: explicit values, nested <View>s, Times-Roman for the serif and
 // Helvetica for the sans.
 
+import { taxRows } from "@/lib/proposal-taxes";
 import {
   Document,
   Image,
@@ -731,6 +732,7 @@ function PricingBlock({
   const { pricing, meta } = snapshot;
   if (!pricing) return null;
   const validUntil = addDays(meta.preparedAt, meta.validityDays);
+  const tax = taxRows(pricing.taxes, formatINR);
 
   return (
     <View style={styles.section} break>
@@ -746,6 +748,7 @@ function PricingBlock({
             travellers
           </Text>
         )}
+        {tax.short ? <Text style={styles.investPp}>{tax.short}</Text> : null}
       </View>
 
       {pricing.categories.length > 0 && (
@@ -759,16 +762,25 @@ function PricingBlock({
               <Text style={styles.brkAmt}>{formatINR(c.amount)}</Text>
             </View>
           ))}
-          <View style={styles.brkTotalRow}>
-            <Text style={styles.brkTotalLabel}>Total</Text>
-            <Text style={[styles.brkTotalAmt, { color: accent }]}>
+          <View style={tax.rows.length ? styles.brkRow : styles.brkTotalRow}>
+            <Text style={tax.rows.length ? styles.brkCat : styles.brkTotalLabel}>{tax.rows.length ? "Package total" : "Total"}</Text>
+            <Text style={tax.rows.length ? styles.brkAmt : [styles.brkTotalAmt, { color: accent }]}>
               {formatINR(pricing.total)}
             </Text>
           </View>
+          {tax.rows.map((r) => (
+            <View key={r.key} style={r.strong ? styles.brkTotalRow : styles.brkRow}>
+              <Text style={r.strong ? styles.brkTotalLabel : styles.brkCat}>{r.label}</Text>
+              <Text style={r.strong ? [styles.brkTotalAmt, { color: accent }] : styles.brkAmt}>
+                {r.amount == null ? "On your invoice" : formatINR(r.amount)}
+              </Text>
+            </View>
+          ))}
           <Text style={styles.validity}>
             All amounts are in Indian Rupees and inclusive of applicable service
-            charges. This quotation is valid until {fmtDate(validUntil)}.
+            charges{tax.rows.length ? "; taxes are listed separately" : ""}. This quotation is valid until {fmtDate(validUntil)}.
           </Text>
+          {tax.footnote ? <Text style={styles.validity}>{tax.footnote}</Text> : null}
         </View>
       )}
     </View>

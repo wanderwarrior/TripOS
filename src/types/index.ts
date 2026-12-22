@@ -1,3 +1,5 @@
+import type { ProposalTaxes } from "@/lib/proposal-taxes";
+
 /** "Package" is a supplier's all-in land price (stays, transfers and tours together). */
 export type LineItemCategory = "Hotel" | "Transport" | "Activities" | "Flights" | "Package" | "Other";
 
@@ -108,6 +110,8 @@ export type ProposalPricing = {
   total: number;
   perPerson: number;
   travelers: number;
+  /** GST and TCS the client will pay on top (see lib/proposal-taxes). */
+  taxes?: ProposalTaxes | null;
 };
 
 const CATEGORY_DISPLAY: Record<LineItemCategory, string> = {
