@@ -6,6 +6,7 @@
 // So with no key, or before consent, nothing is sent — privacy-safe by default.
 
 import { getConsent } from "./consent";
+import { isClientFacingPath } from "./attribution";
 
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 const HOST = (
@@ -32,6 +33,9 @@ export function capture(
   if (typeof window === "undefined") return;
   if (!KEY) return;
   if (getConsent() !== "granted") return;
+  // Never on an agency's client pages (/share, /v): their URLs carry the
+  // private link token, and the privacy policy promises no tracking there.
+  if (isClientFacingPath(window.location.pathname)) return;
 
   const payload = JSON.stringify({
     api_key: KEY,
