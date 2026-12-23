@@ -29,6 +29,7 @@ import {
   formatSegmentTime,
   formatStopSummary,
 } from "@/lib/segment-format";
+import { validUntilOf } from "@/lib/proposal-validity";
 
 type Trip = {
   destination: string;
@@ -61,6 +62,8 @@ export type ProposalMeta = {
   preparedAt?: string | null;
   /** Days the quoted price holds. Defaults to 14. */
   validityDays?: number;
+  /** When the price holds until (never past the supplier's rates); wins over the days. */
+  validUntil?: string | null;
 };
 
 export type ProposalTheme = "classic" | "editorial" | "minimal";
@@ -274,7 +277,7 @@ export function PreviewRenderer({
         agencyName={agencyName}
         logoUrl={darkLogo}
         showIndex={b.showAtAGlance}
-        validityDays={meta?.validityDays ?? 14}
+        validUntil={validUntilOf(meta)}
       />
 
       {segments.length > 0 && (
@@ -459,7 +462,7 @@ function Overview({
   agencyName,
   logoUrl,
   showIndex,
-  validityDays,
+  validUntil,
 }: {
   trip: Trip;
   summary?: string;
@@ -467,7 +470,7 @@ function Overview({
   agencyName: string;
   logoUrl: string | null;
   showIndex: boolean;
-  validityDays: number;
+  validUntil: Date | null;
 }) {
   const lead =
     summary?.trim() ||
@@ -493,8 +496,8 @@ function Overview({
           <p className="ov-lead">{lead}</p>
           <p className="ov-note">
             This itinerary is fully bespoke and can be tuned to your pace — add
-            a day, soften the early starts, or upgrade a suite. Pricing on the
-            final pages holds for {validityDays} days from issue.
+            a day, soften the early starts, or upgrade a suite.
+            {validUntil ? ` Pricing on the final pages holds until ${fmtFull(validUntil)}.` : null}
           </p>
         </div>
         {hasIndex && (
@@ -841,10 +844,7 @@ function Investment({
   pricing: ProposalPricing;
   meta?: ProposalMeta;
 }) {
-  const validityDays = meta?.validityDays ?? 14;
-  const validUntil = meta?.preparedAt
-    ? addDays(new Date(meta.preparedAt), validityDays)
-    : null;
+  const validUntil = validUntilOf(meta);
   const tax = taxRows(pricing.taxes, formatINR);
 
   return (

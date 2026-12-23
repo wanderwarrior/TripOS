@@ -27,6 +27,7 @@ import {
 import { isLegacyTemplate } from "@/lib/templates";
 import { Fade, TemplatePdfDocument } from "./template-pdf";
 import { OptionsPdf } from "./options-pdf";
+import { validUntilOf } from "@/lib/proposal-validity";
 
 // --- design tokens --------------------------------------------------------
 
@@ -443,8 +444,8 @@ function CoverPage({
             </Text>
           )}
           <Text style={styles.coverFooterText}>
-            Prepared {fmtDate(meta.preparedAt)} · Valid for {meta.validityDays}{" "}
-            days
+            Prepared {fmtDate(meta.preparedAt)} · Valid until{" "}
+            {fmtDate(validUntilOf(meta) ?? addDays(meta.preparedAt, meta.validityDays))}
           </Text>
         </View>
       </View>
@@ -731,7 +732,7 @@ function PricingBlock({
 }) {
   const { pricing, meta } = snapshot;
   if (!pricing) return null;
-  const validUntil = addDays(meta.preparedAt, meta.validityDays);
+  const validUntil = validUntilOf(meta) ?? addDays(meta.preparedAt, meta.validityDays);
   const tax = taxRows(pricing.taxes, formatINR);
 
   return (

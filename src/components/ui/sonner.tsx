@@ -1,20 +1,35 @@
 "use client";
 import { Toaster as SonnerToaster, toast } from "sonner";
-import { REDACTED_ERROR_MARKER } from "@/lib/action-error";
+import { NEW_VERSION_MESSAGE, REDACTED_ERROR_MARKER, isNewVersionText } from "@/lib/action-error";
 
 // In production Next.js replaces every server-action error message with a long
 // "An error occurred in the Server Components render…" notice. Call sites that
 // pass e.message straight to toast.error would show that to the agent; swap it
 // for a plain sentence here, once, for the whole app. (Use errorMessage() from
 // lib/action-error at call sites to show the action's own message.)
+//
+// A page left open across a deploy can't reach the server's actions any more
+// ("Server Action … was not found on the server"). Every failed call would
+// toast that; show one lasting notice with a Reload button instead.
 const showError = toast.error;
-toast.error = ((message, data) =>
-  showError(
+toast.error = ((message, data) => {
+  if (typeof message === "string" && isNewVersionText(message)) return promptReload();
+  return showError(
     typeof message === "string" && message.includes(REDACTED_ERROR_MARKER)
       ? "Something went wrong. Check what you entered and try again."
       : message,
     data
-  )) as typeof toast.error;
+  );
+}) as typeof toast.error;
+
+/** The one "tripOS was updated" notice: stays until the agent reloads. */
+export function promptReload() {
+  return showError(NEW_VERSION_MESSAGE, {
+    id: "tripos-new-version",
+    duration: Infinity,
+    action: { label: "Reload", onClick: () => window.location.reload() },
+  });
+}
 
 // While the cookie banner is open it sets --cookie-banner-h on <html>
 // (see cookie-consent.tsx); lift toasts above it so neither hides the other.

@@ -12,7 +12,7 @@ export const MARKETING_FAQS: FaqItem[] = [
   },
   {
     q: "Do I need a card to try tripOS?",
-    a: "Not to sign up or build your first itinerary. To open it in full, share proposals, download PDFs or create more trips, start the 7-day free trial by picking a plan and approving autopay on Razorpay. Nothing is charged for 7 days, though your bank may place a small verification charge and refund it. Cancel in Billing before day 7 and you pay nothing.",
+    a: "Not to sign up, or to build your first proposal and send it to your client. For more trips, start the 7-day free trial by picking a plan and approving autopay on Razorpay. Nothing is charged for the plan for 7 days; Razorpay takes ₹5 to check your payment method and refunds it automatically. Cancel in Billing before day 7 and you pay nothing.",
   },
   {
     q: "Do I need a demo or an onboarding call?",

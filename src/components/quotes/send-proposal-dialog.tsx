@@ -20,7 +20,8 @@ import {
 import { ShareOnWhatsappButton } from "@/components/whatsapp/share-on-whatsapp-button";
 import { WHATSAPP_API_ENABLED } from "@/lib/features";
 import { generateShareTokenAction, markQuoteSentAction } from "@/server/actions/quotes";
-import { addDays, cn, formatINR } from "@/lib/utils";
+import { cn, formatINR } from "@/lib/utils";
+import { validUntilOf } from "@/lib/proposal-validity";
 
 type Channel = "whatsapp" | "email" | "link";
 
@@ -42,6 +43,7 @@ export function SendProposalDialog({
   dateRange,
   validityDays = 14,
   preparedAt,
+  validUntil: validUntilProp = null,
   shareToken,
   optionCount = 0,
   quoteStatus = null,
@@ -60,6 +62,8 @@ export function SendProposalDialog({
   dateRange?: string | null;
   validityDays?: number;
   preparedAt?: string | null;
+  /** When the price holds until (never past the supplier's rates). */
+  validUntil?: string | null;
   shareToken?: string | null;
   /** Package options on the link (0/1 = a single proposal). perPerson is then the lowest. */
   optionCount?: number;
@@ -118,13 +122,10 @@ export function SendProposalDialog({
     return `${origin}/share/${token}`;
   }, [token]);
 
-  const validUntil = preparedAt
-    ? addDays(new Date(preparedAt), validityDays).toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
-    : null;
+  const until = validUntilOf({ preparedAt, validityDays, validUntil: validUntilProp });
+  const validUntil = until?.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) ?? null;
+  // The supplier's rates end before the usual validity: say why the date is sooner.
+  const supplierCapped = !!(until && preparedAt && until.getTime() < new Date(preparedAt).getTime() + validityDays * 86_400_000 - 60_000);
 
   function copyLink() {
     if (!shareUrl) return; // token still minting — button is disabled anyway
@@ -237,14 +238,16 @@ export function SendProposalDialog({
 
             <div>
               <label className="text-[11px] font-medium text-ink-2 block mb-1.5">
-                Quote valid for
+                Quote valid until
               </label>
               <div className="flex items-center gap-2 h-10 rounded-[9px] border border-line bg-paper px-3 text-sm text-ink">
                 <Clock className="h-[15px] w-[15px] text-muted" />
-                <span className="font-mono tabular-nums">{validityDays}</span> days
                 {validUntil ? (
-                  <span className="text-muted text-xs">· until {validUntil}</span>
-                ) : null}
+                  <span className="tabular-nums">{validUntil}</span>
+                ) : (
+                  <span><span className="font-mono tabular-nums">{validityDays}</span> days</span>
+                )}
+                {supplierCapped ? <span className="text-muted text-xs">· the supplier’s rates end then</span> : null}
               </div>
             </div>
           </div>

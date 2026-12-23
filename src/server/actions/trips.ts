@@ -9,7 +9,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { parseInput, UserError } from "@/lib/action-error";
 import { assertCan, requireAgency } from "@/lib/session";
-import { generateItineraryAI, generateTripFromBriefAI } from "@/lib/ai";
+import { departureDayPlans, generateItineraryAI, generateTripFromBriefAI, withNightlyMeals } from "@/lib/ai";
 import { attachTripPhotos } from "@/server/services/trip-photos";
 import { logActivity } from "@/server/helpers/log-activity";
 import { recomputeContactStatus } from "@/server/helpers/contact-status";
@@ -116,12 +116,16 @@ export async function createTripAction(input: CreateTripInput) {
     // summary / activities but never echoes agent-owned facts — without this
     // the proposal would lose the exact cities and meal chips the agent set.
     if (!content.days.length) throw new UserError("No itinerary generated. Please try again.");
-    const plans = data.dayPlans;
+    // The departure day keeps only the last night's breakfast, not the last
+    // stop's plan (see departureDayPlans).
+    const plans = departureDayPlans(data.dayPlans);
     const merged =
       plans && plans.length > 0
         ? {
             ...content,
-            days: content.days.map((day, i) => {
+            // Meal chips by night, also when the offline writer (which sets
+            // none) stood in for the model.
+            days: withNightlyMeals(content.days.map((day, i) => {
               const plan = plans[i];
               if (!plan) return day;
               return {
@@ -133,7 +137,7 @@ export async function createTripAction(input: CreateTripInput) {
                 // too so a misbehaving model can't slip extras onto the trip.
                 activities: plan.activities ?? [],
               };
-            }),
+            })),
           }
         : content;
 

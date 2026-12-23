@@ -35,11 +35,13 @@ export async function saveImportDraftAction(id: string, draft: unknown) {
   if (row.status === "CONVERTED") throw new UserError("This quote is already a proposal. Edit it from the trip.");
   if (row.status === "PROCESSING") throw new UserError("Still reading this quote. Try again in a moment.");
   const clean = normalizeDraft(draft);
-  await prisma.supplierImport.update({
+  const saved = await prisma.supplierImport.update({
     where: { id },
     data: { draft: clean as object, status: "READY" },
+    select: { updatedAt: true },
   });
-  return { ok: true as const };
+  // The review keeps unsaved edits on the device against this version.
+  return { ok: true as const, version: saved.updatedAt.toISOString() };
 }
 
 /** Delete an import and its stored document. Proposals already made stay. */

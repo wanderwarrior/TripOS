@@ -231,6 +231,65 @@ export function inferMealsFromPlan(plan?: string | null): DayMeals {
   return meals;
 }
 
+/**
+ * Meals by day from where the travellers sleep. `nightPlans[i]` is the meal
+ * plan of the night after day i (null when there is none, as after check-out
+ * on the last day). A night's plan gives lunch (full board) and dinner on its
+ * own day and breakfast the next morning: so no hotel breakfast on arrival
+ * day, and on departure day only the last night's breakfast.
+ */
+export function mealsByNight(nightPlans: (string | null | undefined)[]): DayMeals[] {
+  return nightPlans.map((plan, i) => {
+    const tonight = inferMealsFromPlan(plan);
+    const lastNight = i > 0 ? inferMealsFromPlan(nightPlans[i - 1]) : {};
+    const meals: DayMeals = {};
+    if (lastNight.breakfast) meals.breakfast = true;
+    if (tonight.lunch) meals.lunch = true;
+    if (tonight.dinner) meals.dinner = true;
+    return meals;
+  });
+}
+
+/**
+ * Each day's meals from the meal plans, by night (see mealsByNight). The last
+ * of several days is the departure: no night of its own. Days with no plan
+ * on either side keep the meals they have.
+ */
+export function withNightlyMeals<T extends { mealPlan?: string | null; meals?: DayMeals }>(days: T[]): T[] {
+  const nights = days.map((d, i) => (i === days.length - 1 && days.length > 1 ? null : d.mealPlan ?? null));
+  const meals = mealsByNight(nights);
+  return days.map((d, i) => (nights[i] || (i > 0 && nights[i - 1]) ? { ...d, meals: meals[i] } : d));
+}
+
+/**
+ * The departure day (the last of several) has no night of its own, but the
+ * wizard gives it the last stop's plan: an all-meals houseboat would make the
+ * day the travellers fly home read "breakfast, lunch and dinner". Its plan is
+ * the last night's breakfast, if that included one.
+ */
+export function departureDayPlans<T extends { mealPlan?: string | null }>(plans: T[] | undefined): T[] | undefined {
+  if (!plans || plans.length < 2) return plans;
+  const breakfast = inferMealsFromPlan(plans[plans.length - 2].mealPlan).breakfast ? "Breakfast (CP)" : null;
+  return [...plans.slice(0, -1), { ...plans[plans.length - 1], mealPlan: breakfast }];
+}
+
+/** The meals included on each day of the agent's plan (see mealsByNight). */
+function planMeals(input: Pick<GenerateInput, "days" | "dayPlans">): DayMeals[] {
+  const plans = input.dayPlans ?? [];
+  return mealsByNight(
+    Array.from({ length: input.days }, (_, i) => (i === input.days - 1 && input.days > 1 ? null : plans[i]?.mealPlan ?? null))
+  );
+}
+
+/** "breakfast and dinner", "breakfast, lunch and dinner", or "none". */
+function mealsText(m: DayMeals | undefined): string {
+  const list = [m?.breakfast && "breakfast", m?.lunch && "lunch", m?.dinner && "dinner"].filter((x): x is string => !!x);
+  if (!list.length) return "none";
+  return list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}` : list[0];
+}
+
+const hasMealPlans = (input: Pick<GenerateInput, "dayPlans">) => Boolean(input.dayPlans?.some((p) => p?.mealPlan?.trim()));
+
 // ---------------------------------------------------------------------------
 // AI generation
 // ---------------------------------------------------------------------------
@@ -307,6 +366,7 @@ function renderDayBriefs(input: GenerateInput): string {
   const plans = input.dayPlans ?? [];
   if (plans.every((p) => !isStructured(p))) return "";
   const roles = dayRoles(input);
+  const meals = hasMealPlans(input) ? planMeals(input) : null;
   const lines = Array.from({ length: input.days }, (_, i) => {
     const plan = plans[i];
     const parts: string[] = [];
@@ -323,6 +383,7 @@ function renderDayBriefs(input: GenerateInput): string {
       parts.push(`Room type: ${plan.roomType.trim()}`);
     }
     if (plan?.mealPlan?.trim()) parts.push(`Meal plan: ${plan.mealPlan.trim()}`);
+    if (meals) parts.push(`Meals included today: ${mealsText(meals[i])}`);
     if (plan?.activities && plan.activities.length > 0) {
       parts.push(
         `Activities, in this order: ${plan.activities.map((a) => activityLine(plan.city, a)).join("; ")}`
@@ -352,7 +413,7 @@ Rules for the plan:
 - On arrival, transfer and departure days, describe the travel plainly and keep the rest light.
 - A day without activities is a free day: suggest the mood (a slow breakfast, a stroll, shopping, rest) without naming specific attractions.
 - If a transfer note is given, put it in "notes".
-- "foodNote" follows the meal plan exactly (CP = breakfast; MAP = breakfast and dinner; AP = all meals; AI = all-inclusive; EP = room only).`;
+- "foodNote" names exactly the day's "Meals included today" and no other meal. A night's meal plan gives dinner (and lunch on full board) that day and breakfast the next morning, so arrival day has no hotel breakfast and departure day only breakfast.`;
 }
 
 export function buildPrompt(input: GenerateInput) {
@@ -389,7 +450,7 @@ Return JSON ONLY, no commentary:
       "title": "Day 1: a short, specific headline for the day (at most 8 words after the colon)",
       "summary": "One paragraph of 3–5 sentences that walks through the day in order, morning to evening, naming the day's activities.",
       "activities": ["only the agent's activities for this day, verbatim; [] if none"],
-      "foodNote": "One sentence: what the meal plan covers, plus a local dish worth trying or how vegetarian and Jain travellers are catered for. No restaurant names.",
+      "foodNote": "One sentence: the meals included that day, exactly as listed, plus a local dish worth trying or how vegetarian and Jain travellers are catered for. No restaurant names.",
       "notes": "1–3 short practical tips for the day: timings, dress code, what to carry, approximate travel times."
     }
   ]
@@ -405,25 +466,30 @@ Tone by travel type: Honeymoon → romantic and private; Family → easy pacing,
  * the agent's (never the model's), and the agent's city and meal plan win.
  */
 export function enforcePlan(content: ItineraryContent, input: GenerateInput): ItineraryContent {
-  const plans = input.dayPlans;
-  if (!plans?.length) return { ...content, days: content.days.map((d) => ({ ...d, activities: [] })) };
+  const plans = departureDayPlans(input.dayPlans);
+  if (!plans?.length) return { ...content, days: withNightlyMeals(content.days.map((d) => ({ ...d, activities: [] }))) };
   return {
     ...content,
-    days: content.days.map((day, i) => {
-      const plan = plans[i];
-      return {
-        ...day,
-        city: plan?.city ?? day.city ?? null,
-        mealPlan: plan?.mealPlan ?? day.mealPlan ?? null,
-        activities: plan?.activities ?? [],
-      };
-    }),
+    days: withNightlyMeals(
+      content.days.map((day, i) => {
+        const plan = plans[i];
+        return {
+          ...day,
+          city: plan?.city ?? day.city ?? null,
+          // The plan's own value, even when empty: a departure day has none.
+          mealPlan: plan ? plan.mealPlan ?? null : day.mealPlan ?? null,
+          activities: plan?.activities ?? [],
+        };
+      }),
+    ),
   };
 }
 
 export async function generateItineraryAI(
-  input: GenerateInput
+  request: GenerateInput
 ): Promise<ItineraryContent> {
+  // The prompt, the fallback and enforcePlan all read the fixed departure day.
+  const input: GenerateInput = { ...request, dayPlans: departureDayPlans(request.dayPlans) };
   if (!genai) {
     return mockItinerary(input);
   }
@@ -539,6 +605,7 @@ export async function regenerateDayAI(
   dayIndex: number,
   currentDay: ItineraryDay
 ): Promise<ItineraryDay> {
+  input = { ...input, dayPlans: departureDayPlans(input.dayPlans) };
   const plan = input.dayPlans?.[dayIndex] ?? null;
   const fallback = (): ItineraryDay => {
     const mock = mockItinerary(input);
@@ -562,6 +629,8 @@ export async function regenerateDayAI(
     );
   }
   if (plan?.mealPlan?.trim()) briefLines.push(`Meal plan: ${plan.mealPlan.trim()}`);
+  // The day's meal chips are what the proposal shows: the prose says the same.
+  if (hasMealPlans(input)) briefLines.push(`Meals included today: ${mealsText(currentDay.meals ?? planMeals(input)[dayIndex])}`);
   const role = roleLine(dayRoles(input)[dayIndex] ?? { kind: "stay" });
   if (role) briefLines.unshift(role);
   if (plan?.activities && plan.activities.length > 0) {
@@ -590,7 +659,7 @@ Return JSON ONLY in this exact shape (just this single day, no array):
 {
   "title": "Day ${dayIndex + 1}: ...",
   "summary": "One paragraph of 3–5 sentences that walks through the day in order, naming the day's activities.",
-  "foodNote": "One sentence: what the meal plan covers, plus a local dish worth trying or how vegetarian travellers are catered for. No restaurant names.",
+  "foodNote": "One sentence: the meals included today, exactly as listed, plus a local dish worth trying or how vegetarian travellers are catered for. No restaurant names.",
   "notes": "1–3 short practical tips: timings, dress code, what to carry, approximate travel times."
 }`;
 
@@ -712,19 +781,19 @@ export function blankDay(index: number): ItineraryDay {
   };
 }
 
-function mealSentence(plan?: string | null): string {
-  const meals = inferMealsFromPlan(plan);
+function mealSentence(meals: DayMeals): string {
   const covered = [meals.breakfast && "breakfast", meals.lunch && "lunch", meals.dinner && "dinner"].filter(
     Boolean
   ) as string[];
   if (covered.length === 0) return "Meals are at your own pace today; vegetarian options are easy to find.";
   const list = covered.length > 1 ? `${covered.slice(0, -1).join(", ")} and ${covered[covered.length - 1]}` : covered[0];
-  return `${list[0].toUpperCase()}${list.slice(1)} at the hotel ${covered.length > 1 ? "are" : "is"} included; vegetarian options are available.`;
+  return `${list[0].toUpperCase()}${list.slice(1)} ${covered.length > 1 ? "are" : "is"} included today; vegetarian options are available.`;
 }
 
 /** Offline itinerary (no Gemini key, or the model failed): plain, accurate prose. */
 function mockItinerary(input: GenerateInput): ItineraryContent {
   const roles = dayRoles(input);
+  const meals = planMeals(input);
   const cityNames = [
     ...new Set((input.dayPlans ?? []).map((p) => p.city?.trim()).filter((c): c is string => Boolean(c))),
   ];
@@ -775,7 +844,7 @@ function mockItinerary(input: GenerateInput): ItineraryContent {
         title,
         summary: summary.trim(),
         activities: acts,
-        foodNote: mealSentence(plan?.mealPlan),
+        foodNote: mealSentence(meals[i]),
         notes: plan?.transferNote?.trim()
           ? [plan.transferNote.trim(), ...tips].join(" ")
           : tips.join(" ") || travelNote,
@@ -981,7 +1050,7 @@ function normalizeBriefResult(raw: unknown, brief: string): BriefResult {
 
   return {
     trip,
-    itinerary: { summary, days: itineraryDays },
+    itinerary: { summary, days: withNightlyMeals(itineraryDays) },
   };
 }
 

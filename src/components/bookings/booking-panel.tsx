@@ -34,6 +34,7 @@ import { deletePaymentAction } from "@/server/actions/payments";
 import { createDraftInvoiceAction } from "@/server/actions/invoices";
 import { PAYMENT_TYPE_LABEL } from "@/lib/crm";
 import { cn, formatDate, formatINR } from "@/lib/utils";
+import { errorMessage } from "@/lib/action-error";
 
 type InvoiceShortcut = {
   id: string;
@@ -85,9 +86,7 @@ export function BookingPanel({
         toast.success("Draft invoice created");
         router.push(`/invoices/${r.id}`);
       } catch (e) {
-        toast.error(
-          e instanceof Error ? e.message : "Couldn't create invoice"
-        );
+        toast.error(errorMessage(e, "Couldn't create invoice"));
       }
     });
   }
@@ -109,7 +108,7 @@ export function BookingPanel({
         await cancelBookingAction(booking.id);
         toast.success("Booking cancelled");
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't cancel");
+        toast.error(errorMessage(e, "Couldn't cancel"));
       }
     });
   }
@@ -320,7 +319,7 @@ function PaymentRow({
         }
         toast.success("Payment deleted");
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't delete");
+        toast.error(errorMessage(e, "Couldn't delete"));
       }
     });
   }

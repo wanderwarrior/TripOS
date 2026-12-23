@@ -14,6 +14,8 @@ import {
   tripStyleTheme,
 } from "@/lib/proposal-branding";
 import { resolveTemplate } from "@/lib/templates";
+import { proposalValidUntil } from "@/lib/proposal-validity";
+import { supplierRatesEnd } from "@/server/services/proposal-validity";
 
 export async function loadProposalData(
   tripId: string,
@@ -64,6 +66,8 @@ export async function loadProposalData(
   // Trip policies (e.g. the supplier's cancellation rules) lead the terms.
   const terms = composeTerms(itinerary, branding.showTerms ? agency.terms : null);
   const preparedAt = (quote?.updatedAt ?? trip.updatedAt).toISOString();
+  // Never past the supplier's own rates when the quote came from an import.
+  const validUntil = proposalValidUntil(preparedAt, await supplierRatesEnd(quote?.sourceImportId, agencyId));
   return {
     trip,
     quote,
@@ -83,7 +87,7 @@ export async function loadProposalData(
       branding: { ...branding, showTerms: !!terms },
       options,
       recipientName: trip.contact?.name ?? null,
-      meta: { version: quote?.version, preparedAt, validityDays: 14 },
+      meta: { version: quote?.version, preparedAt, validityDays: 14, validUntil },
     },
   };
 }

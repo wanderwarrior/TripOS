@@ -26,6 +26,7 @@ import {
   setAgencyPlanAction,
 } from "@/server/actions/platform";
 import { formatDate } from "@/lib/utils";
+import { errorMessage } from "@/lib/action-error";
 
 type Activity = {
   contacts: number;
@@ -150,7 +151,7 @@ function AgencyRow({ a }: { a: Row }) {
           toast.error(res.error || "Action failed");
         }
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Action failed");
+        toast.error(errorMessage(e, "Action failed"));
       }
     });
   }

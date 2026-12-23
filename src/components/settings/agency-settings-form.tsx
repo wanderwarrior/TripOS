@@ -22,6 +22,7 @@ import {
 } from "@/server/actions/agency-settings";
 import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 import { INDIA_STATES } from "@/lib/gst";
+import { errorMessage } from "@/lib/action-error";
 
 const TAX_SCHEMES = [
   { value: "GST_5_NO_ITC", label: "5% (without ITC) — Tour operator default" },
@@ -127,7 +128,7 @@ export function AgencySettingsForm({
         toast.success("Settings saved");
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't save");
+        toast.error(errorMessage(e, "Couldn't save"));
       }
     });
   }

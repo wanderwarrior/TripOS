@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { setTripTemplateAction } from "@/server/actions/itineraries";
 import { TEMPLATES, type TemplateId } from "@/lib/templates";
 import { Swatches, TemplatePicker, type GalleryData } from "@/components/proposals/template-gallery";
+import { errorMessage } from "@/lib/action-error";
 
 /** "Design: Journey" button that opens the picker for one trip. */
 export function TripDesignControl({
@@ -30,7 +31,7 @@ export function TripDesignControl({
     try {
       await setTripTemplateAction(tripId, id);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't change the design");
+      toast.error(errorMessage(e, "Couldn't change the design"));
       throw e;
     }
     toast.success(`${TEMPLATES[id].name} is now this trip's design`, {

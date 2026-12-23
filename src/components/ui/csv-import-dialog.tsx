@@ -13,6 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { errorMessage } from "@/lib/action-error";
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
@@ -97,7 +98,7 @@ export function CsvImportDialog<Row>({
         reset();
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : `Couldn't import ${noun.many}`);
+        toast.error(errorMessage(e, `Couldn't import ${noun.many}`));
       }
     });
   }

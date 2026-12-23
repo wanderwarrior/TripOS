@@ -30,6 +30,7 @@ import {
   type ProposalSettings,
 } from "@/lib/proposal-branding";
 import { isLegacyTemplate, resolveTemplate, type TemplateId } from "@/lib/templates";
+import { quoteValidUntil } from "@/server/services/proposal-validity";
 
 const PROPOSAL_INCLUDE = {
   items: { orderBy: { position: "asc" as const } },
@@ -115,6 +116,8 @@ export type ProposalPdfSnapshot = {
     version: number;
     preparedAt: Date;
     validityDays: number;
+    /** When the price holds until (never past the supplier's rates); older snapshots lack it. */
+    validUntil?: string | null;
   };
 };
 
@@ -155,6 +158,7 @@ function buildSnapshot(
     };
   },
   group: OptionGroupView | null = null,
+  validUntil: string | null = null,
 ): ProposalPdfSnapshot {
   const settings = quote.trip.agency.settings;
   const agencyData = buildProposalAgency(settings, quote.trip.agency.name);
@@ -237,6 +241,7 @@ function buildSnapshot(
       version: quote.version,
       preparedAt: quote.updatedAt,
       validityDays: 14,
+      validUntil,
     },
   };
 }
@@ -294,9 +299,8 @@ async function withOptions(quote: IncludedQuote, wanted?: string | null): Promis
   const shared = (quote.trip.itineraries[0]?.content ?? null) as ItineraryContent | null;
   const tax = proposalTaxContext(quote.trip.agency.settings, quote.trip.destination);
   const group = await loadOptionGroup(quote, shared, quote.trip.travelers, wanted, tax);
-  if (!group || group.selectedId === quote.id) return buildSnapshot(quote, group);
-  const chosen = await findIncluded(group.selectedId);
-  return buildSnapshot(chosen ?? quote, group);
+  const shown = !group || group.selectedId === quote.id ? quote : (await findIncluded(group.selectedId)) ?? quote;
+  return buildSnapshot(shown, group, await quoteValidUntil(shown, shown.trip.agencyId));
 }
 
 /** Fetch by quoteId — caller is responsible for agency-tenancy auth. */

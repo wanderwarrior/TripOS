@@ -29,12 +29,14 @@ import { inferMealsFromPlan, readDay, type ItineraryContent, type ItineraryDay }
 import { MEAL_PLANS } from "@/lib/meal-plans";
 import { TEMPLATES, TEMPLATE_ORDER, type TemplateId } from "@/lib/templates";
 import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
+import { errorMessage, isNewVersionError } from "@/lib/action-error";
+import { dropEdits, editsToRestore, keepEdits, keptEdits, settleEdits } from "@/lib/unsaved-edits";
 import { cn } from "@/lib/utils";
 
 const AUTOSAVE_MS = 1200;
 const RETRY_MS = 5000;
 
-type Status = "saved" | "saving" | "unsaved" | "error" | "conflict";
+type Status = "saved" | "saving" | "unsaved" | "error" | "conflict" | "stale";
 
 /**
  * The itinerary customizer: simple controls on the left, the client's view
@@ -81,11 +83,21 @@ export function TripStudio({
   // Set once another tab saved first: autosave stops so this stale copy
   // can't overwrite the newer itinerary.
   const conflicted = useRef(false);
+  // Edits stay on this device until the server has them (see unsaved-edits).
+  // Set once tripOS was deployed while this page was open: saving needs a
+  // reload then, so autosave stops and only keeps the edits here.
+  const keepKey = `studio:${tripId}`;
+  const stale = useRef(false);
+  const loaded = useRef(content);
 
   const flush = useCallback(async (): Promise<void> => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
     if (conflicted.current) return;
+    if (stale.current) {
+      if (version.current) keepEdits(keepKey, latest.current, version.current);
+      return;
+    }
     if (saving.current) {
       await saving.current;
       if (edits.current === 0) return;
@@ -93,6 +105,7 @@ export function TripStudio({
     if (edits.current === 0) return;
     const pending = edits.current;
     const snapshot = latest.current;
+    if (version.current) keepEdits(keepKey, snapshot, version.current);
     setStatus("saving");
     let failed = false;
     saving.current = (async () => {
@@ -109,24 +122,32 @@ export function TripStudio({
           return;
         }
         version.current = res.version;
+        settleEdits(keepKey, snapshot, res.version);
         // Edits made while saving stay pending for the next save.
         edits.current -= pending;
         setStatus(edits.current === 0 ? "saved" : "unsaved");
-      } catch {
+      } catch (e) {
+        failed = true;
+        if (isNewVersionError(e)) {
+          // Retrying can't work until a reload; the toaster shows one lasting Reload notice.
+          stale.current = true;
+          setStatus("stale");
+          toast.error(errorMessage(e, ""));
+          return;
+        }
         setStatus("error");
         // One toast, updated in place: autosave retries, so a dropped
         // connection must not stack a new error every few seconds.
-        toast.error("Couldn't save your changes. Check your connection; we'll keep trying.", { id: "studio-save" });
-        failed = true;
+        toast.error(errorMessage(e, "Couldn't save your changes. Check your connection; we'll keep trying."), { id: "studio-save" });
       } finally {
         saving.current = null;
       }
     })();
     await saving.current;
     if (!failed) toast.dismiss("studio-save");
-    if (edits.current > 0 && !timer.current && !conflicted.current)
+    if (edits.current > 0 && !timer.current && !conflicted.current && !stale.current)
       timer.current = setTimeout(() => void flush(), failed ? RETRY_MS : AUTOSAVE_MS);
-  }, [tripId]);
+  }, [tripId, keepKey]);
 
   const update = useCallback(
     (fn: (c: ItineraryContent) => ItineraryContent) => {
@@ -137,7 +158,7 @@ export function TripStudio({
         return next;
       });
       edits.current += 1;
-      setStatus(conflicted.current ? "conflict" : "unsaved");
+      setStatus(conflicted.current ? "conflict" : stale.current ? "stale" : "unsaved");
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => void flush(), AUTOSAVE_MS);
     },
@@ -146,6 +167,29 @@ export function TripStudio({
 
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
+  }, []);
+
+  // Bring back edits that never reached the server (a failed save, a closed
+  // tab, a deploy mid-edit), if the server still has the version they were
+  // made on.
+  useEffect(() => {
+    if (!canEdit || !initialVersion) return;
+    const kept = keptEdits<ItineraryContent>(keepKey);
+    const restore = editsToRestore(kept, initialVersion, loaded.current);
+    if (!kept || !restore) return dropEdits(keepKey);
+    update(() => restore);
+    const at = new Date(kept.at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+    // A tick later: the toaster comes after the page in the layout, so it only
+    // starts listening once this first render's effects have run.
+    const later = setTimeout(() =>
+      toast.info(`Brought back your unsaved edits from ${at}.`, {
+        duration: 10000,
+        action: { label: "Discard", onClick: () => update(() => loaded.current) },
+      })
+    );
+    return () => clearTimeout(later);
+    // Once, on open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useUnsavedChanges(status === "unsaved" || status === "saving" || status === "error");
   // (A conflicted tab has nothing it can save, so leaving it never warns.)
@@ -347,6 +391,7 @@ function SaveStatus({ status, canEdit }: { status: Status; canEdit: boolean }) {
     ),
     unsaved: <>Unsaved changes</>,
     error: <span className="text-bad">Not saved. Check your connection.</span>,
+    stale: <span className="text-bad">Not saved yet · kept on this device · reload to save</span>,
     conflict: (
       <span className="text-bad">
         Changed elsewhere.{" "}

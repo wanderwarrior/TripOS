@@ -31,6 +31,7 @@ import {
   interpolateTemplate,
 } from "@/lib/whatsapp/templates";
 import { upsertTemplateAction } from "@/server/actions/whatsapp";
+import { errorMessage } from "@/lib/action-error";
 
 type Variable = { key: string; label: string; example?: string };
 
@@ -121,7 +122,7 @@ export function TemplateEditor({
         setOpen(false);
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't save");
+        toast.error(errorMessage(e, "Couldn't save"));
       }
     });
   }

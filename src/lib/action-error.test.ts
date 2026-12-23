@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
-import { actionError, errorMessage, parseInput, UserError } from "./action-error";
+import { actionError, errorMessage, isNewVersionError, isNewVersionText, isUserError, NEW_VERSION_MESSAGE, parseInput, UserError } from "./action-error";
 
 const redacted = Object.assign(
   new Error("An error occurred in the Server Components render. The specific message is omitted in production builds to avoid leaking sensitive details."),
@@ -68,5 +68,33 @@ describe("actionError", () => {
   it("re-throws Next's redirect signal", () => {
     const redirect = Object.assign(new Error("NEXT_REDIRECT"), { digest: "NEXT_REDIRECT;replace;/login;307;" });
     expect(() => actionError(redirect, "x")).toThrow("NEXT_REDIRECT");
+  });
+});
+
+describe("a page left open across a deploy", () => {
+  // What the browser gets when it calls an action id the new build doesn't have.
+  const skew = Object.assign(new Error('Server Action "7f3a9c" was not found on the server. Read more: https://nextjs.org/docs/messages/failed-to-find-server-action'), { name: "UnrecognizedActionError" });
+
+  it("is told to reload, not shown Next's internals", () => {
+    expect(isNewVersionError(skew)).toBe(true);
+    // Recognised by message too, in case the name changes.
+    expect(isNewVersionError(new Error(skew.message))).toBe(true);
+    expect(errorMessage(skew, "Couldn't save")).toBe(NEW_VERSION_MESSAGE);
+    expect(isNewVersionText(skew.message)).toBe(true);
+    expect(isNewVersionText(NEW_VERSION_MESSAGE)).toBe(true);
+  });
+
+  it("leaves other errors alone", () => {
+    expect(isNewVersionError(new TypeError("Failed to fetch"))).toBe(false);
+    expect(isNewVersionError(redacted)).toBe(false);
+    expect(isNewVersionError(null)).toBe(false);
+    expect(isNewVersionText("Pick a vendor")).toBe(false);
+  });
+
+  it("tells a refusal (don't retry) from a failure (retry)", () => {
+    expect(isUserError(new UserError("This import was already converted."))).toBe(true);
+    expect(isUserError(Object.assign(new Error(redacted.message), { digest: new UserError("x").digest }))).toBe(true);
+    expect(isUserError(redacted)).toBe(false);
+    expect(isUserError(new TypeError("Failed to fetch"))).toBe(false);
   });
 });

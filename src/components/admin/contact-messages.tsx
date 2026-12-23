@@ -10,6 +10,7 @@ import {
   deleteContactMessageAction,
 } from "@/server/actions/contact";
 import { formatDate } from "@/lib/utils";
+import { errorMessage } from "@/lib/action-error";
 
 type Row = {
   id: string;
@@ -62,7 +63,7 @@ function MessageRow({ m }: { m: Row }) {
           toast.error(res.error || "Action failed");
         }
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Action failed");
+        toast.error(errorMessage(e, "Action failed"));
       }
     });
   }

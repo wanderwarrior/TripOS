@@ -9,6 +9,7 @@ import { ImageUpload } from "@/components/ui/image-upload";
 import { VideoUpload } from "@/components/ui/video-upload";
 import { updateHeroMediaAction } from "@/server/actions/platform";
 import { parseYouTubeId, youTubeBackgroundEmbedUrl } from "@/lib/video";
+import { errorMessage } from "@/lib/action-error";
 
 export function HeroVideoSettings({
   initialVideoUrl,
@@ -34,7 +35,7 @@ export function HeroVideoSettings({
         });
         toast.success("Hero video saved — it's live on the landing page.");
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't save");
+        toast.error(errorMessage(e, "Couldn't save"));
       }
     });
   }

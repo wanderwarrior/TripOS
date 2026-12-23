@@ -6,6 +6,7 @@ import { Loader2, Play } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { runAutomationsNowAction } from "@/server/actions/whatsapp";
+import { errorMessage } from "@/lib/action-error";
 
 export function RunAutomationsNowButton() {
   const router = useRouter();
@@ -31,7 +32,7 @@ export function RunAutomationsNowButton() {
         }
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't run");
+        toast.error(errorMessage(e, "Couldn't run"));
       }
     });
   }

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Film, Loader2, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { errorMessage } from "@/lib/action-error";
 
 const MAX_MB = 200;
 
@@ -81,7 +82,7 @@ export function VideoUpload({
 
       toast.success("Video uploaded");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Upload failed");
+      toast.error(errorMessage(e, "Upload failed"));
     } finally {
       setIsUploading(false);
     }

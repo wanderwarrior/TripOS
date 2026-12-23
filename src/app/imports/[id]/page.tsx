@@ -32,6 +32,7 @@ export default async function ImportReviewPage(props: { params: Promise<{ id: st
         note={row.status === "FAILED" ? `We couldn't read this automatically (${row.error ?? "unknown error"}). Fill in the details from the original.` : row.error}
         method={row.method}
         initial={draft}
+        version={row.updatedAt.toISOString()}
         trip={row.status === "CONVERTED" ? null : trip}
         contactId={sp.contactId ?? null}
         convertedTripId={row.status === "CONVERTED" ? row.tripId : null}

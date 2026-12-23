@@ -6,6 +6,7 @@ import { ArrowRight, Check, Eye, ListChecks, PartyPopper, Tag, X } from "lucide-
 import { toast } from "sonner";
 import { ImageUpload } from "@/components/ui/image-upload";
 import { saveAgencyLogoAction } from "@/server/actions/agency-settings";
+import { errorMessage } from "@/lib/action-error";
 
 // Shown once on the trip page right after /welcome builds the first
 // itinerary (?welcome=1). It clears the query so a refresh is quiet.
@@ -39,7 +40,7 @@ export function FirstTripCelebration({
       toast.success("Logo added. Your proposals and PDFs now carry it.");
     } catch (e) {
       setLogo(null);
-      toast.error(e instanceof Error ? e.message : "Couldn't save the logo. Try again in Settings → Agency.");
+      toast.error(errorMessage(e, "Couldn't save the logo. Try again in Settings → Agency."));
     } finally {
       setSavingLogo(false);
     }

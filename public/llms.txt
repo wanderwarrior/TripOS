@@ -1,6 +1,6 @@
 # tripOS
 
-> tripOS is software for small Indian travel agencies. It turns a customer enquiry, or a supplier's (DMC's) quote PDF, into a branded travel proposal with a day-by-day itinerary, Budget / Standard / Premium options and a price, shared as a web link, a PDF or a one-tap WhatsApp message. Accepted proposals become bookings with payments, vouchers and GST tax invoices. Prices are in INR. The first itinerary is free; after that a 7-day free trial starts with ₹0 charged, on a Razorpay autopay mandate.
+> tripOS is software for small Indian travel agencies. It turns a customer enquiry, or a supplier's (DMC's) quote PDF, into a branded travel proposal with a day-by-day itinerary, Budget / Standard / Premium options and a price, shared as a web link, a PDF or a one-tap WhatsApp message. Accepted proposals become bookings with payments, vouchers and GST tax invoices. Prices are in INR. The first proposal is free to build and send; after that a 7-day free trial starts on a Razorpay autopay mandate, with nothing charged for the plan (Razorpay's ₹5 verification payment is refunded).
 
 ## What tripOS does
 - AI itinerary builder: drafts a day-by-day itinerary from a short brief; the agent edits, reorders or regenerates any day.
@@ -16,7 +16,7 @@ Owner-led travel agencies and tour operators in India with 1–15 people, who cu
 
 ## Pricing (per agency, billed monthly, in INR)
 - Free to start: build your first proposal and send it to a client (full itinerary, your price, a client link or PDF), and try 2 supplier quote imports, before choosing a plan.
-- 7-day free trial: choose Starter or Pro and approve autopay on Razorpay. ₹0 is charged when the trial starts (your bank may place a small verification charge, which is refunded). Cancel in Billing before day 7 and nothing is charged; otherwise the first month is charged on day 7.
+- 7-day free trial: choose Starter or Pro and approve autopay on Razorpay. Nothing is charged for the plan when the trial starts (Razorpay takes ₹5 to check your payment method and refunds it automatically). Cancel in Billing before day 7 and nothing is charged; otherwise the first month is charged on day 7.
 - Starter: ₹1,499/month. Up to 3 team members, 100 AI itineraries a month, 30 supplier quote imports a month, Budget/Standard/Premium options, branded proposals and PDFs, quotes, bookings and GST invoices, one-tap WhatsApp sharing, online payment collection.
 - Pro: ₹4,999/month. Up to 15 team members, everything in Starter, unlimited AI itineraries, 200 supplier quote imports a month, reports and analytics, priority support.
 - Pricing page: https://thetripos.com/pricing
@@ -25,7 +25,7 @@ Owner-led travel agencies and tour operators in India with 1–15 people, who cu
 - Does tripOS do GST invoicing? Yes. It issues GST tax invoices with CGST + SGST or IGST chosen from the customer's place of supply, and sequential numbering per agency.
 - Can travel agents send proposals on WhatsApp with tripOS? Yes, with one tap: it opens WhatsApp on the agent's own phone or WhatsApp Web with the message and link ready, and the agent presses send.
 - Can it turn a supplier's quote into my own proposal? Yes. Upload the supplier's PDF; tripOS reads it into a draft proposal in your branding, without the supplier's name or net rates.
-- Is there a free trial? Your first proposal is free to build and send. Then a 7-day free trial with ₹0 charged today, on an autopay mandate you can cancel before day 7.
+- Is there a free trial? Your first proposal is free to build and send. Then a 7-day free trial: ₹0 for the plan today (Razorpay's ₹5 autopay check is refunded), on an autopay mandate you can cancel before day 7.
 
 ## Key pages
 - Home: https://thetripos.com
