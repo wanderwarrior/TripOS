@@ -166,8 +166,16 @@ const noteSchema = z.object({
 
 export async function addVendorNoteAction(input: z.infer<typeof noteSchema>) {
   const data = noteSchema.parse(input);
+  const user = await assertCan("vendor:update");
+  // Tenancy fence: a vendor id from another agency must not take a note.
+  const own = await prisma.vendor.findFirst({
+    where: { id: data.vendorId, agencyId: user.activeAgencyId },
+    select: { id: true },
+  });
+  if (!own) throw new Error("Vendor not found");
   await logActivity({
     vendorId: data.vendorId,
+    actorId: user.id,
     type: "NOTE",
     title: "Note added",
     body: data.body.trim(),

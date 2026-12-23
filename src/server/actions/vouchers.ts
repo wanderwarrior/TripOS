@@ -239,7 +239,9 @@ export async function restoreVoucherAction(snapshot: DeletedVoucherSnapshot) {
     data: {
       assignmentId: snapshot.assignmentId,
       voucherNumber: snapshot.voucherNumber,
-      shareToken: snapshot.shareToken,
+      // Keep the original link only if it looks like one we minted; the
+      // snapshot comes from the browser, so never accept a guessable token.
+      shareToken: /^[A-Za-z0-9_-]{32}$/.test(snapshot.shareToken ?? "") ? snapshot.shareToken : shareTokenFromBytes(),
       title: snapshot.title,
       content: snapshot.content as never,
       generatedAt: new Date(snapshot.generatedAt),

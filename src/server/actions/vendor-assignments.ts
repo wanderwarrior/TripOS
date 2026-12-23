@@ -362,6 +362,11 @@ export async function restoreVendorAssignmentAction(
     select: { id: true },
   });
   if (!trip) throw new Error("Trip not found");
+  // The snapshot comes from the browser: its vendor must be this agency's too.
+  if (snapshot.vendorId) {
+    const vendor = await prisma.vendor.findFirst({ where: { id: snapshot.vendorId, agencyId }, select: { id: true } });
+    if (!vendor) throw new Error("Vendor not found");
+  }
 
   const restored = await prisma.vendorAssignment.create({
     data: {

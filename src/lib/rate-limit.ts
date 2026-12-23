@@ -62,3 +62,17 @@ export function clientIpFrom(headers: Headers): string {
   if (xff) return xff.split(",")[0]!.trim();
   return headers.get("x-real-ip")?.trim() || "unknown";
 }
+
+/** Sign-in attempts allowed per window: per account, and per network address. */
+export const LOGIN_LIMITS = { perEmail: 10, perIp: 50, windowMs: 15 * 60_000 };
+
+/**
+ * Counts one password attempt. False once either the account or the address
+ * has used its allowance, so passwords can't be guessed at speed. The per-
+ * account limit holds even when the address header is spoofed.
+ */
+export function allowLoginAttempt(email: string, ip: string): boolean {
+  const byEmail = rateLimit(`login:email:${email}`, LOGIN_LIMITS.perEmail, LOGIN_LIMITS.windowMs);
+  const byIp = rateLimit(`login:ip:${ip}`, LOGIN_LIMITS.perIp, LOGIN_LIMITS.windowMs);
+  return byEmail.ok && byIp.ok;
+}

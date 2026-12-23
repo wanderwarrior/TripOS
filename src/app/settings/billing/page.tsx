@@ -19,6 +19,14 @@ import { CANCEL_REASONS } from "@/lib/growth-events";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Billing" };
 
+/** "30 Dec 2026, 3:25 am" in India time: the exact moment a trial converts. */
+function when(d: Date) {
+  return d.toLocaleString("en-IN", {
+    day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true,
+    timeZone: "Asia/Kolkata",
+  });
+}
+
 export default async function BillingPage(props: {
   searchParams: Promise<{ check?: string; pay?: string; approved?: string; cancelled?: string; promo?: string }>;
 }) {
@@ -49,11 +57,18 @@ export default async function BillingPage(props: {
   // A Razorpay subscription exists but its mandate isn't confirmed yet: the
   // owner still has to approve autopay (or the webhook is on its way).
   const key = popupCheckoutHost((await headers()).get("host")) ? checkoutKey() : null;
-  const awaiting = !!id?.startsWith("sub_") && !access.mandate && (access.needsUpgrade || access.trialActive);
+  // The autopay charge failed (Razorpay may still be retrying): not a checkout to approve.
+  const failed = access.status === "PAST_DUE" && !!id?.startsWith("sub_");
+  const awaiting = !!id?.startsWith("sub_") && !access.mandate && !failed && (access.needsUpgrade || access.trialActive);
+  const charging = access.chargePending ? PLANS[access.tier] : null;
 
   const status = isPreview(sub)
     ? "Free itinerary · trial not started"
-    : access.mandate && next
+    : failed
+      ? "Payment failed"
+      : charging
+        ? `${charging.name} · payment processing`
+        : access.mandate && next
       ? `Free trial · ${next.name} from ${formatDate(sub.trialEndsAt!)}`
       : access.trialActive
         ? "Trial until " + formatDate(sub.trialEndsAt!)
@@ -65,7 +80,9 @@ export default async function BillingPage(props: {
 
   const title = eligible
     ? `Start your ${TRIAL_MANDATE_DAYS}-day free trial`
-    : access.mandate
+    : failed
+      ? "Your last payment didn't go through"
+      : access.mandate
       ? "You're on a free trial"
       : access.needsUpgrade && trip
         ? "Turn your itinerary into a proposal"
@@ -73,12 +90,16 @@ export default async function BillingPage(props: {
 
   const lead = eligible
     ? `Pick a plan and approve autopay. ₹0 today: you get full access for ${TRIAL_MANDATE_DAYS} days, a reminder before any charge, and you can cancel in Billing before the trial ends.`
-    : access.mandate
+    : failed
+      ? "Your trips, quotes and clients are saved. Client links, PDFs and new trips are paused until a payment goes through."
+      : charging
+        ? `Razorpay is collecting your ${charging.name} payment of ${formatPlanPrice(charging.priceMonthly)}. You keep full access while it's confirmed.`
+        : access.mandate
       ? "Everything is unlocked. Your work stays saved whatever you decide."
       : access.graceUntil
         ? `From ${formatDate(access.graceUntil)}, client links, PDFs and new trips need a plan. Nothing is deleted.`
         : keepTrial || (awaiting && access.trialActive && sub.trialEndsAt)
-          ? `Your trial runs until ${formatDate(sub.trialEndsAt!)}. Set up autopay now and the first charge happens only when it ends.`
+          ? `Your trial runs until ${when(sub.trialEndsAt!)}. Set up autopay now and the first charge happens only when it ends.`
           : access.needsUpgrade
             ? "Your work stays saved. Unlock branded PDFs, shareable links and more trips."
             : "Manage your agency's plan here.";
@@ -95,7 +116,7 @@ export default async function BillingPage(props: {
           </p>
           <h1 className="tc-page-title mt-3">{title}</h1>
           <p className="mt-3 max-w-2xl text-muted">{lead}</p>
-          {sub.currentPeriodEnd && !access.needsUpgrade && (
+          {sub.currentPeriodEnd && !access.needsUpgrade && !charging && (
             <p className="mt-2">
               {sub.cancelAtPeriodEnd ? "Renewal stopped. Access through " : "Current period ends "}
               {formatDate(sub.currentPeriodEnd)}
@@ -114,7 +135,7 @@ export default async function BillingPage(props: {
         {searchParams.cancelled && !id && (
           <p role="status" className="mb-6 rounded-xl bg-ok-soft p-4 text-ok-ink">
             Autopay cancelled. Nothing will be charged
-            {access.trialActive && sub.trialEndsAt ? `, and you keep access until ${formatDate(sub.trialEndsAt)}` : ""}.
+            {access.trialActive && sub.trialEndsAt ? `, and you keep access until ${when(sub.trialEndsAt)}` : ""}.
           </p>
         )}
         {searchParams.promo === "invalid" && (
@@ -146,14 +167,33 @@ export default async function BillingPage(props: {
             {access.mandate && next ? (
               <div>
                 <h2 className="font-medium text-ink">
-                  Trial ends {formatDate(sub.trialEndsAt!)}. Then {next.name} at{" "}
+                  Trial ends {when(sub.trialEndsAt!)}. Then {next.name} at{" "}
                   {formatPlanPrice(next.priceMonthly)} a month through autopay.
                 </h2>
                 <p className="mt-1 text-sm text-muted">
-                  We email you before the first charge. Cancel before {formatDate(sub.trialEndsAt!)} and you
-                  won&rsquo;t be charged; you keep access until the trial ends.
+                  We email you before the first charge. Cancel before then and you won&rsquo;t be charged; you
+                  keep access until the trial ends.
                 </p>
               </div>
+            ) : null}
+            {failed ? (
+              <div className="space-y-2">
+                <p className="font-medium text-ink">
+                  Razorpay couldn&rsquo;t collect your {PLANS[sub.plan === "TRIAL" ? (sub.pendingPlan ?? "STARTER") : sub.plan].name} payment.
+                </p>
+                <p className="text-sm text-muted">
+                  Razorpay may retry the same UPI or card over the next few days: use Refresh status to see if it
+                  went through. To pay another way now, cancel this autopay below, then choose your plan again
+                  with another UPI app or card. Nothing is deleted.
+                </p>
+              </div>
+            ) : charging ? (
+              <>
+                <ActivationCheck every={30000} times={20} />
+                <p role="status" className="font-medium text-ink">
+                  Payment processing. Your plan stays active meanwhile; please don&rsquo;t pay again.
+                </p>
+              </>
             ) : null}
             {awaiting && searchParams.approved ? (
               <>
@@ -188,7 +228,7 @@ export default async function BillingPage(props: {
                 )}
               </div>
             ) : (
-              access.needsUpgrade && (
+              access.needsUpgrade && !failed && (
                 <>
                   <ActivationCheck />
                   <p>
@@ -199,7 +239,7 @@ export default async function BillingPage(props: {
               )
             )}
             <div className="flex flex-wrap items-center gap-3">
-              {(access.needsUpgrade && !awaiting ? ["resume", "refresh"] : ["refresh"]).map((action) => (
+              {(access.needsUpgrade && !awaiting && !failed ? ["resume", "refresh"] : ["refresh"]).map((action) => (
                 <form action={manageBilling} key={action}>
                   <input type="hidden" name="id" value={id} />
                   <input type="hidden" name="action" value={action} />
@@ -221,7 +261,9 @@ export default async function BillingPage(props: {
                 <summary className="cursor-pointer">
                   {access.mandate
                     ? "Cancel the trial before you're charged"
-                    : awaiting
+                    : failed
+                      ? "Cancel this autopay to pay another way"
+                      : awaiting
                       ? "Cancel this checkout"
                       : sub.firstPaidAt && !access.needsUpgrade
                         ? "Cancel subscription"
@@ -232,8 +274,10 @@ export default async function BillingPage(props: {
                   <input type="hidden" name="action" value="cancel" />
                   <p className="mb-3">
                     {access.mandate
-                      ? `This cancels autopay now. Nothing is charged, and you keep access until ${formatDate(sub.trialEndsAt!)}.`
-                      : awaiting
+                      ? `This cancels autopay now. Nothing is charged, and you keep access until ${when(sub.trialEndsAt!)}.`
+                      : failed
+                        ? "This cancels the failed autopay now, so nothing more is charged on it. Then choose a plan again below."
+                        : awaiting
                         ? "This cancels the autopay request you haven't approved yet. Nothing is charged."
                         : "This stops future renewals. Access continues through the paid period."}
                   </p>

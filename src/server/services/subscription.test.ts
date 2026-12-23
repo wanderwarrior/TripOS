@@ -1,0 +1,115 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Subscription } from "@prisma/client";
+
+// Access rules for each billing state (getEffectivePlan), with the clock fixed.
+const db = vi.hoisted(() => ({ row: null as Record<string, unknown> | null }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/prisma", () => ({
+  prisma: { subscription: { findUnique: async () => db.row } },
+}));
+
+import { getEffectivePlan } from "./subscription";
+
+const H = 3600e3;
+const D = 24 * H;
+// 23 Dec 2026, 10:00 IST.
+const NOW = new Date("2026-12-23T04:30:00Z").getTime();
+const at = (ms: number) => new Date(NOW + ms);
+
+function sub(over: Partial<Subscription>): Record<string, unknown> {
+  return {
+    agencyId: "ag", plan: "TRIAL", status: "TRIALING", trialEndsAt: null, currentPeriodEnd: null,
+    cancelAtPeriodEnd: false, providerSubId: null, pendingPlan: null, firstPaidAt: null,
+    previewSignupAt: null, updatedAt: new Date(0), ...over,
+  };
+}
+const access = async (over: Partial<Subscription>) => {
+  db.row = sub(over);
+  return getEffectivePlan("ag");
+};
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW);
+  delete process.env.BILLING_GRACE_UNTIL;
+});
+afterEach(() => vi.useRealTimers());
+
+describe("renewals keep paid access while the charge lands", () => {
+  const renewing = { plan: "PRO" as const, status: "ACTIVE" as const, providerSubId: "sub_X1", firstPaidAt: at(-40 * D) };
+
+  it("a paid period in progress is open", async () => {
+    const a = await access({ ...renewing, currentPeriodEnd: at(5 * D) });
+    expect(a).toMatchObject({ locked: false, needsUpgrade: false, chargePending: false, tier: "PRO" });
+  });
+
+  it("just after the period ends (renewal charge not yet confirmed) access holds, on the same plan", async () => {
+    const a = await access({ ...renewing, currentPeriodEnd: at(-2 * H) });
+    expect(a).toMatchObject({ locked: false, needsUpgrade: false, chargePending: true, tier: "PRO" });
+    expect(a.features.reports).toBe(true);
+    expect(a.seats).toBe(15);
+  });
+
+  it("locks once the charge window (36 h) passes with no confirmed payment", async () => {
+    const a = await access({ ...renewing, currentPeriodEnd: at(-37 * H) });
+    expect(a).toMatchObject({ locked: true, needsUpgrade: true, chargePending: false });
+  });
+
+  it("no hold when renewal was stopped by the owner", async () => {
+    const a = await access({ ...renewing, currentPeriodEnd: at(-2 * H), cancelAtPeriodEnd: true });
+    expect(a).toMatchObject({ locked: true, chargePending: false });
+  });
+
+  it("no hold for a failed charge (PAST_DUE)", async () => {
+    const a = await access({ ...renewing, status: "PAST_DUE", currentPeriodEnd: at(-2 * H) });
+    expect(a).toMatchObject({ locked: true, chargePending: false });
+  });
+
+  it("a manual plan (no Razorpay subscription) stays open", async () => {
+    const a = await access({ plan: "STARTER", status: "ACTIVE", currentPeriodEnd: at(-60 * D) });
+    expect(a).toMatchObject({ locked: false, chargePending: false });
+  });
+});
+
+describe("the trial's first charge", () => {
+  const mandate = { providerSubId: "sub_T1", pendingPlan: "PRO" as const, previewSignupAt: at(-8 * D) };
+
+  it("holds access on the plan being charged, without an upgrade nudge", async () => {
+    const a = await access({ ...mandate, trialEndsAt: at(-3 * H) });
+    expect(a).toMatchObject({ locked: false, needsUpgrade: false, chargePending: true, tier: "PRO", mandate: false });
+  });
+
+  it("an unapproved checkout gets no hold", async () => {
+    const a = await access({ providerSubId: "sub_T1", trialEndsAt: at(-3 * H) });
+    expect(a).toMatchObject({ locked: true, chargePending: false });
+  });
+});
+
+describe("trial days are India calendar days", () => {
+  const trial = { providerSubId: "sub_T2", pendingPlan: "STARTER" as const, previewSignupAt: at(-5 * D) };
+
+  it("a trial ending tonight reads 'ends today' (0), not '1 day left'", async () => {
+    const a = await access({ ...trial, trialEndsAt: new Date("2026-12-23T17:00:00Z") }); // 22:30 IST today
+    expect(a).toMatchObject({ trialActive: true, trialDaysLeft: 0, mandate: true });
+  });
+
+  it("ending just after midnight IST tomorrow is 1 day left", async () => {
+    const a = await access({ ...trial, trialEndsAt: new Date("2026-12-23T19:00:00Z") }); // 00:30 IST 24 Dec
+    expect(a.trialDaysLeft).toBe(1);
+  });
+
+  it("a fresh 7-day trial shows 7", async () => {
+    const a = await access({ ...trial, trialEndsAt: at(7 * D) });
+    expect(a.trialDaysLeft).toBe(7);
+  });
+});
+
+describe("launch grace", () => {
+  it("applies to lapsed existing agencies, never to a charge in flight or a new preview", async () => {
+    process.env.BILLING_GRACE_UNTIL = at(3 * D).toISOString();
+    expect(await access({ trialEndsAt: at(-10 * D) })).toMatchObject({ locked: false, graceUntil: at(3 * D) });
+    expect(await access({})).toMatchObject({ locked: true, graceUntil: null });
+    const renewing = await access({ plan: "STARTER", status: "ACTIVE", providerSubId: "sub_G", currentPeriodEnd: at(-H) });
+    expect(renewing).toMatchObject({ chargePending: true, graceUntil: null, locked: false });
+  });
+});

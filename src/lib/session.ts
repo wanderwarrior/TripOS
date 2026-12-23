@@ -2,6 +2,7 @@
 // component. Keep this surface tiny and well-typed — these are the
 // security guardrails for the whole app.
 
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import type { MembershipRole } from "@prisma/client";
 import { auth } from "@/lib/auth";
@@ -22,10 +23,34 @@ export type SessionUser = {
  * valid state for the caller (e.g. landing pages). Otherwise use
  * `requireUser()` which redirects.
  */
-export async function getSessionUser(): Promise<SessionUser | null> {
+export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const session = await auth();
-  if (!session?.user?.activeAgencyId) return null;
-  return session.user as SessionUser;
+  const user = session?.user;
+  if (!user?.id || !user.activeAgencyId) return null;
+  return withLiveMembership(user as SessionUser);
+});
+
+/**
+ * The JWT is a snapshot from sign-in: it keeps an agency and role for as long
+ * as the cookie lives. Re-read the membership on every request so a removed
+ * or suspended teammate loses access at once and a role change applies
+ * immediately. Falls back to the user's other live membership, if any.
+ */
+async function withLiveMembership(user: SessionUser): Promise<SessionUser | null> {
+  const current = await prisma.membership.findUnique({
+    where: { userId_agencyId: { userId: user.id, agencyId: user.activeAgencyId } },
+    select: { role: true, suspendedAt: true, agency: { select: { name: true } } },
+  });
+  if (current && !current.suspendedAt) {
+    return { ...user, activeAgencyRole: current.role, activeAgencyName: current.agency.name };
+  }
+  const other = await prisma.membership.findFirst({
+    where: { userId: user.id, suspendedAt: null },
+    orderBy: { createdAt: "asc" },
+    select: { agencyId: true, role: true, agency: { select: { name: true } } },
+  });
+  if (!other) return null;
+  return { ...user, activeAgencyId: other.agencyId, activeAgencyRole: other.role, activeAgencyName: other.agency.name };
 }
 
 /**

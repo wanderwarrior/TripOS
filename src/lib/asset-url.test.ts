@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { pdfImageSrc, sniffPdfImage, toAbsoluteUrl } from "./asset-url";
+import { isPrivateAddress, pdfImageSrc, sniffPdfImage, toAbsoluteUrl } from "./asset-url";
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
 const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 16]);
@@ -63,5 +63,42 @@ describe("pdfImageSrc", () => {
     expect(await pdfImageSrc(`data:image/png;base64,${b64(PNG)}`)).toBe(`data:image/png;base64,${b64(PNG)}`);
     expect(await pdfImageSrc(`data:image/webp;base64,${b64(WEBP)}`)).toBeNull();
     expect(f).not.toHaveBeenCalled();
+  });
+});
+
+describe("pdfImageSrc refuses internal addresses (SSRF)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it.each([
+    "http://169.254.169.254/latest/meta-data/iam",
+    "https://169.254.169.254/x.png",
+    "https://127.0.0.1/x.png",
+    "https://10.1.2.3/x.png",
+    "https://[::1]/x.png",
+    "https://localhost/x.png",
+    "https://db.internal/x.png",
+    "http://cdn.example/x.png",
+  ])("never fetches %s", async (url) => {
+    const f = vi.fn(async () => new Response(PNG));
+    vi.stubGlobal("fetch", f);
+    expect(await pdfImageSrc(url)).toBeNull();
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it("re-checks every redirect hop", async () => {
+    const f = vi.fn(async () => new Response(null, { status: 302, headers: { location: "http://169.254.169.254/" } }));
+    vi.stubGlobal("fetch", f);
+    expect(await pdfImageSrc("https://cdn.example/logo.png")).toBeNull();
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it("allows our own origin (local uploads)", async () => {
+    const f = vi.fn(async () => new Response(PNG));
+    vi.stubGlobal("fetch", f);
+    expect(await pdfImageSrc("/uploads/logo.png")).toBe(`data:image/png;base64,${b64(PNG)}`);
+  });
+
+  it("classifies addresses", () => {
+    for (const ip of ["10.0.0.1", "172.20.1.1", "192.168.1.1", "127.0.0.1", "169.254.1.1", "100.64.0.1", "::ffff:10.0.0.1", "fd00::1", "fe80::1"]) expect(isPrivateAddress(ip)).toBe(true);
+    for (const ip of ["8.8.8.8", "172.32.0.1", "2606:4700::1111"]) expect(isPrivateAddress(ip)).toBe(false);
   });
 });

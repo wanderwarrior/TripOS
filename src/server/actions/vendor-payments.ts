@@ -137,6 +137,15 @@ export async function restoreVendorPaymentAction(
     select: { id: true },
   });
   if (!vendor) throw new Error("Vendor not found");
+  // The snapshot comes from the browser: its trip and booking must be ours too.
+  if (snapshot.tripId) {
+    const trip = await prisma.trip.findFirst({ where: { id: snapshot.tripId, agencyId }, select: { id: true } });
+    if (!trip) throw new Error("Trip not found");
+  }
+  if (snapshot.bookingId) {
+    const booking = await prisma.booking.findFirst({ where: { id: snapshot.bookingId, trip: { agencyId } }, select: { id: true } });
+    if (!booking) throw new Error("Booking not found");
+  }
 
   const created = await prisma.vendorPayment.create({
     data: {

@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sendBillingNotices, sendTrialReminders } from "@/server/jobs/billing-reminders";
 import { reconcileAllPayments } from "@/server/services/billing-ledger";
+import { resyncDueSubscriptions } from "@/server/services/agency-billing";
 import { runLifecycleEmails } from "@/server/jobs/lifecycle-emails";
 import { heartbeat } from "@/server/services/status";
 
@@ -22,6 +23,12 @@ function authorize(req: NextRequest) {
 export async function GET(req: NextRequest) {
   if (!authorize(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
+    // Subscription state first (missed webhooks), so reminders and the ledger
+    // read the current state. Read-only towards Razorpay; never fails the run.
+    const resync = await resyncDueSubscriptions().catch((err) => {
+      console.error("[cron/billing] resync", err instanceof Error ? err.message : "");
+      return null;
+    });
     const reminders = await sendTrialReminders();
     const notices = await sendBillingNotices();
     // Payment ledger: charges and refunds, read back from Razorpay (read-only).
@@ -37,8 +44,8 @@ export async function GET(req: NextRequest) {
             return null;
           })
         : "off";
-    await heartbeat("cron", ledger !== null && lifecycle !== null);
-    return NextResponse.json({ ok: true, reminders, notices, ledger, lifecycle });
+    await heartbeat("cron", resync !== null && ledger !== null && lifecycle !== null);
+    return NextResponse.json({ ok: true, resync, reminders, notices, ledger, lifecycle });
   } catch (err) {
     console.error("[cron/billing] failed", err);
     await heartbeat("cron", false);

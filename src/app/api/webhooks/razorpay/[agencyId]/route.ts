@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyRazorpayWebhook } from "@/lib/razorpay";
 import { getAgencyRazorpayConfig } from "@/server/services/integrations";
+import { prisma } from "@/lib/prisma";
 import {
   markPaymentLinkStatus,
   recordPaymentLinkPaid,
@@ -48,6 +49,13 @@ export async function POST(req: NextRequest, props: { params: Promise<{ agencyId
     if (!linkId) {
       return NextResponse.json({ ok: true, ignored: true });
     }
+    // The signature only proves the sender knows THIS agency's secret: only
+    // act on this agency's own links, never on another agency's booking.
+    const own = await prisma.paymentLink.findFirst({
+      where: { providerLinkId: linkId, agencyId: params.agencyId },
+      select: { id: true },
+    });
+    if (!own) return NextResponse.json({ ok: true, ignored: "unknown_link" });
     switch (evt.event) {
       case "payment_link.paid": {
         const result = await recordPaymentLinkPaid({
@@ -67,6 +75,8 @@ export async function POST(req: NextRequest, props: { params: Promise<{ agencyId
     }
   } catch (e) {
     console.error("[razorpay webhook] processing error", e);
-    return NextResponse.json({ ok: false, logged: true });
+    // Retryable: recording a paid link is idempotent, and a 2xx here would
+    // lose the customer's payment from the booking for good.
+    return NextResponse.json({ ok: false }, { status: 503 });
   }
 }

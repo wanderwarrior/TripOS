@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { acceptInviteAction } from "@/server/actions/auth";
 
-export function AcceptInviteForm({ token }: { token: string }) {
+export function AcceptInviteForm({ token, existingAccount = false }: { token: string; existingAccount?: boolean }) {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -17,7 +17,7 @@ export function AcceptInviteForm({ token }: { token: string }) {
     e.preventDefault();
     startTransition(async () => {
       try {
-        const res = await acceptInviteAction({ token, name, password });
+        const res = await acceptInviteAction(existingAccount ? { token } : { token, name, password });
         if (res && !res.ok) toast.error(res.error);
       } catch (err) {
         if (err instanceof Error && err.message === "NEXT_REDIRECT") throw err;
@@ -28,6 +28,7 @@ export function AcceptInviteForm({ token }: { token: string }) {
 
   return (
     <form onSubmit={submit} className="space-y-4">
+      {existingAccount ? null : (<>
       <div className="space-y-1.5">
         <Label htmlFor="invite-name">Your name</Label>
         <Input
@@ -48,9 +49,10 @@ export function AcceptInviteForm({ token }: { token: string }) {
           placeholder="8+ characters"
         />
       </div>
+      </>)}
       <Button type="submit" className="w-full" disabled={isPending}>
         {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-        Accept invite & sign in
+        {existingAccount ? "Accept invite" : "Accept invite & sign in"}
       </Button>
     </form>
   );
