@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
 import { useRouter } from "next/navigation";
 import { Plus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -87,7 +88,7 @@ export function VendorPaymentDialog({
         });
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't record payment");
+        toast.error(errorMessage(e, "Couldn't record payment"));
       }
     });
   }

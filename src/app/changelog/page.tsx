@@ -1,16 +1,16 @@
+import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo-meta";
 import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
 import { Reveal } from "@/components/marketing/motion-primitives";
 
-export const dynamic = "force-dynamic";
-
-export const metadata = {
-  alternates: { canonical: "/changelog" },
+export const metadata: Metadata = pageMeta({
   title: "Changelog",
   description:
     "What's new in tripOS — the latest features and improvements shipped for travel agencies.",
-};
+  path: "/changelog",
+});
 
 type Release = {
   date: string;
@@ -49,12 +49,10 @@ const RELEASES: Release[] = [
     date: "March 2026",
     version: "1.5",
     tag: "New",
-    title: "WhatsApp automations & payment reminders",
+    title: "Payment links",
     items: [
-      "Automated payment reminders over WhatsApp at configurable stages.",
-      "Template editor for proposals, invoices and nudges.",
       "Auto-reconciliation of payment links against bookings.",
-      "Update: WhatsApp sending, templates and automations are now offered on custom plans; Starter and Pro share on WhatsApp with one tap.",
+      "Starter and Pro share proposals, invoices and payment links on WhatsApp with one tap.",
     ],
   },
 ];

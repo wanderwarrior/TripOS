@@ -4,11 +4,19 @@ import { Logo } from "@/components/brand/mark";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { AcceptInviteForm } from "@/components/auth/accept-invite-form";
+import { signOutToInviteAction } from "@/server/actions/auth";
 import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Accept invite" };
+export const metadata = { title: "Accept invite", robots: { index: false, follow: false } };
+
+const ROLE_LABEL: Record<string, string> = { OWNER: "an owner", STAFF: "staff", VIEWER: "a viewer" };
+const ROLE_HINT: Record<string, string> = {
+  OWNER: "Owners can do everything, including billing and team settings.",
+  STAFF: "Staff create trips, send proposals and handle bookings.",
+  VIEWER: "Viewers can see trips and proposals but not change them.",
+};
 
 export default async function AcceptInvitePage(
   props: {
@@ -31,7 +39,11 @@ export default async function AcceptInvitePage(
   const existing = invite
     ? await prisma.user.findUnique({ where: { email: invite.email.trim().toLowerCase() }, select: { id: true } })
     : null;
-  const signedInAsInvitee = existing ? (await auth())?.user?.id === existing.id : false;
+  const sessionUserId = existing ? (await auth())?.user?.id : undefined;
+  const signedInAsInvitee = !!existing && sessionUserId === existing.id;
+  // Signed in, but as somebody else: sending them to /login would just bounce
+  // back here, so offer to sign out first.
+  const signedInAsOther = !!existing && !!sessionUserId && sessionUserId !== existing.id;
 
   return (
     <main className="min-h-screen bg-canvas flex items-center justify-center px-4 py-12">
@@ -73,21 +85,32 @@ export default async function AcceptInvitePage(
                 </h1>
                 <p className="mt-1 text-sm text-muted">
                   {invite.invitedBy.name ?? "An owner"} added you as{" "}
-                  <span className="text-ink font-medium">{invite.role}</span>.
+                  <span className="text-ink font-medium">{ROLE_LABEL[invite.role] ?? invite.role}</span>.
                 </p>
+                <p className="mt-1 text-xs text-muted">{ROLE_HINT[invite.role]}</p>
                 <p className="mt-3 text-xs text-muted">
                   Signing in as{" "}
                   <span className="text-ink">{invite.email}</span>
                 </p>
               </div>
-              {existing && !signedInAsInvitee ? (
+              {signedInAsOther ? (
+                <div className="text-center">
+                  <p className="text-sm text-muted">
+                    You&apos;re signed in with a different account. Sign out, then
+                    sign in as <span className="text-ink">{invite.email}</span> to join.
+                  </p>
+                  <form action={signOutToInviteAction.bind(null, params.token)}>
+                    <Button type="submit" className="mt-5 w-full">Sign out and continue</Button>
+                  </form>
+                </div>
+              ) : existing && !signedInAsInvitee ? (
                 <div className="text-center">
                   <p className="text-sm text-muted">
                     You already have a tripOS account for this email. Sign in
-                    with it, then open this invite link again to join.
+                    with it and you&apos;ll come straight back here to join.
                   </p>
                   <Button asChild className="mt-5 w-full">
-                    <Link href="/login">Sign in</Link>
+                    <Link href={`/login?callbackUrl=${encodeURIComponent(`/accept-invite/${params.token}`)}`}>Sign in to join</Link>
                   </Button>
                 </div>
               ) : (

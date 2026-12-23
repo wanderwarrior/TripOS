@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { assertCan, requireAgency } from "@/lib/session";
 import { logActivity } from "@/server/helpers/log-activity";
 import { formatINR } from "@/lib/utils";
+import { actionError } from "@/lib/action-error";
 
 const PAYMENT_TYPES = ["ADVANCE", "PARTIAL", "FINAL"] as const;
 
@@ -19,6 +20,16 @@ const recordSchema = z.object({
 });
 
 export async function recordPaymentAction(
+  input: z.infer<typeof recordSchema>
+) {
+  try {
+    return { ...(await _recordPaymentAction(input)), ok: true as const };
+  } catch (e) {
+    return actionError(e, "Couldn't record the payment.");
+  }
+}
+
+async function _recordPaymentAction(
   input: z.infer<typeof recordSchema>
 ) {
   const data = recordSchema.parse(input);
@@ -84,25 +95,46 @@ export async function recordPaymentAction(
 }
 
 export async function deletePaymentAction(paymentId: string) {
-  const { agencyId } = await requireAgency();
+  try {
+    return { ...(await _deletePaymentAction(paymentId)), ok: true as const };
+  } catch (e) {
+    return actionError(e, "Couldn't delete the payment.");
+  }
+}
+
+async function _deletePaymentAction(paymentId: string) {
+  const { agencyId, user } = await requireAgency();
   await assertCan("payment:delete");
   const payment = await prisma.payment.findFirst({
     where: { id: paymentId, booking: { trip: { agencyId } } },
-    include: { booking: { include: { trip: { select: { id: true } } } } },
+    include: { booking: { include: { trip: { select: { id: true, contactId: true } } } } },
   });
   if (!payment) throw new Error("Payment not found");
 
-  await prisma.payment.delete({ where: { id: paymentId } });
-
-  const agg = await prisma.payment.aggregate({
-    where: { bookingId: payment.bookingId },
-    _sum: { amount: true },
+  // Same per-booking lock as recording a payment, so a delete racing a new
+  // receipt can't write a stale paid total.
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Booking" WHERE "id" = ${payment.bookingId} FOR UPDATE`;
+    await tx.payment.deleteMany({ where: { id: paymentId } });
+    const agg = await tx.payment.aggregate({
+      where: { bookingId: payment.bookingId },
+      _sum: { amount: true },
+    });
+    await tx.booking.update({
+      where: { id: payment.bookingId },
+      data: { paidAmount: agg._sum.amount ?? 0 },
+    });
   });
-  const paidAmount = agg._sum.amount ?? 0;
 
-  await prisma.booking.update({
-    where: { id: payment.bookingId },
-    data: { paidAmount },
+  // Money left the ledger: keep a trail on the trip and client timeline.
+  await logActivity({
+    contactId: payment.booking.trip.contactId,
+    tripId: payment.booking.trip.id,
+    actorId: user.id,
+    type: "NOTE",
+    title: `Payment deleted — ${formatINR(payment.amount)}`,
+    body: [payment.method ? `via ${payment.method}` : null, payment.reference].filter(Boolean).join(" · ") || null,
+    metadata: { bookingId: payment.bookingId, deletedPaymentId: payment.id, type: payment.type },
   });
 
   revalidatePath(`/trips/${payment.booking.trip.id}`);

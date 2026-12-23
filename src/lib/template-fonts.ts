@@ -1,5 +1,8 @@
 // Display faces for the design templates. Loaded only on routes that render a
-// template (preview, client link, gallery, marketing showcase).
+// template (preview, client link, gallery, marketing showcase). Not preloaded:
+// on the homepage the showcase is below the fold, and four high-priority font
+// files (~150 KB) delayed the hero on phones. Elsewhere the browser still
+// fetches them as soon as the CSS asks for them.
 import { Caveat, Cormorant_Garamond, Space_Grotesk } from "next/font/google";
 
 const cormorant = Cormorant_Garamond({
@@ -8,6 +11,7 @@ const cormorant = Cormorant_Garamond({
   style: ["normal", "italic"],
   variable: "--font-cormorant",
   display: "swap",
+  preload: false,
 });
 
 const grotesk = Space_Grotesk({
@@ -15,6 +19,7 @@ const grotesk = Space_Grotesk({
   weight: ["400", "500", "700"],
   variable: "--font-grotesk",
   display: "swap",
+  preload: false,
 });
 
 const caveat = Caveat({
@@ -22,6 +27,7 @@ const caveat = Caveat({
   weight: ["500", "700"],
   variable: "--font-caveat",
   display: "swap",
+  preload: false,
 });
 
 /** Class names that define the template font CSS variables. */

@@ -4,12 +4,20 @@ import "server-only";
 // pass the result to <ExperimentTracker>, which saves it in the cookie.
 
 import { cookies } from "next/headers";
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { EXPERIMENTS, EXPERIMENT_COOKIE, controlOf, decodeAssignments, pickVariant } from "@/lib/experiments";
 
 const SETTING_KEY = "experiments.active";
 
-export async function activeExperiments(): Promise<string[]> {
+// Read on every homepage and pricing view: cached across requests, cleared
+// when the owner console saves (setActiveExperiments).
+export const activeExperiments = unstable_cache(readActiveExperiments, ["active-experiments"], {
+  revalidate: 300,
+  tags: ["platform-settings"],
+});
+
+async function readActiveExperiments(): Promise<string[]> {
   try {
     const row = await prisma.platformSetting.findUnique({ where: { key: SETTING_KEY } });
     const list = row ? (JSON.parse(row.value) as unknown) : [];

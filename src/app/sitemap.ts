@@ -10,8 +10,9 @@ const APP_URL = (
   "http://localhost:3000"
 ).replace(/\/$/, "");
 
+// lastModified only where we know it (blog posts). Stamping every URL with
+// "now" on each crawl teaches Google to ignore our lastmod values.
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date();
 
   const staticPaths: { path: string; priority: number; freq: MetadataRoute.Sitemap[number]["changeFrequency"] }[] = [
     { path: "/", priority: 1, freq: "weekly" },
@@ -39,14 +40,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const staticEntries: MetadataRoute.Sitemap = staticPaths.map((p) => ({
     url: `${APP_URL}${p.path}`,
-    lastModified: now,
     changeFrequency: p.freq,
     priority: p.priority,
   }));
 
   const helpEntries: MetadataRoute.Sitemap = HELP_ARTICLES.map((a) => ({
     url: `${APP_URL}/help/${a.slug}`,
-    lastModified: now,
     changeFrequency: "monthly",
     priority: 0.4,
   }));
@@ -61,14 +60,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Keyword-targeted SEO landing pages — high priority, they're conversion-led.
   const landingEntries: MetadataRoute.Sitemap = SEO_LANDING_SLUGS.map((slug) => ({
     url: `${APP_URL}/${slug}`,
-    lastModified: now,
     changeFrequency: "weekly",
     priority: 0.9,
   }));
 
   const useCaseEntries: MetadataRoute.Sitemap = USE_CASES.map((u) => ({
     url: `${APP_URL}/for/${u.slug}`,
-    lastModified: now,
     changeFrequency: "monthly",
     priority: 0.7,
   }));

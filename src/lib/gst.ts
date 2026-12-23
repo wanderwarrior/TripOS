@@ -60,6 +60,17 @@ export const STATE_NAME_BY_CODE: Record<string, string> = Object.fromEntries(
 );
 
 /**
+ * The state code a GSTIN was issued in (its first two digits), when the
+ * GSTIN is well-formed and the code is a known state. Null otherwise.
+ */
+export function gstinStateCode(gstin: string | null | undefined): string | null {
+  const g = (gstin ?? "").trim().toUpperCase();
+  if (!/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(g)) return null;
+  const code = g.slice(0, 2);
+  return STATE_NAME_BY_CODE[code] ? code : null;
+}
+
+/**
  * Indian fiscal year runs April 1 → March 31. Returns "YY-YY" e.g. "26-27".
  */
 export function fiscalYearFor(date: Date): string {
@@ -140,6 +151,24 @@ function numberToIndianWords(n: number): string {
   if (rest) parts.push(threeDigit(rest));
 
   return parts.join(" ").trim();
+}
+
+/**
+ * An invoice amount to the paisa, Indian grouping, no symbol: "1,05,275.50".
+ * Tax lines (CGST 2.5% of ₹1,05,501 = ₹2,637.53) must show their paise, or
+ * the printed rows don't add up to the printed total.
+ */
+export function formatInvoiceAmount(value: number): string {
+  const n = Number.isFinite(value) ? value : 0;
+  // Never print "-0.00" for a rounding remainder of zero.
+  const v = Math.abs(n) < 0.005 ? 0 : n;
+  return v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/** Document title for an invoice: GST registered → tax invoice; exempt → bill of supply; no GSTIN → invoice. */
+export function invoiceDocumentLabel(opts: { scheme: string; supplierGstin?: string | null }): string {
+  if (!opts.supplierGstin?.trim()) return "Invoice";
+  return opts.scheme === "EXEMPT" ? "Bill of Supply" : "Tax Invoice";
 }
 
 /** Indian-locale comma grouping (1,23,456). */

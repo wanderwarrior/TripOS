@@ -37,3 +37,12 @@ describe("clientIpFrom", () => {
     expect(clientIpFrom(new Headers())).toBe("unknown");
   });
 });
+
+describe("allowAiEdit", () => {
+  it("allows 30 AI edits per agency per window, then refuses; agencies are independent", async () => {
+    const { allowAiEdit, AI_EDIT_LIMIT } = await import("./rate-limit");
+    for (let i = 0; i < AI_EDIT_LIMIT.max; i++) expect(allowAiEdit("agency-ai-a")).toBe(true);
+    expect(allowAiEdit("agency-ai-a")).toBe(false);
+    expect(allowAiEdit("agency-ai-b")).toBe(true);
+  });
+});

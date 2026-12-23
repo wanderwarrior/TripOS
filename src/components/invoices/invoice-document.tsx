@@ -12,6 +12,8 @@ import {
   Image,
 } from "@react-pdf/renderer";
 import type { Invoice, InvoiceItem } from "@prisma/client";
+import { formatInvoiceAmount, invoiceDocumentLabel } from "@/lib/gst";
+import { TCS_NOTE, invoiceTcs, snapshotTcsPct } from "@/lib/proposal-taxes";
 
 const NAVY = "#0B1C2C";
 const SAND = "#C8A96A";
@@ -242,7 +244,8 @@ const styles = StyleSheet.create({
 function formatINR(n: number): string {
   // "Rs." not the ₹ glyph (U+20B9): the built-in PDF fonts (Helvetica/Times)
   // have no rupee glyph, so it renders as a stray "¹". "Rs." is glyph-safe.
-  return "Rs. " + Math.round(n).toLocaleString("en-IN");
+  // To the paisa, so CGST + SGST rows add up to the printed total.
+  return "Rs. " + formatInvoiceAmount(n);
 }
 
 function formatDate(d: Date | null | undefined): string {
@@ -270,9 +273,13 @@ export function InvoiceDocument({
   const recipient = (invoice.recipientSnapshot as Snapshot | null) ?? null;
   const isIntraState = invoice.cgstAmount + invoice.sgstAmount > 0;
   // Exempt supplies are issued as a "Bill of Supply" (Rule 49), not a tax
-  // invoice, and carry no tax columns.
+  // invoice, and carry no tax columns. No GSTIN: a plain invoice.
   const isExempt = invoice.taxScheme === "EXEMPT";
-  const docLabel = isExempt ? "Bill of supply" : "Tax invoice";
+  const docLabel = invoiceDocumentLabel({ scheme: invoice.taxScheme, supplierGstin: supplier?.gstin });
+  // Margin basis: show the full value of supply as well as the taxable part.
+  const grossValue = invoice.items.reduce((s, it) => s + it.quantity * it.unitPrice, 0);
+  const showGross = Math.abs(grossValue - invoice.subtotal) >= 0.01;
+  const tcs = invoiceTcs(invoice.grandTotal, snapshotTcsPct(invoice.recipientSnapshot));
 
   return (
     <Document
@@ -297,6 +304,9 @@ export function InvoiceDocument({
             <Text style={styles.invoiceNumber}>
               {invoice.invoiceNumber ?? "DRAFT"}
             </Text>
+            {invoice.status === "CANCELLED" ? (
+              <Text style={[styles.heroLabel, { marginTop: 4, color: "#FFFFFF" }]}>Cancelled</Text>
+            ) : null}
             <Text style={styles.heroSub}>
               {invoice.status === "ISSUED"
                 ? `Issued ${formatDate(invoice.issuedAt)}`
@@ -411,8 +421,14 @@ export function InvoiceDocument({
           {/* Totals */}
           <View style={styles.totalsWrap}>
             <View style={styles.totalsCard}>
+              {showGross ? (
+                <View style={styles.totalRow}>
+                  <Text style={styles.totalLabel}>Value of supply</Text>
+                  <Text style={styles.totalValue}>{formatINR(grossValue)}</Text>
+                </View>
+              ) : null}
               <View style={styles.totalRow}>
-                <Text style={styles.totalLabel}>Subtotal</Text>
+                <Text style={styles.totalLabel}>{showGross ? "Taxable value" : "Subtotal"}</Text>
                 <Text style={styles.totalValue}>{formatINR(invoice.subtotal)}</Text>
               </View>
               {isIntraState ? (
@@ -453,19 +469,32 @@ export function InvoiceDocument({
                 </View>
               ) : null}
               <View style={styles.grandRow}>
-                <Text style={styles.grandLabel}>Total payable</Text>
+                <Text style={styles.grandLabel}>{tcs ? "Invoice total" : "Total payable"}</Text>
                 <Text style={styles.grandValue}>
                   {formatINR(invoice.grandTotal)}
                 </Text>
               </View>
+              {tcs ? (
+                <>
+                  <View style={styles.totalRow}>
+                    <Text style={styles.totalLabel}>TCS u/s 206C(1G) @ {tcs.ratePct}%*</Text>
+                    <Text style={styles.totalValue}>{formatINR(tcs.amount)}</Text>
+                  </View>
+                  <View style={styles.grandRow}>
+                    <Text style={styles.grandLabel}>Total payable</Text>
+                    <Text style={styles.grandValue}>{formatINR(tcs.payable)}</Text>
+                  </View>
+                </>
+              ) : null}
             </View>
           </View>
 
           {invoice.amountInWords ? (
             <Text style={styles.amountInWords}>
-              In words: {invoice.amountInWords}
+              {tcs ? "Invoice total in words" : "In words"}: {invoice.amountInWords}
             </Text>
           ) : null}
+          {tcs ? <Text style={styles.amountInWords}>*{TCS_NOTE}</Text> : null}
 
           {/* Footer */}
           <View style={styles.footerWrap}>

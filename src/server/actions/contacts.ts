@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { parseInput, UserError } from "@/lib/action-error";
 import { assertCan, requireAgency } from "@/lib/session";
 import { logActivity } from "@/server/helpers/log-activity";
 import { MAX_IMPORT_ROWS, phoneKey } from "@/lib/contacts-csv";
@@ -45,8 +46,16 @@ const createLeadSchema = z.object({
 
 export type CreateLeadInput = z.infer<typeof createLeadSchema>;
 
+/** "Travel to" before "travel from" is a typo; catch it before it reaches a trip. */
+function assertTravelDates(start?: string | null, end?: string | null) {
+  if (start && end && new Date(end) < new Date(start)) {
+    throw new UserError("The travel-to date is before the travel-from date.");
+  }
+}
+
 export async function createLeadAction(input: CreateLeadInput) {
-  const data = createLeadSchema.parse(input);
+  const data = parseInput(createLeadSchema, input);
+  assertTravelDates(data.travelStartDate, data.travelEndDate);
   const user = await assertCan("contact:create");
 
   const contact = await prisma.contact.create({
@@ -91,7 +100,7 @@ export async function updateLeadStatusAction(
     where: { id: contactId, agencyId: user.activeAgencyId },
     select: { status: true },
   });
-  if (!current) throw new Error("Contact not found");
+  if (!current) throw new UserError("Contact not found");
   if (current.status === status) return { ok: true as const };
 
   await prisma.contact.update({
@@ -122,7 +131,8 @@ export async function updateLeadAction(
   contactId: string,
   patch: z.infer<typeof updateLeadSchema>
 ) {
-  const data = updateLeadSchema.parse(patch);
+  const data = parseInput(updateLeadSchema, patch);
+  assertTravelDates(data.travelStartDate, data.travelEndDate);
   const { agencyId } = await requireAgency();
   await assertCan("contact:update");
 
@@ -130,7 +140,7 @@ export async function updateLeadAction(
     where: { id: contactId, agencyId },
     select: { id: true },
   });
-  if (!exists) throw new Error("Contact not found");
+  if (!exists) throw new UserError("Contact not found");
 
   await prisma.contact.update({
     where: { id: contactId },
@@ -242,7 +252,7 @@ const bulkSchema = z.object({
 export async function bulkUpdateLeadsAction(
   input: z.infer<typeof bulkSchema>
 ) {
-  const data = bulkSchema.parse(input);
+  const data = parseInput(bulkSchema, input);
   const { agencyId } = await requireAgency();
 
   if (data.op.kind === "delete") {

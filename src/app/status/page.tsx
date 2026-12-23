@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo-meta";
 import Link from "next/link";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
 import { getStatus, overall, type CheckState } from "@/server/services/status";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "System status",
   description: "Live status of tripOS: the app, database, payments, email, AI and daily jobs.",
-  alternates: { canonical: "/status" },
-};
+  path: "/status",
+});
 
 const STYLE: Record<CheckState, { label: string; dot: string }> = {
   operational: { label: "Operational", dot: "bg-[var(--ok)]" },

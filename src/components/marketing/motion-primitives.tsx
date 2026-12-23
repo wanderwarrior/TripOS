@@ -12,11 +12,46 @@ import {
   useReducedMotion,
   useScroll,
   useSpring,
-  type Variants,
 } from "framer-motion";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+
+// Reveal / MockReveal / Stagger / StaggerItem are CSS + IntersectionObserver,
+// not framer-motion. The server renders the content VISIBLE; after hydration
+// only elements that are still below the fold are hidden, then shown as they
+// scroll in. Before this, framer's `initial` put opacity:0 in the HTML, so the
+// text above the fold stayed invisible until the JS bundle hydrated (phone LCP
+// ~1.7-2 s on /about, /security, /contact) and blank if the JS failed.
+// Styles: .tc-reveal / .tc-reveal-pending in globals.css.
+
+/** `stagger`: seconds per position among the element's siblings. */
+function useReveal<T extends HTMLElement>(delay = 0, from?: string, stagger = 0) {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    if (el.getBoundingClientRect().top < window.innerHeight) return; // already on screen: never hide it
+    if (from) el.style.setProperty("--reveal-from", from);
+    const index = stagger && el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
+    const wait = delay + index * stagger;
+    if (wait) el.style.transitionDelay = `${wait}s`;
+    el.classList.add("tc-reveal-pending");
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        el.classList.remove("tc-reveal-pending");
+        io.disconnect();
+      },
+      { rootMargin: "0px 0px -80px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [delay, from, stagger]);
+  return ref;
+}
 
 /** Fade + rise into view, once. */
 export function Reveal({
@@ -30,17 +65,11 @@ export function Reveal({
   delay?: number;
   y?: number;
 }) {
-  const reduce = useReducedMotion();
+  const ref = useReveal<HTMLDivElement>(delay, `translateY(${y}px)`);
   return (
-    <motion.div
-      className={className}
-      initial={reduce ? false : { opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-80px" }}
-      transition={{ duration: 0.7, ease: EASE, delay }}
-    >
+    <div ref={ref} className={cn("tc-reveal", className)}>
       {children}
-    </motion.div>
+    </div>
   );
 }
 
@@ -54,20 +83,16 @@ export function MockReveal({
   className?: string;
   from?: "left" | "right";
 }) {
-  const reduce = useReducedMotion();
   const dx = from === "left" ? -40 : 40;
+  const ref = useReveal<HTMLDivElement>(0, `translate(${dx}px, 16px) scale(0.96)`);
   return (
-    <motion.div
-      className={className}
-      initial={reduce ? false : { opacity: 0, x: dx, y: 16, scale: 0.96 }}
-      whileInView={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-      viewport={{ once: true, margin: "-100px" }}
-      transition={{ duration: 0.75, ease: EASE }}
-    >
+    <div ref={ref} className={cn("tc-reveal", className)}>
       {children}
-    </motion.div>
+    </div>
   );
 }
+
+const StaggerGap = createContext(0.12);
 
 /** Parent that staggers its <StaggerItem> children as the group scrolls in. */
 export function Stagger({
@@ -79,20 +104,10 @@ export function Stagger({
   className?: string;
   gap?: number;
 }) {
-  const variants: Variants = {
-    hidden: {},
-    show: { transition: { staggerChildren: gap } },
-  };
   return (
-    <motion.div
-      className={className}
-      initial="hidden"
-      whileInView="show"
-      viewport={{ once: true, margin: "-80px" }}
-      variants={variants}
-    >
-      {children}
-    </motion.div>
+    <StaggerGap.Provider value={gap}>
+      <div className={className}>{children}</div>
+    </StaggerGap.Provider>
   );
 }
 
@@ -103,15 +118,12 @@ export function StaggerItem({
   children: ReactNode;
   className?: string;
 }) {
-  const reduce = useReducedMotion();
-  const variants: Variants = {
-    hidden: reduce ? { opacity: 0 } : { opacity: 0, y: 26 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } },
-  };
+  const gap = useContext(StaggerGap);
+  const ref = useReveal<HTMLDivElement>(0, "translateY(26px)", gap);
   return (
-    <motion.div className={className} variants={variants}>
+    <div ref={ref} className={cn("tc-reveal", className)}>
       {children}
-    </motion.div>
+    </div>
   );
 }
 

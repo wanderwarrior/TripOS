@@ -1,6 +1,7 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
 import {
   DndContext,
   DragEndEvent,
@@ -75,7 +76,7 @@ export function LeadKanban({ leads, canEdit = true }: { leads: KanbanLead[]; can
         router.refresh();
       } catch (err) {
         const msg =
-          err instanceof Error ? err.message : "Couldn't update status";
+          errorMessage(err, "Couldn't update status");
         toast.error(msg);
       }
     });

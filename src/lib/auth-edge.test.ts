@@ -15,7 +15,12 @@ describe("auth-edge public routes", () => {
     (path) => expect(guestAllowed(path)).toBe(true),
   );
 
-  it.each(["/dashboard", "/settings/billing", "/trips/abc", "/contacts", "/aboutx", "/helpdesk"])(
+  it.each(["/sembark-alternative/opengraph-image", "/travel-agency-crm/opengraph-image", "/opengraph-image", "/blog/how-to-sell-bali-tour-packages/opengraph-image"])(
+    "lets link previews fetch the share image %s",
+    (path) => expect(guestAllowed(path)).toBe(true),
+  );
+
+  it.each(["/dashboard", "/settings/billing", "/trips/abc", "/contacts", "/aboutx", "/helpdesk", "/trips/opengraph-image", "/dashboard/opengraph-image"])(
     "requires a session for %s",
     (path) => expect(guestAllowed(path)).toBe(false),
   );

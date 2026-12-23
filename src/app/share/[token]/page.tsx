@@ -1,9 +1,13 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import { resolveTemplate } from "@/lib/templates";
+import { clientLinkMetadata, proposalLinkDescription } from "@/lib/client-link-metadata";
+import { destinationPhoto } from "@/lib/destination-photos";
 import { notFound } from "next/navigation";
 import { Compass, Download } from "lucide-react";
 import { PreviewRenderer } from "@/components/preview-renderer";
 import { AcceptQuoteButton } from "@/components/quotes/accept-quote-button";
+import { StickyAcceptBar } from "@/components/quotes/sticky-accept-bar";
 import { prisma } from "@/lib/prisma";
 import type { ItineraryContent } from "@/lib/ai";
 import { formatINR } from "@/lib/utils";
@@ -19,10 +23,38 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "Travel proposal",
-  robots: { index: false, follow: false },
-};
+// The client's link preview (WhatsApp, Gmail) shows the agency and the trip,
+// not tripOS's own marketing title and image.
+export async function generateMetadata(props: {
+  params: Promise<{ token: string }>;
+}): Promise<Metadata> {
+  const { token } = await props.params;
+  const q = await prisma.quote.findUnique({
+    where: { shareToken: token },
+    select: {
+      trip: {
+        select: {
+          destination: true,
+          days: true,
+          travelers: true,
+          itineraries: { orderBy: { version: "desc" }, take: 1, select: { content: true } },
+          agency: { select: { name: true, settings: { select: PROPOSAL_SETTINGS_SELECT } } },
+        },
+      },
+    },
+  });
+  if (!q) return { title: { absolute: "Travel proposal" }, robots: { index: false, follow: false } };
+  const { trip } = q;
+  const agencyName = buildProposalAgency(trip.agency.settings, trip.agency.name).name;
+  const content = (trip.itineraries[0]?.content ?? null) as ItineraryContent | null;
+  return clientLinkMetadata({
+    title: `${trip.destination} trip proposal · ${agencyName}`,
+    description: proposalLinkDescription({ destination: trip.destination, days: trip.days, travelers: trip.travelers, agencyName }),
+    siteName: agencyName,
+    // The trip's cover, else a library photo of the place, else the agency's logo.
+    image: content?.coverImageUrl || destinationPhoto(trip.destination, "lg") || trip.agency.settings?.logoUrl,
+  });
+}
 
 export default async function PublicQuotePage(
   props: {
@@ -116,7 +148,7 @@ export default async function PublicQuotePage(
           </div>
           <div className="flex shrink-0 items-center gap-2 md:gap-3">
             <span className="hidden text-[10px] uppercase tracking-[0.2em] text-muted-foreground sm:inline">
-              {selectedOption ? selectedOption.name : `Quote v${quote.version}`}
+              {selectedOption ? selectedOption.name : "Travel proposal"}
             </span>
             <a
               href={pdfHref}
@@ -168,7 +200,7 @@ export default async function PublicQuotePage(
         </div>
 
         {canAccept ? (
-          <div className="print:hidden">
+          <div id="accept" className="scroll-mt-20 print:hidden">
             <AcceptQuoteButton
               token={params.token}
               alreadyAccepted={quote.status === "ACCEPTED"}
@@ -180,7 +212,14 @@ export default async function PublicQuotePage(
           </div>
         ) : null}
 
-        <footer className="text-center text-[11px] uppercase tracking-[0.2em] text-muted-foreground pt-6 print:hidden">
+        {canAccept && quote.status !== "ACCEPTED" ? (
+          <StickyAcceptBar
+            targetId="accept"
+            label={selectedOption ? `Choose ${selectedOption.name}` : "Accept this proposal"}
+          />
+        ) : null}
+
+        <footer className="text-center text-[11px] uppercase tracking-[0.2em] text-muted-foreground pt-6 pb-20 md:pb-0 print:hidden">
           Crafted with tripOS · for {agencyName}
         </footer>
       </main>

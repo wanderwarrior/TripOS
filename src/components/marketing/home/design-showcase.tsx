@@ -89,7 +89,7 @@ export function DesignShowcase({ signedIn = false }: { signedIn?: boolean }) {
               </button>
             </div>
             {/* Scrollable live proposal */}
-            <div className="tc-showcase-scroll relative h-[340px] overflow-y-auto sm:h-[520px]" tabIndex={0} aria-label={`${def.name} design, sample proposal`}>
+            <div role="region" className="tc-showcase-scroll relative h-[340px] overflow-y-auto sm:h-[520px]" tabIndex={0} aria-label={`${def.name} design, sample proposal`}>
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div key={active} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
                   <Scaled width={1100}>

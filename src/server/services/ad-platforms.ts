@@ -14,7 +14,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
-import { GROWTH_EVENTS, type GrowthEventName } from "@/lib/growth-events";
+import { BROWSER_REPORTED_TO_GA4, GROWTH_EVENTS, type GrowthEventName } from "@/lib/growth-events";
 import type { ClickIds } from "@/lib/attribution";
 
 const sha256 = (v: string) => createHash("sha256").update(v.trim().toLowerCase()).digest("hex");
@@ -74,7 +74,8 @@ export function metaPayload(e: AdEvent, ctx: { email: string | null; ids: ClickI
 
 export function ga4Payload(e: AdEvent, clientId: string) {
   const ga4 = GROWTH_EVENTS[e.name].ga4;
-  if (!ga4) return null;
+  // The browser already sent this one to GA4, which would count a second copy.
+  if (!ga4 || BROWSER_REPORTED_TO_GA4.has(e.name)) return null;
   const params: Record<string, unknown> = { engagement_time_msec: 1, event_id: e.eventId };
   if (e.value != null) {
     params.value = e.value;

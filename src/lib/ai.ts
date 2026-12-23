@@ -1,10 +1,16 @@
 import { GoogleGenAI } from "@google/genai";
-import { activitiesFor, findActivity, findCity, normalize } from "@/lib/catalog";
+import { activitiesFor, findActivity, findCity, findRegion, normalize } from "@/lib/catalog";
+import { briefFacts } from "@/lib/brief-facts";
 
 const apiKey = process.env.GEMINI_API_KEY;
 const model = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
 
-export const genai = apiKey ? new GoogleGenAI({ apiKey }) : null;
+// A hung Gemini call would otherwise hold the agent's request (and spinner)
+// open indefinitely: every caller already falls back (plain itinerary, text
+// reader, library ideas) when the call fails, so cap it.
+const GEMINI_TIMEOUT_MS = 120_000;
+
+export const genai = apiKey ? new GoogleGenAI({ apiKey, httpOptions: { timeout: GEMINI_TIMEOUT_MS } }) : null;
 
 /**
  * Per-day meal toggles. Independent booleans so an agent can mark, say,
@@ -455,12 +461,18 @@ const SAMPLE_DAYS = 1;
 
 /** Best-effort destination guess from free text (mock fallback only). */
 function guessDestination(text: string): string {
+  // A place the catalog knows beats grammar: "Hi, we want Munnar and Alleppey".
+  const known = briefFacts(text).destination;
+  if (known) return known;
   const to = text.match(
     /\b(?:to|in|for|visit(?:ing)?|around)\s+([A-Z][\w'’.-]+(?:\s+[A-Z][\w'’.-]+){0,2})/
   );
   if (to) return to[1].trim();
-  const caps = text.match(/[A-Z][\w'’.-]+(?:\s+[A-Z][\w'’.-]+){0,2}/g);
-  return caps?.[0] ?? "your destination";
+  // Skip greetings and pronouns so "Hi, we…" never becomes the destination.
+  const caps = (text.match(/[A-Z][\w'’.-]+(?:\s+[A-Z][\w'’.-]+){0,2}/g) ?? []).filter(
+    (c) => !/^(hi|hii+|hello|hey|namaste|namaskar|dear|sir|madam|ma'?am|good|we|i|my|our|us|please|pls|thanks|thank|need|want|looking|planning)\b/i.test(c)
+  );
+  return caps[0] ?? "your destination";
 }
 
 /**
@@ -717,6 +729,12 @@ function mockItinerary(input: GenerateInput): ItineraryContent {
     ...new Set((input.dayPlans ?? []).map((p) => p.city?.trim()).filter((c): c is string => Boolean(c))),
   ];
   const route = cityNames.length > 0 ? cityNames.join(", ") : input.destination;
+  const domestic =
+    findRegion(input.destination)?.kind === "india" ||
+    (cityNames.length > 0 && cityNames.every((c) => findRegion(c)?.kind === "india"));
+  const travelNote = domestic
+    ? "Carry a government photo ID (Aadhaar, passport or driving licence) for hotel check-in."
+    : "Carry a copy of your passport and keep some local currency for small purchases.";
   return {
     summary: `A ${input.days}-day ${input.travelType.toLowerCase()} journey through ${route}, at a ${input.pace.toLowerCase()} pace.`,
     days: Array.from({ length: input.days }, (_, i) => {
@@ -760,7 +778,7 @@ function mockItinerary(input: GenerateInput): ItineraryContent {
         foodNote: mealSentence(plan?.mealPlan),
         notes: plan?.transferNote?.trim()
           ? [plan.transferNote.trim(), ...tips].join(" ")
-          : tips.join(" ") || "Carry a copy of your passport and keep some local currency for small purchases.",
+          : tips.join(" ") || travelNote,
       };
     }),
   };
@@ -967,43 +985,56 @@ function normalizeBriefResult(raw: unknown, brief: string): BriefResult {
   };
 }
 
-/** Mock fallback when GEMINI_API_KEY isn't set — keeps dev flows working. */
+/**
+ * Fallback when Gemini isn't set or fails (error, timeout, quota). Reads the
+ * enquiry's plain facts so the trip is named, sized and routed like the
+ * brief, and writes the same plain day-by-day prose as the form fallback.
+ */
 function mockBriefResult(brief: string): BriefResult {
-  const lower = brief.toLowerCase();
-  const m = brief.match(/(\d+)\s*(?:n(?:ight)?s?|nights?)\s*(\d+)?\s*(?:d(?:ay)?s?)?/i);
-  const guessDays =
-    m && m[2]
-      ? Math.min(30, Math.max(1, Number(m[2])))
-      : m
-        ? Math.min(30, Math.max(1, Number(m[1]) + 1))
-        : 5;
-  const dest =
-    brief.trim().split(/[.,\n]/)[0].slice(0, 80) || "Custom trip";
+  const facts = briefFacts(brief);
+  const nights = facts.nights ?? 4;
+  const days = Math.min(30, nights + 1);
+  const destination = (facts.destination ?? guessDestination(brief)).slice(0, 80) || "Custom trip";
+  const travelType = facts.travelType ?? "Family";
+  const travelers = facts.travellers ?? 2;
+  // Several cities: split the nights across them in the order the client named them.
+  const route = facts.route.slice(0, 4);
+  const dayPlans =
+    route.length > 1
+      ? Array.from({ length: days }, (_, i) => {
+          const per = Math.max(1, Math.floor(nights / route.length));
+          const idx = Math.min(route.length - 1, Math.floor(Math.min(i, nights - 1) / per));
+          return { city: route[idx] };
+        })
+      : undefined;
+  const itinerary = mockItinerary({
+    destination,
+    days,
+    travelers,
+    travelType,
+    pace: "Moderate",
+    interests: [],
+    hotelType: "Standard",
+    budget: facts.budget,
+    notes: brief,
+    dayPlans,
+  });
   return {
     trip: {
-      destination: dest,
-      days: guessDays,
-      travelers: 2,
+      destination,
+      days,
+      travelers,
       startDate: null,
-      budget: null,
-      travelType: lower.includes("honeymoon")
-        ? "Honeymoon"
-        : lower.includes("family")
-          ? "Family"
-          : "Family",
+      budget: facts.budget,
+      travelType,
       pace: "Moderate",
       hotelType: "Standard",
       interests: [],
       notes: brief.trim(),
     },
     itinerary: {
-      summary: `A ${guessDays}-day trip as outlined in the agent's brief.`,
-      days: Array.from({ length: guessDays }, (_, i) => ({
-        title: `Day ${i + 1}`,
-        summary:
-          "Itinerary draft — fill in details from the brief in the trip workspace.",
-        activities: [],
-      })),
+      ...itinerary,
+      days: itinerary.days.map((d, i) => ({ ...d, city: dayPlans?.[i]?.city ?? (route[0] || null) })),
     },
   };
 }

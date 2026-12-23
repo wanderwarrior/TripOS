@@ -5,6 +5,7 @@
 import type { LeadSource, LeadStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { listAgencyMembers } from "@/lib/session";
+import { BOOKING_DUE_SELECT, bookingDueOf } from "@/server/services/booking-due";
 
 export type AnalyticsRange = "30d" | "90d" | "365d" | "all";
 
@@ -50,8 +51,11 @@ export type Funnel = {
 
 export type RevenueBlock = {
   bookingCount: number;
-  booked: number; // sum of booking total (selling)
-  collected: number; // sum of paid
+  booked: number; // sum of booking total (selling, before GST and TCS)
+  collected: number; // sum of paid (what came in, taxes included)
+  /** What clients pay in all: booking totals plus GST and TCS. */
+  payable: number;
+  /** Sum over bookings of what's still owed, with GST and TCS (never negative per booking). */
   outstanding: number;
   grossProfit: number; // sum of quote profit
   marginPct: number; // grossProfit / selling, %
@@ -135,13 +139,16 @@ export async function getAnalytics(
         ...(createdFilter ? { createdAt: createdFilter } : {}),
       },
       select: {
-        totalAmount: true,
-        paidAmount: true,
+        ...BOOKING_DUE_SELECT,
         createdAt: true,
         trip: {
-          select: { ownerId: true, contact: { select: { source: true } } },
+          select: {
+            ...BOOKING_DUE_SELECT.trip.select,
+            ownerId: true,
+            contact: { select: { source: true } },
+          },
         },
-        quote: { select: { profit: true, sellingPrice: true } },
+        quote: { select: { profit: true, sellingPrice: true, items: { select: { category: true } } } },
       },
     }),
     prisma.trip.groupBy({
@@ -188,12 +195,19 @@ export async function getAnalytics(
   // --- Revenue --------------------------------------------------------------
   let booked = 0;
   let collected = 0;
+  // Per booking, so one client's overpayment never hides another's balance,
+  // and against the payable with GST and TCS: collected includes the taxes.
+  let outstanding = 0;
+  let payable = 0;
   let grossProfit = 0;
   let sumSelling = 0;
   const monthBuckets = new Map<string, { booked: number; collected: number }>();
   for (const b of bookings) {
     booked += b.totalAmount;
     collected += b.paidAmount;
+    const due = bookingDueOf(b);
+    outstanding += due.pending;
+    payable += due.payable;
     grossProfit += b.quote?.profit ?? 0;
     sumSelling += b.quote?.sellingPrice ?? b.totalAmount;
     const key = `${b.createdAt.getFullYear()}-${String(
@@ -223,7 +237,8 @@ export async function getAnalytics(
     bookingCount: bookings.length,
     booked,
     collected,
-    outstanding: Math.max(0, booked - collected),
+    payable,
+    outstanding,
     grossProfit,
     marginPct: pct(grossProfit, sumSelling),
     avgTripValue: bookings.length > 0 ? Math.round(booked / bookings.length) : 0,

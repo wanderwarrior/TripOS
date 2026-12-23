@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { parseInput, UserError } from "@/lib/action-error";
 import { assertCan, requireAgency } from "@/lib/session";
 import { logActivity } from "@/server/helpers/log-activity";
 
@@ -58,7 +59,7 @@ function toDate(s: string | null | undefined): Date | null {
 }
 
 export async function createOperationTaskAction(input: OperationTaskInput) {
-  const data = createSchema.parse(input);
+  const data = parseInput(createSchema, input);
   const { agencyId } = await requireAgency();
   await assertCan("ops:update");
 
@@ -66,7 +67,7 @@ export async function createOperationTaskAction(input: OperationTaskInput) {
     where: { id: data.tripId, agencyId, deletedAt: null },
     select: { id: true, contactId: true },
   });
-  if (!trip) throw new Error("Trip not found");
+  if (!trip) throw new UserError("Trip not found");
 
   const task = await prisma.operationTask.create({
     data: {
@@ -100,11 +101,11 @@ export async function updateOperationTaskAction(
   taskId: string,
   patch: z.infer<typeof updateSchema>
 ) {
-  const data = updateSchema.parse(patch);
+  const data = parseInput(updateSchema, patch);
   const { agencyId } = await requireAgency();
   await assertCan("ops:update");
   const tripId = await ownTaskTripId(taskId, agencyId);
-  if (!tripId) throw new Error("Task not found");
+  if (!tripId) throw new UserError("Task not found");
   const existing = { tripId };
 
   await prisma.operationTask.update({
@@ -141,7 +142,7 @@ export async function toggleOperationTaskAction(
       trip: { select: { id: true, contactId: true } },
     },
   });
-  if (!existing) throw new Error("Task not found");
+  if (!existing) throw new UserError("Task not found");
 
   await prisma.operationTask.update({
     where: { id: taskId },
@@ -182,7 +183,7 @@ export async function deleteOperationTaskAction(taskId: string) {
   const existing = await prisma.operationTask.findFirst({
     where: { id: taskId, trip: { agencyId } },
   });
-  if (!existing) throw new Error("Task not found");
+  if (!existing) throw new UserError("Task not found");
   await prisma.operationTask.delete({ where: { id: taskId } });
   revalidatePath(`/trips/${existing.tripId}`);
 
@@ -209,11 +210,11 @@ export async function restoreOperationTaskAction(
     where: { id: snapshot.tripId, agencyId },
     select: { id: true },
   });
-  if (!trip) throw new Error("Trip not found");
+  if (!trip) throw new UserError("Trip not found");
   // The snapshot comes from the browser: a booking must be on this same trip.
   if (snapshot.bookingId) {
     const booking = await prisma.booking.findFirst({ where: { id: snapshot.bookingId, tripId: snapshot.tripId }, select: { id: true } });
-    if (!booking) throw new Error("Booking not found");
+    if (!booking) throw new UserError("Booking not found");
   }
 
   const restored = await prisma.operationTask.create({

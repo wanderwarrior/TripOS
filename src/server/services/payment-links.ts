@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/server/helpers/log-activity";
 import { formatINR } from "@/lib/utils";
+import { paymentTypeFor } from "@/lib/proposal-taxes";
+import { loadBookingDue } from "@/server/services/booking-due";
 
 /**
  * Record a paid Razorpay payment link: create the matching Payment row,
@@ -50,12 +52,10 @@ export async function recordPaymentLinkPaid(args: {
     const priorPaid = agg._sum.amount ?? 0;
     const newPaid = priorPaid + link.amount;
 
-    const type =
-      newPaid >= current.totalAmount
-        ? "FINAL"
-        : priorPaid <= 0
-          ? "ADVANCE"
-          : "PARTIAL";
+    // FINAL only once what the client owes with GST and TCS is covered, not
+    // the pre-tax package price.
+    const due = await loadBookingDue(tx, booking.id, priorPaid);
+    const type = paymentTypeFor(priorPaid, link.amount, due?.payable ?? current.totalAmount);
 
     const payment = await tx.payment.create({
       data: {

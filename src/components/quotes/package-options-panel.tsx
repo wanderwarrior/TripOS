@@ -5,6 +5,7 @@
 // customer sees differ: name, badge, hotels per stay, highlights, notes.
 
 import { useMemo, useState, useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Copy, Layers, Lightbulb, Loader2, Star, Tag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -48,7 +49,7 @@ export function OfferOptionsCard({ quoteId, disabled }: { quoteId: string; disab
         toast.success(`${names.length} options created — change only what differs in each`);
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't create options");
+        toast.error(errorMessage(e, "Couldn't create options"));
       }
     });
   }
@@ -131,7 +132,7 @@ export function PackageOptionsPanel({
         after?.();
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Something went wrong");
+        toast.error(errorMessage(e, "Something went wrong"));
       }
     });
   }
@@ -292,7 +293,7 @@ export function PackageOptionsPanel({
               try {
                 setIdeas(await suggestUpgradesAction(quote.id));
               } catch (e) {
-                toast.error(e instanceof Error ? e.message : "No ideas right now");
+                toast.error(errorMessage(e, "No ideas right now"));
               }
             })
           }

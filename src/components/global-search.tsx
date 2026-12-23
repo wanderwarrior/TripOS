@@ -33,7 +33,7 @@ const ICON_BY_TYPE: Record<SearchResultType, React.ReactNode> = {
   voucher: <FileText className="h-3.5 w-3.5" />,
 };
 const LABEL_BY_TYPE: Record<SearchResultType, string> = {
-  contact: "Leads",
+  contact: "Contacts",
   trip: "Trips",
   vendor: "Vendors",
   voucher: "Vouchers",
@@ -222,7 +222,7 @@ export function GlobalSearch() {
                 ref={inputRef}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search leads, trips, vendors, vouchers…"
+                placeholder="Search contacts, phone numbers, trips, vendors, vouchers…"
                 className="flex-1 bg-transparent outline-none placeholder:text-muted-foreground text-navy text-sm"
               />
               <kbd className="hidden sm:inline-flex h-5 items-center rounded border border-line bg-ivory px-1.5 text-[10px] uppercase tracking-wider text-muted-foreground">
@@ -346,7 +346,7 @@ function SearchTrigger({ onClick }: { onClick: () => void }) {
       aria-label="Open search (Cmd+K)"
     >
       <Search className="h-3.5 w-3.5" />
-      <span className="hidden lg:inline">Search trips, leads, vendors…</span>
+      <span className="hidden lg:inline">Search contacts, trips, vendors…</span>
       <kbd className="ml-auto hidden lg:inline-flex items-center rounded-[5px] border border-line bg-paper-2 px-1.5 py-px font-mono text-[10px] text-faint">
         ⌘K
       </kbd>

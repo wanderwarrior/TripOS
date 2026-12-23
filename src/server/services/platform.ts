@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import type { AgencyStatus, PlanTier, SubscriptionStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { PLANS } from "@/lib/plans";
@@ -82,20 +83,35 @@ export type HeroMedia = {
  * landing render — a single indexed lookup, returns nulls when unset so the
  * hero falls back to its bundled defaults.
  */
-export async function getHeroMedia(): Promise<HeroMedia> {
-  const rows = await prisma.platformSetting.findMany({
-    where: { key: { in: [HERO_VIDEO_KEY, HERO_POSTER_KEY] } },
-  });
-  const byKey = new Map(rows.map((r) => [r.key, r.value]));
-  const norm = (v: string | undefined) => {
-    const t = v?.trim();
-    return t ? t : null;
-  };
-  return {
-    videoUrl: norm(byKey.get(HERO_VIDEO_KEY)),
-    posterUrl: norm(byKey.get(HERO_POSTER_KEY)),
-  };
+async function readHeroMedia(): Promise<HeroMedia> {
+  try {
+    const rows = await prisma.platformSetting.findMany({
+      where: { key: { in: [HERO_VIDEO_KEY, HERO_POSTER_KEY] } },
+    });
+    const byKey = new Map(rows.map((r) => [r.key, r.value]));
+    const norm = (v: string | undefined) => {
+      const t = v?.trim();
+      return t ? t : null;
+    };
+    return {
+      videoUrl: norm(byKey.get(HERO_VIDEO_KEY)),
+      posterUrl: norm(byKey.get(HERO_POSTER_KEY)),
+    };
+  } catch {
+    // The homepage must render even if the database is briefly unreachable.
+    return { videoUrl: null, posterUrl: null };
+  }
 }
+
+/** Cache tag for platform settings read by public pages (hero, experiments). */
+export const PLATFORM_SETTINGS_TAG = "platform-settings";
+
+// Cached across requests: the homepage no longer waits on the database for
+// every visitor. The owner console's save clears it (revalidateTag).
+export const getHeroMedia = unstable_cache(readHeroMedia, ["hero-media"], {
+  revalidate: 300,
+  tags: [PLATFORM_SETTINGS_TAG],
+});
 
 export type AdminAgencyRow = {
   id: string;

@@ -65,6 +65,7 @@ export default async function PreviewPage(
           <PreviewActions
             tripId={trip.id}
             quoteId={quote?.id ?? null}
+            quoteStatus={quote?.status ?? null}
             recipientPhone={trip.contact?.phone ?? null}
             recipientName={trip.contact?.name ?? null}
             recipientEmail={trip.contact?.email ?? null}
@@ -99,6 +100,20 @@ export default async function PreviewPage(
       </header>
 
       <main className="mx-auto max-w-5xl py-8 md:py-12 px-4 md:px-6 space-y-8">
+        {!quote && canEdit ? (
+          <div className="flex flex-col gap-3 rounded-xl border border-[var(--gold-line)] bg-gold-soft/50 p-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
+            <p className="text-sm text-ink">
+              <span className="font-medium">No price yet.</span> Add your hotel and transfer costs and a markup, press
+              Save, and the link, PDF and WhatsApp buttons appear here.
+            </p>
+            <Link
+              href={`/trips/${trip.id}#quote-editor`}
+              className="tc-btn tc-btn-primary tc-btn-sm shrink-0 self-start sm:self-auto"
+            >
+              Add your price
+            </Link>
+          </div>
+        ) : null}
         {group ? (
           <div className="print:hidden">
             <OptionComparison

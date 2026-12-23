@@ -2,6 +2,7 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAgency } from "@/lib/session";
+import { LEAD_STATUS_LABEL, TRIP_STATUS_LABEL } from "@/lib/crm";
 
 export type SearchResultType =
   | "contact"
@@ -29,6 +30,18 @@ export async function globalSearch(query: string): Promise<SearchResult[]> {
   const { agencyId } = await requireAgency();
   const insensitive: Prisma.QueryMode = "insensitive";
 
+  // Phone numbers are stored as typed ("+91 98765 43210"), so "9876543210"
+  // never matched. For a number-like query, also match on digits only.
+  const digits = q.replace(/\D/g, "");
+  const phoneMatches =
+    digits.length >= 5 && digits.length >= q.replace(/\s/g, "").length - 1
+      ? await prisma.$queryRaw<{ id: string }[]>`
+          SELECT id FROM "Contact"
+          WHERE "agencyId" = ${agencyId} AND "deletedAt" IS NULL
+            AND regexp_replace(coalesce(phone, ''), '\\D', '', 'g') LIKE ${"%" + digits.slice(-10) + "%"}
+          LIMIT ${PER_TYPE_LIMIT}`
+      : [];
+
   const [leads, trips, vendors, vouchers] = await Promise.all([
     prisma.contact.findMany({
       where: {
@@ -40,6 +53,7 @@ export async function globalSearch(query: string): Promise<SearchResult[]> {
           { email: { contains: q, mode: insensitive } },
           { phone: { contains: q, mode: insensitive } },
           { notes: { contains: q, mode: insensitive } },
+          ...(phoneMatches.length ? [{ id: { in: phoneMatches.map((r) => r.id) } }] : []),
         ],
       },
       take: PER_TYPE_LIMIT,
@@ -83,6 +97,7 @@ export async function globalSearch(query: string): Promise<SearchResult[]> {
           { email: { contains: q, mode: insensitive } },
           { phone: { contains: q, mode: insensitive } },
           { notes: { contains: q, mode: insensitive } },
+          ...(phoneMatches.length ? [{ id: { in: phoneMatches.map((r) => r.id) } }] : []),
         ],
       },
       take: PER_TYPE_LIMIT,
@@ -122,7 +137,7 @@ export async function globalSearch(query: string): Promise<SearchResult[]> {
       title: l.name,
       subtitle: l.destination ?? null,
       href: `/contacts/${l.id}`,
-      badge: l.status,
+      badge: LEAD_STATUS_LABEL[l.status] ?? l.status,
     })),
     ...trips.map<SearchResult>((t) => ({
       id: t.id,
@@ -135,7 +150,7 @@ export async function globalSearch(query: string): Promise<SearchResult[]> {
         .filter(Boolean)
         .join(" · ") || null,
       href: `/trips/${t.id}`,
-      badge: t.status,
+      badge: TRIP_STATUS_LABEL[t.status] ?? t.status,
     })),
     ...vendors.map<SearchResult>((v) => ({
       id: v.id,
@@ -151,7 +166,7 @@ export async function globalSearch(query: string): Promise<SearchResult[]> {
       title: vo.voucherNumber,
       subtitle: vo.title,
       href: `/v/${vo.shareToken}`,
-      badge: vo.sentAt ? "SENT" : "DRAFT",
+      badge: vo.sentAt ? "Sent" : "Not sent",
     })),
   ];
 

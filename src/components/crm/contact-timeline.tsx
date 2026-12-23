@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
 import { Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -32,7 +33,7 @@ export function LeadTimeline({
         setNote("");
         toast.success("Note added");
       } catch (e) {
-        const msg = e instanceof Error ? e.message : "Couldn't save note";
+        const msg = errorMessage(e, "Couldn't save note");
         toast.error(msg);
       }
     });

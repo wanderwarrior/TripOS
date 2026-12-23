@@ -1,9 +1,15 @@
 import Link from "next/link";
+import { pageMeta } from "@/lib/seo-meta";
+import type { Metadata } from "next";
 import { LegalDoc } from "@/components/marketing/legal-doc";
 import { TRIAL_MANDATE_DAYS } from "@/lib/plans";
 
-export const dynamic = "force-dynamic";
-export const metadata = { title: "Terms of Service" };
+export const metadata: Metadata = pageMeta({
+  title: "Terms of Service",
+  description:
+    "The terms for using tripOS: accounts, the free first itinerary and 7-day trial, subscriptions, acceptable use and your data.",
+  path: "/legal/terms",
+});
 
 export default function TermsPage() {
   return (

@@ -1,5 +1,20 @@
 "use client";
-import { Toaster as SonnerToaster } from "sonner";
+import { Toaster as SonnerToaster, toast } from "sonner";
+import { REDACTED_ERROR_MARKER } from "@/lib/action-error";
+
+// In production Next.js replaces every server-action error message with a long
+// "An error occurred in the Server Components render…" notice. Call sites that
+// pass e.message straight to toast.error would show that to the agent; swap it
+// for a plain sentence here, once, for the whole app. (Use errorMessage() from
+// lib/action-error at call sites to show the action's own message.)
+const showError = toast.error;
+toast.error = ((message, data) =>
+  showError(
+    typeof message === "string" && message.includes(REDACTED_ERROR_MARKER)
+      ? "Something went wrong. Check what you entered and try again."
+      : message,
+    data
+  )) as typeof toast.error;
 
 // While the cookie banner is open it sets --cookie-banner-h on <html>
 // (see cookie-consent.tsx); lift toasts above it so neither hides the other.

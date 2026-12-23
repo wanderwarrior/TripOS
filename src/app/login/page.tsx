@@ -1,18 +1,30 @@
 import Link from "next/link";
+import { pageMeta } from "@/lib/seo-meta";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthSplit } from "@/components/auth/auth-split";
 import { LoginForm } from "@/components/auth/login-form";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { getSessionUser } from "@/lib/session";
 import { isGoogleConfigured } from "@/lib/google/oauth";
+import { safeCallbackPath } from "@/lib/safe-redirect";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Sign in" };
+export const metadata: Metadata = pageMeta({
+  title: "Sign in",
+  description:
+    "Sign in to your tripOS account to build itineraries, send proposals and run your travel agency.",
+  path: "/login",
+});
 
-export default async function LoginPage() {
+export default async function LoginPage(props: {
+  searchParams: Promise<{ callbackUrl?: string }>;
+}) {
+  const { callbackUrl } = await props.searchParams;
+  const back = safeCallbackPath(callbackUrl);
   const u = await getSessionUser();
-  if (u) redirect("/dashboard");
+  if (u) redirect(back ?? "/dashboard");
 
   const googleEnabled = isGoogleConfigured();
 
@@ -34,7 +46,7 @@ export default async function LoginPage() {
           </div>
         </div>
       ) : null}
-      <LoginForm />
+      <LoginForm callbackUrl={back} />
       <p className="mt-6 text-center text-xs text-muted">
         New to tripOS?{" "}
         <Link href="/signup" className="text-ink underline">

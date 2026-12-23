@@ -63,7 +63,8 @@ const ICONS: Record<ActivityType, React.ReactNode> = {
 };
 
 export type ActivityFeedItem = Activity & {
-  contact: { id: string; name: string };
+  contact: { id: string; name: string } | null;
+  trip?: { id: string; destination: string } | null;
 };
 
 export function ActivityFeed({ activities }: { activities: ActivityFeedItem[] }) {
@@ -80,7 +81,7 @@ export function ActivityFeed({ activities }: { activities: ActivityFeedItem[] })
       {activities.map((a) => (
         <li key={a.id}>
           <Link
-            href={`/contacts/${a.contact.id}`}
+            href={a.contact ? `/contacts/${a.contact.id}` : a.trip ? `/trips/${a.trip.id}` : "/trips"}
             className="group flex items-start gap-3 rounded-lg border border-line bg-paper p-4 shadow-soft transition-all hover:-translate-y-0.5 hover:border-[var(--gold-line)] hover:shadow-lift"
           >
             <span className="flex h-[30px] w-[30px] flex-shrink-0 items-center justify-center rounded-[8px] border border-line bg-paper-2 text-gold-deep">
@@ -99,7 +100,7 @@ export function ActivityFeed({ activities }: { activities: ActivityFeedItem[] })
                 </span>
               </div>
               <p className="mt-0.5 text-[11.5px] text-muted">
-                {a.contact.name}
+                {a.contact?.name ?? (a.trip ? `${a.trip.destination} trip` : "")}
               </p>
               {a.body && (
                 <p className="mt-2 line-clamp-2 text-sm text-ink-2">

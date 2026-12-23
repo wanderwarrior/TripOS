@@ -82,6 +82,14 @@ export const SERVER_FORWARDED = new Set<GrowthEventName>([
   "refund_completed",
 ]);
 
+/**
+ * Conversions the browser also reports to GA4 (marketing-tags.tsx reads the
+ * conversion cookie on /welcome). GA4 does not de-duplicate by event id, so the
+ * server must not send these through the Measurement Protocol as well, or every
+ * signup counts twice. Meta still gets both copies: it de-duplicates by event id.
+ */
+export const BROWSER_REPORTED_TO_GA4 = new Set<GrowthEventName>(["registration_completed"]);
+
 /** Reasons offered when an owner cancels (optional; stored on the event). */
 export const CANCEL_REASONS = [
   { id: "too_expensive", label: "Too expensive for us right now" },

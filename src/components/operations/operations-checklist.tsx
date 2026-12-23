@@ -1,6 +1,7 @@
 "use client";
 
 import { useOptimistic, useState, useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -86,7 +87,7 @@ export function OperationsChecklist({
         await toggleOperationTaskAction(item.id, next === "COMPLETED");
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't update task");
+        toast.error(errorMessage(e, "Couldn't update task"));
         router.refresh();
       }
     });
@@ -109,7 +110,7 @@ export function OperationsChecklist({
                   router.refresh();
                 } catch (e) {
                   toast.error(
-                    e instanceof Error ? e.message : "Couldn't restore"
+                    errorMessage(e, "Couldn't restore")
                   );
                 }
               });
@@ -118,7 +119,7 @@ export function OperationsChecklist({
         });
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't delete");
+        toast.error(errorMessage(e, "Couldn't delete"));
       }
     });
   }
@@ -271,7 +272,7 @@ function ChecklistRow({
       <button
         type="button"
         onClick={onRemove}
-        className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-[6px] text-muted hover:text-bad hover:bg-bad-soft"
+        className="md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity p-1.5 rounded-[6px] text-muted hover:text-bad hover:bg-bad-soft"
         aria-label="Remove task"
       >
         <Trash2 className="h-3.5 w-3.5" />
@@ -328,7 +329,7 @@ function NewTaskDialog({ tripId }: { tripId: string }) {
         });
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't save task");
+        toast.error(errorMessage(e, "Couldn't save task"));
       }
     });
   }

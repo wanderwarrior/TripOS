@@ -6,12 +6,17 @@ import { AgencySettingsForm } from "@/components/settings/agency-settings-form";
 import { OneTimeHint } from "@/components/ui/one-time-hint";
 import { getAgencySettings } from "@/server/services/agency-settings";
 import { requireAgency } from "@/lib/session";
+import { prisma } from "@/lib/prisma";
 import { suggestInvoicePrefix } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 export default async function AgencySettingsPage() {
-  const [{ user }, existing] = await Promise.all([requireAgency(), getAgencySettings()]);
+  const [{ user, agencyId }, existing] = await Promise.all([requireAgency(), getAgencySettings()]);
+  // Contact details clients see on proposals: start from what signup collected.
+  const signupPhone = (
+    await prisma.agency.findUnique({ where: { id: agencyId }, select: { requestPhone: true } })
+  )?.requestPhone;
 
   return (
     <PageShell>
@@ -29,30 +34,31 @@ export default async function AgencySettingsPage() {
         <p className="tc-eyebrow gold">Settings</p>
         <h1 className="tc-page-title mt-2.5">Agency</h1>
         <p className="tc-page-sub max-w-2xl">
-          Your agency identity, GSTIN and invoice defaults. These details are
-          frozen onto every invoice at issue time, so changes here only affect
-          new invoices going forward.
+          Your agency&apos;s name, logo and contact details appear on every
+          proposal you send. GSTIN, address and bank details are only needed
+          once you issue GST invoices; each invoice keeps the details it was
+          issued with.
         </p>
       </header>
 
       <OneTimeHint
         id="agency-settings-intro"
-        title="GST-ready, configurable per invoice"
+        title="No GSTIN? You can still send proposals"
         variant="accent"
         className="mb-6"
       >
-        Pick your default GST scheme (5% without ITC is the most common for
-        tour operator services). You'll be able to override the scheme, basis
-        and place of supply on each invoice individually.
+        Add your GSTIN and a default GST scheme when you start issuing GST
+        invoices (5% without ITC is the most common for tour packages). You
+        can change the scheme on each invoice.
       </OneTimeHint>
 
       {!existing ? (
         <div className="mb-6 rounded-lg border border-[var(--gold-line)] bg-gold-soft/40 p-4 text-sm text-gold-deep inline-flex items-start gap-3">
           <ShieldCheck className="h-4 w-4 mt-0.5 shrink-0" />
           <span>
-            <span className="font-medium">No settings on file yet.</span>{" "}
-            Fill in the legal name + GSTIN below to unlock invoice generation
-            on bookings.
+            <span className="font-medium">Check your agency name and press Save.</span>{" "}
+            Add your logo so clients see your brand. GSTIN can wait until you
+            issue GST invoices.
           </span>
         </div>
       ) : null}
@@ -75,8 +81,8 @@ export default async function AgencySettingsPage() {
                 stateCode: existing.stateCode,
                 pincode: existing.pincode,
                 country: existing.country,
-                phone: existing.phone,
-                email: existing.email,
+                phone: existing.phone ?? signupPhone ?? null,
+                email: existing.email ?? user.email,
                 website: existing.website,
                 authorizedSignatory: existing.authorizedSignatory,
                 signatoryDesignation: existing.signatoryDesignation,
@@ -101,6 +107,8 @@ export default async function AgencySettingsPage() {
               {
                 legalName: user.activeAgencyName,
                 invoicePrefix: suggestInvoicePrefix(user.activeAgencyName),
+                phone: signupPhone ?? null,
+                email: user.email,
               }
         }
         isNew={!existing}

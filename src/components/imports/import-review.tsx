@@ -6,6 +6,7 @@
 // is guessed: a blank price blocks the proposal until the agent fills it.
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Check, CircleHelp, Eye, FileText, Loader2, Lock, Plus, ShieldAlert, Sparkles, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -71,6 +72,9 @@ export function ImportReview(p: Props) {
   const [replaceItinerary, setReplaceItinerary] = useState(true);
   const [converting, startConvert] = useTransition();
   const first = useRef(true);
+  // Set while converting: the debounced autosave must not write to an import
+  // that has just become a proposal.
+  const convertingRef = useRef(false);
   const readOnly = p.status === "CONVERTED";
 
   // Autosave the review (debounced).
@@ -82,11 +86,12 @@ export function ImportReview(p: Props) {
     if (readOnly) return;
     setSaved("saving");
     const t = setTimeout(() => {
+      if (convertingRef.current) return;
       saveImportDraftAction(p.id, draft)
         .then(() => setSaved("saved"))
         .catch((e) => {
           setSaved("error");
-          toast.error(e instanceof Error ? e.message : "Couldn't save");
+          toast.error(errorMessage(e, "Couldn't save"));
         });
     }, 1200);
     return () => clearTimeout(t);
@@ -126,8 +131,15 @@ export function ImportReview(p: Props) {
   }
 
   function convert() {
+    convertingRef.current = true;
     startConvert(async () => {
       try {
+        // The last edits may still be waiting for the autosave delay: save
+        // them first, or the proposal is built from the previous prices.
+        if (!readOnly) {
+          await saveImportDraftAction(p.id, draft);
+          setSaved("saved");
+        }
         const r = await convertImportAction({
           id: p.id,
           tripId: target === "trip" ? p.trip?.id ?? null : null,
@@ -137,7 +149,8 @@ export function ImportReview(p: Props) {
         toast.success("Proposal created — review it in the quote builder, then send");
         router.push(`/trips/${r.tripId}`);
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't create the proposal");
+        convertingRef.current = false;
+        toast.error(errorMessage(e, "Couldn't create the proposal"));
       }
     });
   }
@@ -149,7 +162,7 @@ export function ImportReview(p: Props) {
         await deleteImportAction(p.id);
         router.push("/imports");
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't delete");
+        toast.error(errorMessage(e, "Couldn't delete"));
       }
     });
   }

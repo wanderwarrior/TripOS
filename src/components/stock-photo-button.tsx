@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
 import { Loader2, Shuffle } from "lucide-react";
 import { toast } from "sonner";
 import { anotherPhotoAction } from "@/server/actions/itineraries";
@@ -43,7 +44,7 @@ export function StockPhotoButton({
         if (url) onChange(url);
         else toast.message("No other photo found for this place. You can upload your own.");
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't load another photo");
+        toast.error(errorMessage(e, "Couldn't load another photo"));
       }
     });
   }

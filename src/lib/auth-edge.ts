@@ -48,6 +48,9 @@ export const authEdgeConfig: NextAuthConfig = {
         // Public SEO landing pages — auto-derived from lib/seo-landings.ts
         // (served by app/[slug]/page.tsx and the explicit folders).
         SEO_LANDING_PATHS.has(path) ||
+        // Their share images (app/[slug]/opengraph-image): WhatsApp, LinkedIn
+        // and Facebook fetch these without a session.
+        (path.endsWith("/opengraph-image") && SEO_LANDING_PATHS.has(path.slice(0, -"/opengraph-image".length))) ||
         path.startsWith("/legal") ||
         path.startsWith("/login") ||
         path.startsWith("/signup") ||

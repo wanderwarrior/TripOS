@@ -47,11 +47,12 @@ beforeEach(() => {
 });
 
 describe("invoice actions are scoped to the caller's agency", () => {
+  // Invoice actions return { ok: false, error } instead of throwing (src/lib/action-error.ts).
   it("refuses another agency's booking and invoices before touching the service", async () => {
-    await expect(invoices.createDraftInvoiceAction({ bookingId: "foreign" })).rejects.toThrow(/Booking not found/);
-    await expect(invoices.issueInvoiceAction("foreign")).rejects.toThrow(/Invoice not found/);
-    await expect(invoices.cancelInvoiceAction({ invoiceId: "foreign", reason: "x" })).rejects.toThrow(/Invoice not found/);
-    await expect(invoices.updateDraftInvoiceAction({ invoiceId: "foreign" })).rejects.toThrow(/Invoice not found/);
+    expect(await invoices.createDraftInvoiceAction({ bookingId: "foreign" })).toEqual({ ok: false, error: "Booking not found" });
+    expect(await invoices.issueInvoiceAction("foreign")).toEqual({ ok: false, error: "Invoice not found" });
+    expect(await invoices.cancelInvoiceAction({ invoiceId: "foreign", reason: "x" })).toEqual({ ok: false, error: "Invoice not found" });
+    expect(await invoices.updateDraftInvoiceAction({ invoiceId: "foreign" })).toEqual({ ok: false, error: "Invoice not found" });
     for (const fn of Object.values(services)) expect(fn).not.toHaveBeenCalled();
     expect(db.invoice.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "foreign", agencyId: "agencyA" } }));
     expect(db.booking.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "foreign", trip: { agencyId: "agencyA" } } }));

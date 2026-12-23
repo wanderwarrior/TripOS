@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo-meta";
 import Link from "next/link";
 import { Calculator, FileText, Percent } from "lucide-react";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
 import { TOOLS } from "@/lib/tools";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Free tools for travel agents",
   description: "Free package cost calculator, markup vs margin calculator and travel quotation template for travel agents. Browser-only, no sign-up.",
-  alternates: { canonical: "/tools" },
-};
+  path: "/tools",
+});
 
 const ICON = { "package-cost-calculator": Calculator, "markup-margin-calculator": Percent, "quotation-template": FileText } as const;
 

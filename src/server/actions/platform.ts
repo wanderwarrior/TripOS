@@ -1,12 +1,12 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import type { PlanTier } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requirePlatformAdmin } from "@/lib/platform-admin";
 import { getOrCreateSubscription } from "@/server/services/subscription";
-import { HERO_POSTER_KEY, HERO_VIDEO_KEY } from "@/server/services/platform";
+import { HERO_POSTER_KEY, HERO_VIDEO_KEY, PLATFORM_SETTINGS_TAG } from "@/server/services/platform";
 import { brandedEmail, sendEmail } from "@/lib/email";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -48,6 +48,7 @@ export async function updateHeroMediaAction(input: {
     });
   }
 
+  revalidateTag(PLATFORM_SETTINGS_TAG);
   revalidatePath("/");
   revalidatePath("/admin");
   return { ok: true as const };

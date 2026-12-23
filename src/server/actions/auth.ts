@@ -12,6 +12,8 @@ import { brandedEmail, sendEmail } from "@/lib/email";
 import { clientIpFrom, rateLimit } from "@/lib/rate-limit";
 import { notifyAdmin } from "@/lib/notify";
 import { recordSignup } from "@/server/services/growth";
+import { safeCallbackPath } from "@/lib/safe-redirect";
+import { isCommonPassword, isPhoneNumber } from "@/lib/signup-validation";
 
 function publicBase(): string {
   return (
@@ -22,16 +24,19 @@ function publicBase(): string {
 }
 
 const signupSchema = z.object({
-  name: z.string().trim().min(2, "Enter at least two characters.").max(120),
-  email: z.string().trim().email("Enter a valid email"),
-  password: z.string().min(8, "Use at least 8 characters"),
-  agencyName: z.string().trim().min(2, "Enter at least two characters.").max(160),
+  name: z.string().trim().min(2, "Enter your name (at least 2 letters).").max(120),
+  email: z.string().trim().email("Enter a valid email address, like you@gmail.com."),
+  password: z
+    .string()
+    .min(8, "Use at least 8 characters for your password.")
+    .refine((p) => !isCommonPassword(p), "That password is too easy to guess. Add a word or a symbol."),
+  agencyName: z.string().trim().min(2, "Enter your agency's name (at least 2 letters).").max(160),
   // Required so the platform admin can vet + contact the trial requester.
   phone: z
     .string()
     .trim()
-    .min(7, "Enter a valid phone number")
-    .max(20),
+    .max(20, "Enter a valid phone number, like +91 98470 12345.")
+    .refine(isPhoneNumber, "Enter a valid phone number, like +91 98470 12345."),
 });
 
 export type SignupInput = z.input<typeof signupSchema>;
@@ -68,7 +73,10 @@ export async function signupAction(input: SignupInput) {
   const result = signupSchema.safeParse(input);
   if (!result.success) {
     const issue = result.error.issues[0];
-    return { ok: false as const, error: issue.message, field: String(issue.path[0]) };
+    // Every field's first problem, so the form can mark them all at once.
+    const fields: Record<string, string> = {};
+    for (const i of result.error.issues) fields[String(i.path[0])] ??= i.message;
+    return { ok: false as const, error: issue.message, field: String(issue.path[0]), fields };
   }
   const data = result.data;
   const email = data.email.trim().toLowerCase();
@@ -77,7 +85,8 @@ export async function signupAction(input: SignupInput) {
   if (existing) {
     return {
       ok: false as const,
-      error: "An account already exists with that email — try signing in.",
+      error: "An account already exists with that email. Try signing in.",
+      field: "email",
     };
   }
 
@@ -136,15 +145,20 @@ export async function signupAction(input: SignupInput) {
 const loginSchema = z.object({
   email: z.string().trim().email("Enter a valid email"),
   password: z.string().min(1),
+  callbackUrl: z.string().max(2000).nullable().optional(),
 });
 
 export async function loginAction(input: z.input<typeof loginSchema>) {
-  const data = loginSchema.parse(input);
+  const parsed = loginSchema.safeParse(input);
+  // A malformed email can't match an account: same answer as a wrong password.
+  if (!parsed.success) return { ok: false as const, error: "Invalid email or password." };
+  const data = parsed.data;
   try {
     await signIn("credentials", {
       email: data.email.trim().toLowerCase(),
       password: data.password,
-      redirectTo: "/dashboard",
+      // Back to the page they were opening when the session ran out.
+      redirectTo: safeCallbackPath(data.callbackUrl) ?? "/dashboard",
     });
     return { ok: true as const };
   } catch (err) {
@@ -159,6 +173,15 @@ export async function loginAction(input: z.input<typeof loginSchema>) {
 
 export async function signOutAction() {
   await signOut({ redirectTo: "/login" });
+}
+
+/**
+ * Invite opened while signed in with a different account: sign out, then sign
+ * in as the invited account and come straight back to the invite.
+ */
+export async function signOutToInviteAction(token: string) {
+  const safe = /^[A-Za-z0-9_-]{8,128}$/.test(token) ? token : "";
+  await signOut({ redirectTo: safe ? `/login?callbackUrl=${encodeURIComponent(`/accept-invite/${safe}`)}` : "/login" });
 }
 
 /**
@@ -303,7 +326,11 @@ const acceptInviteSchema = z.object({
 export async function acceptInviteAction(
   input: z.input<typeof acceptInviteSchema>
 ) {
-  const data = acceptInviteSchema.parse(input);
+  const parsed = acceptInviteSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false as const, error: "This invite link is incomplete. Open it again from the message you were sent." };
+  }
+  const data = parsed.data;
 
   const invite = await prisma.invite.findUnique({
     where: { token: data.token },

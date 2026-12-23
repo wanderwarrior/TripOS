@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo-meta";
 import Link from "next/link";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Roadmap",
   description: "What tripOS is working on next, what we're exploring, and what shipped recently. No dates promised.",
-  alternates: { canonical: "/roadmap" },
-};
+  path: "/roadmap",
+});
 
 // Keep this honest: only work that is actually under way or being explored.
 // The founder reviews this list; no dates are promised.
@@ -24,7 +25,7 @@ const COLUMNS: { title: string; note: string; items: { title: string; body: stri
     items: [
       { title: "Switch between Starter and Pro from Billing", body: "Today you stop renewal and pick the other plan after the paid period; we'd like it to be one step." },
       { title: "Annual billing", body: "Paying yearly at a lower price than twelve monthly payments." },
-      { title: "WhatsApp Business sending on Starter and Pro", body: "Sending from tripOS through the WhatsApp Business API. Today it's on custom plans; Starter and Pro share with one tap." },
+      { title: "WhatsApp Business sending on Starter and Pro", body: "Sending from inside tripOS through the WhatsApp Business API. Today Starter and Pro share with one tap from your own WhatsApp." },
     ],
   },
   {

@@ -135,7 +135,7 @@ const SHARE_WHATSAPP_ARTICLE: HelpArticle = {
       body: "Proposal links are tracked, so the quote shows when your client has viewed it.",
     },
   ],
-  tip: "Nothing to connect — it uses your own WhatsApp. Sending directly from tripOS with templates and automations is available on custom plans.",
+  tip: "Nothing to connect — it uses your own WhatsApp.",
 };
 
 // WhatsApp Cloud API sending is a custom-plan feature (lib/features): the

@@ -1,5 +1,6 @@
 import type { Prisma, VendorAssignmentCategory } from "@prisma/client";
 import { ensureDefaultOpsChecklist } from "@/server/helpers/ops-checklist";
+import { isSupplierTaxLine } from "@/lib/supplier-import/to-proposal";
 
 // Quote line categories → operational vendor-assignment categories.
 const CATEGORY_MAP: Record<string, VendorAssignmentCategory> = {
@@ -36,8 +37,18 @@ export async function seedVendorAssignmentsFromQuote(
   });
   if (items.length === 0) return 0;
 
+  // A supplier's "taxes extra" line is part of what that supplier is paid,
+  // not a separate service to book: fold it into the main service of its
+  // category, so operations doesn't ask to confirm (and voucher) the tax.
+  const services = items.filter((it) => !isSupplierTaxLine(it.label)).map((it) => ({ ...it }));
+  for (const tax of items.filter((it) => isSupplierTaxLine(it.label))) {
+    const host = services.filter((s) => s.category === tax.category).sort((x, y) => y.cost - x.cost)[0] ?? services[0];
+    if (host) host.cost += tax.cost;
+    else services.push({ ...tax });
+  }
+
   await tx.vendorAssignment.createMany({
-    data: items.map((it) => ({
+    data: services.map((it) => ({
       tripId: args.tripId,
       bookingId: args.bookingId,
       vendorId: null,
@@ -52,5 +63,5 @@ export async function seedVendorAssignmentsFromQuote(
   // First assignments of the trip → make sure the ops checklist exists.
   await ensureDefaultOpsChecklist(args.tripId, tx);
 
-  return items.length;
+  return services.length;
 }

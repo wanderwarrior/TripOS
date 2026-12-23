@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
 import { useRouter } from "next/navigation";
 import { Pencil, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -128,7 +129,7 @@ export function EditContactDialog({
         setOpen(false);
         router.refresh();
       } catch (e) {
-        const msg = e instanceof Error ? e.message : "Couldn't save changes";
+        const msg = errorMessage(e, "Couldn't save changes");
         toast.error(msg);
       }
     });

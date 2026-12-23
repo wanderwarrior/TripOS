@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
 import { CalendarPlus, Check, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { Task } from "@prisma/client";
@@ -38,7 +39,7 @@ export function TaskList({
         setTitle("");
         toast.success("Task added");
       } catch (e) {
-        const msg = e instanceof Error ? e.message : "Couldn't add task";
+        const msg = errorMessage(e, "Couldn't add task");
         toast.error(msg);
       }
     });

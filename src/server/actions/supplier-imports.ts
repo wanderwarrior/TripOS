@@ -9,6 +9,7 @@ import { trackMilestone } from "@/server/services/growth";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { parseInput, UserError } from "@/lib/action-error";
 import { assertCan } from "@/lib/session";
 import { computePricing } from "@/types";
 import { normalizeDraft } from "@/lib/supplier-import/model";
@@ -19,9 +20,11 @@ import { attachTripPhotos } from "@/server/services/trip-photos";
 import { deleteSupplierDoc } from "@/server/services/supplier-docs";
 import { getOrCreateSubscription, getEffectivePlan, isPreview, withGeneration } from "@/server/services/subscription";
 
+class AlreadyConverted extends Error {}
+
 async function ownImport(id: string, agencyId: string) {
   const row = await prisma.supplierImport.findFirst({ where: { id, agencyId } });
-  if (!row) throw new Error("Import not found");
+  if (!row) throw new UserError("Import not found");
   return row;
 }
 
@@ -29,8 +32,8 @@ async function ownImport(id: string, agencyId: string) {
 export async function saveImportDraftAction(id: string, draft: unknown) {
   const user = await assertCan("trip:create");
   const row = await ownImport(id, user.activeAgencyId);
-  if (row.status === "CONVERTED") throw new Error("This quote is already a proposal. Edit it from the trip.");
-  if (row.status === "PROCESSING") throw new Error("Still reading this quote. Try again in a moment.");
+  if (row.status === "CONVERTED") throw new UserError("This quote is already a proposal. Edit it from the trip.");
+  if (row.status === "PROCESSING") throw new UserError("Still reading this quote. Try again in a moment.");
   const clean = normalizeDraft(draft);
   await prisma.supplierImport.update({
     where: { id },
@@ -65,7 +68,7 @@ const convertSchema = z.object({
  * destination, or exchange rates.
  */
 export async function convertImportAction(input: z.infer<typeof convertSchema>) {
-  const data = convertSchema.parse(input);
+  const data = parseInput(convertSchema, input);
   const user = await assertCan("trip:create");
   await assertCan("quote:create");
   const agencyId = user.activeAgencyId;
@@ -74,16 +77,16 @@ export async function convertImportAction(input: z.infer<typeof convertSchema>) 
     const first = await prisma.quote.findFirst({ where: { id: { in: row.quoteIds }, trip: { agencyId } }, select: { tripId: true } });
     if (first) return { tripId: first.tripId, alreadyConverted: true as const };
   }
-  if (!row.draft) throw new Error("Nothing to convert yet. Fill in the quote details first.");
+  if (!row.draft) throw new UserError("Nothing to convert yet. Fill in the quote details first.");
   const draft = normalizeDraft(row.draft);
   const plan = planProposal(draft);
-  if (plan.blockers.length) throw new Error(plan.blockers[0]);
+  if (plan.blockers.length) throw new UserError(plan.blockers[0]);
 
   let existingTrip: { id: string; contactId: string | null } | null = null;
   const targetTripId = data.tripId ?? row.tripId;
   if (targetTripId) {
     existingTrip = await prisma.trip.findFirst({ where: { id: targetTripId, agencyId, deletedAt: null }, select: { id: true, contactId: true } });
-    if (!existingTrip) throw new Error("Trip not found");
+    if (!existingTrip) throw new UserError("Trip not found");
   }
   let contactId: string | null = existingTrip?.contactId ?? null;
   if (!existingTrip && data.contactId) {
@@ -96,7 +99,7 @@ export async function convertImportAction(input: z.infer<typeof convertSchema>) 
   // paying agency's itinerary allowance isn't touched.
   const sub = await getOrCreateSubscription(agencyId);
   const preview = isPreview(sub);
-  if (!preview && (await getEffectivePlan(agencyId)).locked) throw new Error("Choose a plan in Billing to create proposals.");
+  if (!preview && (await getEffectivePlan(agencyId)).locked) throw new UserError("Choose a plan in Billing to create proposals.");
 
   const build = async () => {
     const content = existingTrip && !data.replaceItinerary ? null : await attachTripPhotos(plan.itinerary, plan.trip.destination);
@@ -174,12 +177,27 @@ export async function convertImportAction(input: z.infer<typeof convertSchema>) 
         }
         ids.push(quote.id);
       }
-      await tx.supplierImport.update({ where: { id: row.id }, data: { status: "CONVERTED", convertedAt: new Date(), tripId, quoteIds: ids } });
+      // Claim the import atomically: of two simultaneous conversions (two
+      // tabs, a retried request) only the first commits; the other rolls
+      // back its trip and quotes instead of creating a duplicate proposal.
+      const claimed = await tx.supplierImport.updateMany({
+        where: { id: row.id, status: { not: "CONVERTED" } },
+        data: { status: "CONVERTED", convertedAt: new Date(), tripId, quoteIds: ids },
+      });
+      if (claimed.count === 0) throw new AlreadyConverted();
       return { tripId, contactId };
     });
   };
 
-  const result = preview && !existingTrip ? await withGeneration(agencyId, build) : await build();
+  let result: { tripId: string; contactId: string | null };
+  try {
+    result = preview && !existingTrip ? await withGeneration(agencyId, build) : await build();
+  } catch (err) {
+    if (!(err instanceof AlreadyConverted)) throw err;
+    const done = await prisma.supplierImport.findFirst({ where: { id: row.id, agencyId }, select: { tripId: true } });
+    if (!done?.tripId) throw new UserError("This quote was just converted. Open it from Trips.");
+    return { tripId: done.tripId, alreadyConverted: true as const };
+  }
 
   await logActivity({
     contactId: result.contactId,

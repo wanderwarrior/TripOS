@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -76,7 +77,7 @@ export function VendorList({ vendors }: { vendors: VendorListItem[] }) {
         toast.success(v.isPreferred ? "Removed from preferred" : "Marked preferred");
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't update");
+        toast.error(errorMessage(e, "Couldn't update"));
       }
     });
   }
@@ -88,7 +89,7 @@ export function VendorList({ vendors }: { vendors: VendorListItem[] }) {
         toast.success(v.isActive ? "Vendor archived" : "Vendor reactivated");
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't update");
+        toast.error(errorMessage(e, "Couldn't update"));
       }
     });
   }

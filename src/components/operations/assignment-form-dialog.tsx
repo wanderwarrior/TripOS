@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus, Loader2, Pencil, Star, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -145,7 +147,7 @@ export function AssignmentFormDialog({
         setOpen(false);
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't save");
+        toast.error(errorMessage(e, "Couldn't save"));
       }
     });
   }
@@ -218,7 +220,10 @@ export function AssignmentFormDialog({
                 <div className="max-h-56 overflow-y-auto rounded-lg">
                   {filteredVendors.length === 0 ? (
                     <p className="px-3 py-4 text-center text-xs text-muted-foreground">
-                      No vendors match. Add one from /vendors first.
+                      {vendors.length === 0 ? "You haven't added any vendors yet. " : "No vendors match. "}
+                      <Link href="/vendors" className="font-medium text-gold-deep underline underline-offset-2">
+                        Add a vendor
+                      </Link>
                     </p>
                   ) : (
                     <ul className="divide-y divide-line/70">

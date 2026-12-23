@@ -42,7 +42,7 @@ export async function OperationsPanel({ tripId }: { tripId: string }) {
         vendors={snapshot.vendorPickerOptions}
       />
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <OperationsChecklist tripId={tripId} items={snapshot.checklist} />
         <OperationsTimeline entries={snapshot.timeline} />
       </div>

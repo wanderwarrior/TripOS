@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { pageMeta } from "@/lib/seo-meta";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import { AuthSplit } from "@/components/auth/auth-split";
@@ -9,7 +11,12 @@ import { isGoogleConfigured } from "@/lib/google/oauth";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Create account" };
+export const metadata: Metadata = pageMeta({
+  title: "Create account",
+  description:
+    "Create your tripOS account. Build your first itinerary free, then try everything for 7 days with ₹0 today.",
+  path: "/signup",
+});
 
 export default async function SignupPage() {
   const u = await getSessionUser();

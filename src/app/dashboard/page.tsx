@@ -171,8 +171,18 @@ export default async function DashboardPage(
       },
     }),
     prisma.activity.findMany({
-      where: { contact: { agencyId, deletedAt: null, ...leadFilter } },
-      include: { contact: { select: { id: true, name: true } } },
+      where: {
+        OR: [
+          { contact: { agencyId, deletedAt: null, ...leadFilter } },
+          // Trips without a linked contact (the default for a first trip)
+          // still show what happened, e.g. a client accepting the proposal.
+          { contactId: null, trip: { agencyId, deletedAt: null, ...tripFilter } },
+        ],
+      },
+      include: {
+        contact: { select: { id: true, name: true } },
+        trip: { select: { id: true, destination: true } },
+      },
       orderBy: { createdAt: "desc" },
       take: 12,
     }),

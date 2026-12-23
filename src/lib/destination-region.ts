@@ -43,8 +43,13 @@ const PATTERN = new RegExp(
   "i",
 );
 
+// Indian places named after overseas ones: Adi Kailash (Uttarakhand), "Mini
+// Switzerland" (Khajjiar), "Little Tibet" (Ladakh / Spiti), "Scotland of the
+// East" (Coorg, Shillong). Removed before matching so they never get TCS.
+const INDIAN_NICKNAMES = /\badi\s+kailash\b|\bmini\s+switzerland\b|\bswitzerland\s+of\s+india\b|\blittle\s+tibet\b|\bscotland\s+of\s+(?:the\s+)?east\b/g;
+
 /** True when the destination names a place outside India we recognise. */
 export function isOverseasDestination(destination: string | null | undefined): boolean {
-  const text = (destination ?? "").toLowerCase().replace(/[^a-z\s]/g, " ");
+  const text = (destination ?? "").toLowerCase().replace(/[^a-z\s]/g, " ").replace(INDIAN_NICKNAMES, " ");
   return !!text.trim() && PATTERN.test(text);
 }

@@ -1,8 +1,14 @@
 import Link from "next/link";
+import { pageMeta } from "@/lib/seo-meta";
+import type { Metadata } from "next";
 import { LegalDoc } from "@/components/marketing/legal-doc";
 
-export const dynamic = "force-dynamic";
-export const metadata = { title: "Privacy Policy" };
+export const metadata: Metadata = pageMeta({
+  title: "Privacy Policy",
+  description:
+    "How tripOS collects, uses and protects your agency's account data and the customer data you store, and the choices you have.",
+  path: "/legal/privacy",
+});
 
 export default function PrivacyPage() {
   return (

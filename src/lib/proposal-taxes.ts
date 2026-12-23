@@ -92,6 +92,58 @@ export function amountDue(
   };
 }
 
+/**
+ * What the customer owes on one booking, from what's stored: the booking
+ * total, the agency's GST setup and destination (ctx), the quote's line
+ * categories (a flights-only quote isn't a tour package) and the live
+ * invoice, if any. When the invoice froze its own TCS rate (tcsPct, null =
+ * no TCS) that wins over the live destination check, so an issued invoice and
+ * the balance never disagree. Used by the booking panel, the payment webhook
+ * and the reports, so every screen shows the same balance.
+ */
+export function bookingDue(
+  b: {
+    totalAmount: number;
+    paidAmount: number;
+    categories: string[];
+    invoice?: { status: string; grandTotal: number; tcsPct?: number | null } | null;
+  },
+  ctx: ProposalTaxContext,
+): AmountDue {
+  const packageLike = b.categories.length ? b.categories.some((c) => c !== "Flights") : true;
+  const live = b.invoice && b.invoice.status !== "CANCELLED" ? b.invoice : null;
+  const overseas = live && live.tcsPct !== undefined ? live.tcsPct != null && live.tcsPct > 0 : ctx.overseas;
+  const taxes = proposalTaxes(b.totalAmount, { ...ctx, overseas, packageLike });
+  const due = amountDue(b.totalAmount, b.paidAmount, taxes, live?.grandTotal ?? null);
+  return due;
+}
+
+/** "FINAL" once the payable (with GST and TCS) is covered, else ADVANCE / PARTIAL. */
+export function paymentTypeFor(priorPaid: number, amount: number, payable: number): "ADVANCE" | "PARTIAL" | "FINAL" {
+  if (payable > 0 && priorPaid + amount >= payable) return "FINAL";
+  return priorPaid > 0 ? "PARTIAL" : "ADVANCE";
+}
+
+/**
+ * TCS on an invoice: collected from the client on top of the invoice value
+ * (it isn't part of the GST value), at the rate frozen on the invoice.
+ */
+export function invoiceTcs(grandTotal: number, tcsPct: number | null | undefined): { ratePct: number; amount: number; payable: number } | null {
+  if (!tcsPct || !(grandTotal > 0)) return null;
+  const amount = Math.round((grandTotal * tcsPct) / 100);
+  return { ratePct: tcsPct, amount, payable: grandTotal + amount };
+}
+
+/**
+ * The TCS rate an invoice froze in its recipient snapshot: a number, null
+ * (no TCS), or undefined for invoices made before TCS was recorded.
+ */
+export function snapshotTcsPct(snapshot: unknown): number | null | undefined {
+  if (!snapshot || typeof snapshot !== "object" || !("tcsPct" in snapshot)) return undefined;
+  const v = (snapshot as { tcsPct?: unknown }).tcsPct;
+  return typeof v === "number" && v > 0 ? v : null;
+}
+
 export type TaxRow = { key: string; label: string; amount: number | null; strong?: boolean };
 
 export const TCS_NOTE =

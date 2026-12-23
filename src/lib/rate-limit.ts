@@ -76,3 +76,15 @@ export function allowLoginAttempt(email: string, ip: string): boolean {
   const byIp = rateLimit(`login:ip:${ip}`, LOGIN_LIMITS.perIp, LOGIN_LIMITS.windowMs);
   return byEmail.ok && byIp.ok;
 }
+
+/**
+ * AI edit buttons ("Regenerate this day", activity suggestions) are a paid
+ * Gemini call per click and, unlike itinerary generation, have no monthly
+ * quota. Cap them per agency, shared by both buttons: generous for real use,
+ * a ceiling on a stuck client or a script.
+ */
+export const AI_EDIT_LIMIT = { max: 30, windowMs: 10 * 60_000 };
+
+export function allowAiEdit(agencyId: string): boolean {
+  return rateLimit(`ai-edit:${agencyId}`, AI_EDIT_LIMIT.max, AI_EDIT_LIMIT.windowMs).ok;
+}

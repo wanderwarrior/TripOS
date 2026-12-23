@@ -39,11 +39,15 @@ export async function recentNotificationsAction(): Promise<NotificationItem[]> {
       where: {
         type: "QUOTE_ACCEPTED",
         createdAt: { gte: since },
-        contact: { agencyId },
+        // A trip needn't have a contact: match either side, agency-scoped.
+        OR: [{ contact: { agencyId } }, { trip: { agencyId } }],
       },
       orderBy: { createdAt: "desc" },
       take: 8,
-      include: { contact: { select: { id: true, name: true } } },
+      include: {
+        contact: { select: { id: true, name: true } },
+        trip: { select: { id: true, destination: true } },
+      },
     }),
   ]);
 
@@ -62,9 +66,11 @@ export async function recentNotificationsAction(): Promise<NotificationItem[]> {
     ...acceptedQuotes.map((a) => ({
       id: `qa-${a.id}`,
       kind: "quote_accepted" as const,
-      title: a.contact?.name ? `${a.contact.name} accepted a quote` : a.title,
+      title: a.contact?.name
+        ? `${a.contact.name} accepted a quote`
+        : `Your client accepted ${a.trip?.destination ? `the ${a.trip.destination} proposal` : "a proposal"}`,
       body: a.title,
-      href: a.contactId ? `/contacts/${a.contactId}` : "/contacts",
+      href: a.tripId ? `/trips/${a.tripId}` : a.contactId ? `/contacts/${a.contactId}` : "/trips",
       leadName: a.contact?.name ?? null,
       createdAt: a.createdAt.toISOString(),
     })),

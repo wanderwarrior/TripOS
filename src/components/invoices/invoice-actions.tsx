@@ -53,6 +53,11 @@ export function InvoiceActions({
     startTransition(async () => {
       try {
         const r = await issueInvoiceAction(invoiceId);
+        if (!r.ok) {
+          toast.error(r.error);
+          router.refresh();
+          return;
+        }
         toast.success(`Issued ${r.invoiceNumber}`);
         setIssueOpen(false);
         router.refresh();
@@ -69,13 +74,18 @@ export function InvoiceActions({
     }
     startTransition(async () => {
       try {
-        await cancelInvoiceAction({ invoiceId, reason: reason.trim() });
-        toast.success(
-          status === "ISSUED" ? "Invoice cancelled" : "Draft cancelled"
-        );
+        const r = await cancelInvoiceAction({ invoiceId, reason: reason.trim() });
+        if (!r.ok) {
+          toast.error(r.error);
+          return;
+        }
+        toast.success(r.discarded ? "Draft discarded" : "Invoice cancelled");
         setCancelOpen(false);
         setReason("");
-        router.refresh();
+        // A discarded draft is gone: back to the booking, which can make a
+        // fresh one.
+        if (r.discarded) router.push(r.tripId ? `/trips/${r.tripId}` : "/invoices");
+        else router.refresh();
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "Couldn't cancel");
       }

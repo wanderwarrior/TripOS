@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
 import { useRouter } from "next/navigation";
 import { Plus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -65,6 +66,15 @@ export function NewLeadDialog({ trigger }: { trigger?: React.ReactNode }) {
   }
 
   function submit() {
+    // Catch the common slips here, before the round trip.
+    if (form.email?.trim() && !/^\S+@\S+\.\S+$/.test(form.email.trim())) {
+      toast.error("Enter a valid email address, or leave it empty.");
+      return;
+    }
+    if (form.travelStartDate && form.travelEndDate && form.travelEndDate < form.travelStartDate) {
+      toast.error("The travel-to date is before the travel-from date.");
+      return;
+    }
     startTransition(async () => {
       try {
         const { id } = await createLeadAction(form);
@@ -72,7 +82,7 @@ export function NewLeadDialog({ trigger }: { trigger?: React.ReactNode }) {
         setOpen(false);
         router.push(`/contacts/${id}`);
       } catch (e) {
-        const msg = e instanceof Error ? e.message : "Couldn't create contact";
+        const msg = errorMessage(e, "Couldn't create contact");
         toast.error(msg);
       }
     });
@@ -103,6 +113,7 @@ export function NewLeadDialog({ trigger }: { trigger?: React.ReactNode }) {
               id="contact-name"
               value={form.name}
               onChange={(e) => update("name", e.target.value)}
+              maxLength={80}
               autoFocus
             />
           </div>
@@ -174,6 +185,7 @@ export function NewLeadDialog({ trigger }: { trigger?: React.ReactNode }) {
             <Input
               id="contact-end"
               type="date"
+              min={form.travelStartDate ?? undefined}
               value={form.travelEndDate ?? ""}
               onChange={(e) =>
                 update("travelEndDate", e.target.value || null)
@@ -189,7 +201,7 @@ export function NewLeadDialog({ trigger }: { trigger?: React.ReactNode }) {
               min={1}
               max={40}
               value={form.adults}
-              onChange={(e) => update("adults", Number(e.target.value || 1))}
+              onChange={(e) => update("adults", Math.min(40, Math.max(1, Number(e.target.value || 1))))}
             />
           </div>
           <div className="space-y-1.5">

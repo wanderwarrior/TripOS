@@ -1,16 +1,16 @@
+import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo-meta";
 import Link from "next/link";
 import { ArrowRight, Compass, Heart, Sparkles, Target } from "lucide-react";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
 import { Reveal, Stagger, StaggerItem } from "@/components/marketing/motion-primitives";
 
-export const dynamic = "force-dynamic";
-
-export const metadata = {
-  alternates: { canonical: "/about" },
+export const metadata: Metadata = pageMeta({
   title: "About",
   description:
     "tripOS is the operating system for Indian travel agencies — AI itineraries, branded proposals, GST invoicing, WhatsApp and payments in one platform, so you spend less time fighting tools and more time crafting trips.",
-};
+  path: "/about",
+});
 
 const VALUES = [
   {

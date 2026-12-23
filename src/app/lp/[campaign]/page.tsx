@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo-meta";
 import { notFound } from "next/navigation";
 import { ArrowRight, Check, ShieldCheck } from "lucide-react";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
@@ -19,12 +20,8 @@ export function generateStaticParams() {
 export async function generateMetadata(props: { params: Promise<{ campaign: string }> }): Promise<Metadata> {
   const page = campaignPage((await props.params).campaign);
   if (!page) return {};
-  return {
-    title: page.title,
-    description: page.sub,
-    robots: { index: false, follow: true },
-    alternates: { canonical: `/lp/${page.slug}` },
-  };
+  // Ad landing pages: shared in ads, never indexed.
+  return pageMeta({ title: page.title, description: page.sub, path: `/lp/${page.slug}`, robots: { index: false, follow: true } });
 }
 
 export default async function CampaignLanding(props: { params: Promise<{ campaign: string }> }) {

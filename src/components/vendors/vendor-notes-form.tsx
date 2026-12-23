@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
 import { useRouter } from "next/navigation";
 import { Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -23,7 +24,7 @@ export function VendorNotesForm({ vendorId }: { vendorId: string }) {
         toast.success("Note added");
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't add note");
+        toast.error(errorMessage(e, "Couldn't add note"));
       }
     });
   }

@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo-meta";
 import { standardStarterPrice } from "@/lib/plans";
 import { getSessionUser } from "@/lib/session";
 import Link from "next/link";
@@ -20,12 +22,12 @@ import { PREVIEW_SUPPLIER_IMPORTS, TRIAL_REMINDER_DAYS_BEFORE } from "@/lib/plan
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  alternates: { canonical: "/pricing" },
+export const metadata: Metadata = pageMeta({
   title: "Pricing",
   description:
     `Simple per-agency pricing for tripOS — the operating system for Indian travel agencies. From ${standardStarterPrice}/month, billed per agency (not per seat). Build your first itinerary free, then try everything for 7 days.`,
-};
+  path: "/pricing",
+});
 
 const COMPARISON: { label: string; key: "starter" | "pro-only" }[] = [
   { label: "AI itineraries & proposals", key: "starter" },
@@ -83,7 +85,7 @@ export default async function PricingPage() {
   // First verified customer quote — real social proof at the decision point.
   const proof = verifiedReviews()[0];
   return (
-    <MarketingShell>
+    <MarketingShell isAuthed={!!sessionUser}>
       <JsonLd
         data={breadcrumbSchema([
           { name: "Home", path: "/" },

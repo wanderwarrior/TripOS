@@ -2,6 +2,7 @@ import "server-only";
 import { Prisma, type VendorType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAgency } from "@/lib/session";
+import { vendorOutstanding } from "@/lib/vendor-balance";
 
 export type VendorListFilters = {
   search?: string;
@@ -97,29 +98,28 @@ export type VendorStats = {
 
 export async function getVendorStats(): Promise<VendorStats> {
   const { agencyId } = await requireAgency();
-  const [total, active, preferred, openAssignments] = await Promise.all([
+  const [total, active, preferred, committed, paid] = await Promise.all([
     prisma.vendor.count({ where: { agencyId, deletedAt: null } }),
     prisma.vendor.count({ where: { agencyId, deletedAt: null, isActive: true } }),
     prisma.vendor.count({
       where: { agencyId, deletedAt: null, isPreferred: true },
     }),
-    prisma.vendorAssignment.aggregate({
-      where: {
-        status: { in: ["PENDING", "REQUESTED", "CONFIRMED"] },
-        vendor: { agencyId },
-      },
+    prisma.vendorAssignment.groupBy({
+      by: ["vendorId"],
+      where: { status: { not: "CANCELLED" }, vendor: { agencyId } },
       _sum: { totalCost: true },
+    }),
+    prisma.vendorPayment.groupBy({
+      by: ["vendorId"],
+      where: { vendor: { agencyId } },
+      _sum: { amount: true },
     }),
   ]);
 
-  // pendingPayments = (sum of totalCost for non-cancelled assignments) − (sum of vendor payments)
-  const paidAgg = await prisma.vendorPayment.aggregate({
-    where: { vendor: { agencyId } },
-    _sum: { amount: true },
-  });
-  const owed = openAssignments._sum.totalCost ?? 0;
-  const paid = paidAgg._sum.amount ?? 0;
-  const pendingPayments = Math.max(0, owed - paid);
+  const pendingPayments = vendorOutstanding(
+    committed.map((r) => ({ vendorId: r.vendorId, amount: r._sum.totalCost ?? 0 })),
+    paid.map((r) => ({ vendorId: r.vendorId, amount: r._sum.amount ?? 0 })),
+  ).total;
 
   return { total, active, preferred, pendingPayments };
 }

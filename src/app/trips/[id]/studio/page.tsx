@@ -16,6 +16,7 @@ export default async function StudioPage(props: { params: Promise<{ id: string }
       initial={data.itinerary!}
       template={template}
       canEdit={canEdit}
+      version={trip.itineraries[0]?.updatedAt.toISOString() ?? null}
     />
   );
 }

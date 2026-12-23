@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { parseInput, UserError } from "@/lib/action-error";
 import { assertCan, requireAgency } from "@/lib/session";
 import { dayNumberForDate } from "@/lib/utils";
 
@@ -81,7 +82,7 @@ async function requireTrip(tripId: string, agencyId: string) {
     where: { id: tripId, agencyId },
     select: { id: true, days: true, startDate: true },
   });
-  if (!trip) throw new Error("Trip not found");
+  if (!trip) throw new UserError("Trip not found");
   return trip;
 }
 
@@ -101,7 +102,7 @@ function resolveDayNumber(
 }
 
 export async function createTravelSegmentAction(input: CreateSegmentInput) {
-  const data = baseSchema.parse(input);
+  const data = parseInput(baseSchema, input);
   const { agencyId } = await requireAgency();
   await assertCan("trip:update");
   const trip = await requireTrip(data.tripId, agencyId);
@@ -142,14 +143,14 @@ export async function updateTravelSegmentAction(
   segmentId: string,
   input: z.infer<typeof updateSchema>
 ) {
-  const patch = updateSchema.parse(input);
+  const patch = parseInput(updateSchema, input);
   const { agencyId } = await requireAgency();
   await assertCan("trip:update");
 
   const existing = await prisma.travelSegment.findUnique({
     where: { id: segmentId },
   });
-  if (!existing) throw new Error("Segment not found");
+  if (!existing) throw new UserError("Segment not found");
   const trip = await requireTrip(existing.tripId, agencyId);
 
   // baseSchema re-validates the merged record — including arrival > departure.
@@ -201,7 +202,7 @@ export async function deleteTravelSegmentAction(segmentId: string) {
     where: { id: segmentId },
     select: { id: true, tripId: true },
   });
-  if (!segment) throw new Error("Segment not found");
+  if (!segment) throw new UserError("Segment not found");
   await requireTrip(segment.tripId, agencyId);
 
   await prisma.travelSegment.delete({ where: { id: segmentId } });
@@ -216,7 +217,7 @@ export async function addSegmentToQuoteAction(segmentId: string) {
   const segment = await prisma.travelSegment.findUnique({
     where: { id: segmentId },
   });
-  if (!segment) throw new Error("Segment not found");
+  if (!segment) throw new UserError("Segment not found");
   await requireTrip(segment.tripId, agencyId);
 
   // Land it on the latest DRAFT, otherwise spin up a fresh DRAFT version.

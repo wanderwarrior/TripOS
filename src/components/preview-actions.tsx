@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Check,
   Download,
@@ -9,10 +11,11 @@ import {
   Loader2,
   Mail,
   Send,
+  Tag,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { generateShareTokenAction } from "@/server/actions/quotes";
+import { generateShareTokenAction, markQuoteSentAction } from "@/server/actions/quotes";
 import {
   emailProposalAction,
   saveProposalToDriveAction,
@@ -37,9 +40,11 @@ export function PreviewActions({
   preparedAt,
   shareToken,
   optionCount,
+  quoteStatus = null,
 }: {
   tripId: string;
   quoteId?: string | null;
+  quoteStatus?: string | null;
   recipientPhone?: string | null;
   recipientName?: string | null;
   recipientEmail?: string | null;
@@ -56,8 +61,10 @@ export function PreviewActions({
   shareToken?: string | null;
   optionCount?: number;
 }) {
+  const router = useRouter();
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
+  const markedSent = useRef(quoteStatus !== "DRAFT");
   const [drivePending, startDrive] = useTransition();
   const [gmailPending, startGmail] = useTransition();
 
@@ -125,9 +132,30 @@ export function PreviewActions({
       );
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+      // A copied link is about to go to the client: record the send.
+      if (quoteId && !markedSent.current) {
+        markedSent.current = true;
+        markQuoteSentAction(quoteId)
+          .then(() => router.refresh())
+          .catch(() => {
+            markedSent.current = false;
+          });
+      }
     } catch {
       toast.error("Couldn't copy to clipboard");
     }
+  }
+
+  // No price saved yet: nothing can be shared, so point at the one next step.
+  if (!quoteId) {
+    return (
+      <Button variant="accent" size="sm" asChild>
+        <Link href={`/trips/${tripId}#quote-editor`}>
+          <Tag className="h-3.5 w-3.5" />
+          Add your price to share
+        </Link>
+      </Button>
+    );
   }
 
   return (
@@ -141,16 +169,12 @@ export function PreviewActions({
         {copied ? "Link copied" : busy ? "Creating…" : "Share link"}
       </Button>
       {quoteId ? (
-        <a
-          href={`/api/proposals/${quoteId}/pdf`}
-          target="_blank"
-          rel="noopener"
-        >
-          <Button variant="outline" size="sm">
+        <Button variant="outline" size="sm" asChild>
+          <a href={`/api/proposals/${quoteId}/pdf`} target="_blank" rel="noopener">
             <Download className="h-3.5 w-3.5" />
             PDF
-          </Button>
-        </a>
+          </a>
+        </Button>
       ) : null}
       {quoteId && canSaveToDrive ? (
         <Button
@@ -199,6 +223,7 @@ export function PreviewActions({
           preparedAt={preparedAt}
           shareToken={shareToken}
           optionCount={optionCount}
+          quoteStatus={quoteStatus}
           trigger={
             <Button variant="accent" size="sm">
               <Send className="h-3.5 w-3.5" />

@@ -69,7 +69,7 @@ export default async function VendorsPage() {
           label="Pending payments"
           value={fmtINR(stats.pendingPayments)}
           tone={stats.pendingPayments > 0 ? "danger" : "default"}
-          hint="Across open assignments"
+          hint="Still owed, per vendor"
         />
       </section>
 

@@ -90,7 +90,7 @@ export async function OnboardingPanel() {
       key: "design",
       label: "Pick a proposal design",
       hint: "Eight ready-made designs, from classic to postcard. Change any time.",
-      href: settings ? "/settings/proposal" : "/settings/agency",
+      href: "/settings/proposal",
       cta: "Choose a design",
       done: Boolean(settings?.proposalSurfaceColor),
     },

@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Clock,
   Copy,
   Check,
+  Download,
   Link2,
   Mail,
   MessageCircle,
@@ -17,7 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { ShareOnWhatsappButton } from "@/components/whatsapp/share-on-whatsapp-button";
 import { WHATSAPP_API_ENABLED } from "@/lib/features";
-import { generateShareTokenAction } from "@/server/actions/quotes";
+import { generateShareTokenAction, markQuoteSentAction } from "@/server/actions/quotes";
 import { addDays, cn, formatINR } from "@/lib/utils";
 
 type Channel = "whatsapp" | "email" | "link";
@@ -42,6 +44,7 @@ export function SendProposalDialog({
   preparedAt,
   shareToken,
   optionCount = 0,
+  quoteStatus = null,
 }: {
   trigger: React.ReactNode;
   tripId: string;
@@ -60,23 +63,39 @@ export function SendProposalDialog({
   shareToken?: string | null;
   /** Package options on the link (0/1 = a single proposal). perPerson is then the lowest. */
   optionCount?: number;
+  /** A DRAFT is marked sent once the agent shares it, so the trip moves to Quoted and shows up in follow-ups. */
+  quoteStatus?: string | null;
 }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [channel, setChannel] = useState<Channel>("whatsapp");
-  const [attachPdf, setAttachPdf] = useState(true);
   const [copied, setCopied] = useState(false);
+  const markedSent = useRef(quoteStatus !== "DRAFT");
+
+  // wa.me, mailto and a copied link all leave tripOS, so record the send when
+  // the agent takes one of them. Best-effort: sharing never waits on it.
+  function recordSent() {
+    if (markedSent.current) return;
+    markedSent.current = true;
+    markQuoteSentAction(quoteId)
+      .then(() => router.refresh())
+      .catch(() => {
+        markedSent.current = false;
+      });
+  }
 
   const firstName = recipientName?.trim().split(/\s+/)[0] ?? "there";
   const dest = destination ?? "your trip";
 
+  // Written for the client: no internal version numbers, and the price when we have it.
   const [message, setMessage] = useState(
     optionCount > 1
-      ? `Hi ${firstName} — your ${dest} proposal is ready ✨ ${optionCount} options to compare${
+      ? `Hi ${firstName}, your ${dest} trip proposal is ready ✨ ${optionCount} options to compare${
           perPerson ? `, from ${formatINR(perPerson)} per person` : ""
-        }. Tap below to see what each includes and pick the one you love.`
-      : `Hi ${firstName} — your ${dest} proposal is ready ✨ ${
-          version ? `(v${version}) ` : ""
-        }Everything we discussed, in one place. Tap below to view, and tell us what you'd love to tweak.`
+        }.\nTap the link to see what each includes and pick the one you like.`
+      : `Hi ${firstName}, your ${version && version > 1 ? "updated " : ""}${dest} trip proposal is ready ✨${
+          perPerson ? `\nFrom ${formatINR(perPerson)} per person.` : ""
+        }\nTap the link to see the day-by-day plan and price, and reply here if you'd like any changes.`
   );
 
   // Resolve the PUBLIC share token. The /trips/{id}/preview route is auth-
@@ -111,6 +130,7 @@ export function SendProposalDialog({
     if (!shareUrl) return; // token still minting — button is disabled anyway
     navigator.clipboard.writeText(shareUrl).then(() => {
       setCopied(true);
+      recordSent();
       setTimeout(() => setCopied(false), 2000);
     });
   }
@@ -195,34 +215,25 @@ export function SendProposalDialog({
               />
             </div>
 
-            <button
-              type="button"
-              onClick={() => setAttachPdf((v) => !v)}
-              className="w-full flex items-center justify-between rounded-[10px] border border-line bg-paper px-3.5 py-3 text-left"
-            >
+            {/* wa.me and mailto can't carry a file: offer the PDF to attach by hand. */}
+            <div className="flex items-center justify-between gap-3 rounded-[10px] border border-line bg-paper px-3.5 py-3">
               <span>
-                <span className="block text-[13px] font-medium text-ink">
-                  Attach PDF proposal
-                </span>
+                <span className="block text-[13px] font-medium text-ink">PDF copy</span>
                 <span className="block text-[11px] text-muted mt-0.5">
-                  A4 document
-                  {total ? ` · ${formatINR(total)}` : ""} · 6 pages
+                  For clients who want a file: download it, then attach it in the chat.
+                  {total ? ` · ${formatINR(total)}` : ""}
                 </span>
               </span>
-              <span
-                className={cn(
-                  "relative h-[22px] w-[38px] rounded-full transition-colors flex-none",
-                  attachPdf ? "bg-inkwash" : "bg-line"
-                )}
+              <a
+                href={`/api/proposals/${quoteId}/pdf`}
+                target="_blank"
+                rel="noopener"
+                className="tc-btn tc-btn-ghost tc-btn-sm shrink-0"
               >
-                <span
-                  className={cn(
-                    "absolute top-0.5 h-[18px] w-[18px] rounded-full bg-white transition-all",
-                    attachPdf ? "right-0.5" : "left-0.5"
-                  )}
-                />
-              </span>
-            </button>
+                <Download className="h-3.5 w-3.5" />
+                PDF
+              </a>
+            </div>
 
             <div>
               <label className="text-[11px] font-medium text-ink-2 block mb-1.5">
@@ -293,7 +304,7 @@ export function SendProposalDialog({
                     </div>
                     <div className="px-3 py-2.5">
                       <p className="text-[12px] font-semibold text-[#111]">
-                        {dest} — {agencyName}
+                        {dest} trip proposal · {agencyName}
                       </p>
                       <p className="text-[10.5px] text-[#667] mt-0.5">
                         {dateRange ? `${dateRange} · ` : ""}
@@ -322,6 +333,7 @@ export function SendProposalDialog({
           </span>
           <div className="flex items-center gap-2.5">
             {channel === "whatsapp" ? (
+              <span onClickCapture={() => shareUrl && recordSent()}>
               <ShareOnWhatsappButton
                 kind="proposal"
                 tripId={tripId}
@@ -331,9 +343,11 @@ export function SendProposalDialog({
                 label={WHATSAPP_API_ENABLED ? "Send proposal" : "Open in WhatsApp"}
                 variant="accent"
               />
+              </span>
             ) : channel === "email" ? (
               <a
                 href={mailtoHref}
+                onClick={() => shareUrl && recordSent()}
                 aria-disabled={!shareUrl}
                 className={cn(!shareUrl && "pointer-events-none opacity-60")}
               >

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { CookieSettingsLink } from "@/components/cookie-settings-link";
 import { Instagram, Linkedin } from "lucide-react";
-import { getSessionUser } from "@/lib/session";
 import { MarketingNav } from "@/components/marketing/marketing-nav";
 import { WhatsappFab } from "@/components/marketing/whatsapp-fab";
 import { Logo } from "@/components/brand";
@@ -11,12 +10,18 @@ import { SOCIAL_LINKS } from "@/lib/structured-data";
 // legal). Distinct from PageShell (the authenticated app frame with the
 // sidebar). Reuses the app's design tokens so the brand reads consistently
 // from first touch through to the product.
-export async function MarketingShell({
+// No session lookup here: that made every marketing page dynamic (rendered
+// per request in a US region, ~0.4-0.6 s before the first byte from India).
+// Pages that already know the session (home, pricing) pass `isAuthed`; the
+// rest are static and show the signed-out header, whose "Sign in" and "Start
+// free trial" send a signed-in user straight to the dashboard.
+export function MarketingShell({
   children,
+  isAuthed = false,
 }: {
   children: React.ReactNode;
+  isAuthed?: boolean;
 }) {
-  const user = await getSessionUser();
 
   return (
     // No splash gate here: visitors (and search engines) see the page at once.
@@ -24,7 +29,7 @@ export async function MarketingShell({
     // per device, on a first visit to the app dashboard.
     <>
       <div className="min-h-screen bg-canvas text-ink flex flex-col">
-        <MarketingNav isAuthed={!!user} />
+        <MarketingNav isAuthed={isAuthed} />
 
         <main className="flex-1">{children}</main>
 

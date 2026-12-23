@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
@@ -102,7 +103,7 @@ export function AssignmentCard({
         toast.success(`Marked ${status.toLowerCase()}`);
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't update");
+        toast.error(errorMessage(e, "Couldn't update"));
       }
     });
   }
@@ -125,7 +126,7 @@ export function AssignmentCard({
                   router.refresh();
                 } catch (e) {
                   toast.error(
-                    e instanceof Error ? e.message : "Couldn't restore"
+                    errorMessage(e, "Couldn't restore")
                   );
                 }
               });
@@ -134,7 +135,7 @@ export function AssignmentCard({
         });
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't delete");
+        toast.error(errorMessage(e, "Couldn't delete"));
       }
     });
   }
@@ -159,7 +160,7 @@ export function AssignmentCard({
         }
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't generate");
+        toast.error(errorMessage(e, "Couldn't generate"));
       }
     });
   }
@@ -171,7 +172,7 @@ export function AssignmentCard({
         toast.success("Marked sent");
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't mark sent");
+        toast.error(errorMessage(e, "Couldn't mark sent"));
       }
     });
   }
@@ -183,7 +184,7 @@ export function AssignmentCard({
         toast.success("Voucher refreshed");
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't refresh");
+        toast.error(errorMessage(e, "Couldn't refresh"));
       }
     });
   }
@@ -206,7 +207,7 @@ export function AssignmentCard({
                   router.refresh();
                 } catch (e) {
                   toast.error(
-                    e instanceof Error ? e.message : "Couldn't restore"
+                    errorMessage(e, "Couldn't restore")
                   );
                 }
               });
@@ -215,7 +216,7 @@ export function AssignmentCard({
         });
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't delete voucher");
+        toast.error(errorMessage(e, "Couldn't delete voucher"));
       }
     });
   }

@@ -108,7 +108,7 @@ export function InvoiceEditPanel({
 
     startTransition(async () => {
       try {
-        await updateDraftInvoiceAction({
+        const r = await updateDraftInvoiceAction({
           invoiceId: invoice.id,
           scheme,
           basis,
@@ -123,6 +123,10 @@ export function InvoiceEditPanel({
             position: i,
           })),
         });
+        if (!r.ok) {
+          toast.error(r.error);
+          return;
+        }
         toast.success("Draft saved");
         router.refresh();
       } catch (e) {

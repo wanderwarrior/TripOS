@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { parseInput, UserError } from "@/lib/action-error";
 import { assertCan, requireAgency } from "@/lib/session";
 import { logActivity } from "@/server/helpers/log-activity";
 import { phoneKey } from "@/lib/contacts-csv";
@@ -35,7 +36,7 @@ const vendorBaseSchema = z.object({
 export type VendorFormInput = z.input<typeof vendorBaseSchema>;
 
 export async function createVendorAction(input: VendorFormInput) {
-  const data = vendorBaseSchema.parse(input);
+  const data = parseInput(vendorBaseSchema, input);
   const user = await assertCan("vendor:create");
 
   const vendor = await prisma.vendor.create({
@@ -73,7 +74,7 @@ export async function updateVendorAction(
   vendorId: string,
   input: VendorFormInput
 ) {
-  const data = vendorBaseSchema.parse(input);
+  const data = parseInput(vendorBaseSchema, input);
   const { agencyId } = await requireAgency();
   await assertCan("vendor:update");
 
@@ -145,7 +146,7 @@ export async function softDeleteVendorAction(vendorId: string) {
     },
   });
   if (open > 0) {
-    throw new Error(
+    throw new UserError(
       "This vendor has live assignments. Cancel or reassign them before archiving."
     );
   }
@@ -165,14 +166,14 @@ const noteSchema = z.object({
 });
 
 export async function addVendorNoteAction(input: z.infer<typeof noteSchema>) {
-  const data = noteSchema.parse(input);
+  const data = parseInput(noteSchema, input);
   const user = await assertCan("vendor:update");
   // Tenancy fence: a vendor id from another agency must not take a note.
   const own = await prisma.vendor.findFirst({
     where: { id: data.vendorId, agencyId: user.activeAgencyId },
     select: { id: true },
   });
-  if (!own) throw new Error("Vendor not found");
+  if (!own) throw new UserError("Vendor not found");
   await logActivity({
     vendorId: data.vendorId,
     actorId: user.id,
