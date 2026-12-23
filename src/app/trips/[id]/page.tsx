@@ -3,9 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarDays, Clock, Eye, FileUp, User, Users, Wand2 } from "lucide-react";
 import { formatDate } from "@/lib/utils";
-import { getOrCreateSubscription, isPreview } from "@/server/services/subscription";
+import { freeProposalTripId, getOrCreateSubscription, isPreview } from "@/server/services/subscription";
 import { billingReady, trialEligible } from "@/server/services/agency-billing";
 import { TrialPaywall } from "@/components/billing/trial-paywall";
+import { FreeProposalBanner } from "@/components/billing/free-proposal-banner";
 import { TripStyles } from "@/components/trip-styles";
 import { PageShell } from "@/components/page-shell";
 import { FirstTripCelebration } from "@/components/onboarding/first-trip-celebration";
@@ -143,7 +144,12 @@ export default async function TripWorkspacePage(
     | null;
   // The design picker shows this trip in every template, as the client sees it.
   const subscription = await getOrCreateSubscription(agencyId);
-  if (isPreview(subscription)) {
+  const preview = isPreview(subscription);
+  // A new agency's first proposal is free from start to finish: its free trip
+  // opens like a paid one. Any other trip of a preview agency (only older
+  // agencies can have one) keeps the teaser below.
+  const freeTrip = preview && trip.id === (await freeProposalTripId(agencyId));
+  if (preview && !freeTrip) {
     // Paywall: day 1 readable, later days blurred and trimmed server-side
     // (title, city, photo and a short opener only), plan choice → ₹0 autopay trial.
     // This returns before loadProposalData below, so the full itinerary is
@@ -250,6 +256,7 @@ export default async function TripWorkspacePage(
 
   // Guidance stays until this trip's proposal has gone out, then gets out of the way.
   const quoteShared = quotes.some((q) => q.shareToken || q.status !== "DRAFT");
+  const freeStage = quotes.some((q) => q.status === "ACCEPTED") ? "accepted" : quoteShared ? "sent" : "draft";
 
   return (
     <PageShell>
@@ -261,11 +268,21 @@ export default async function TripWorkspacePage(
         Trips
       </Link>
 
+      {freeTrip ? (
+        <FreeProposalBanner
+          stage={freeStage}
+          destination={trip.destination}
+          owner={user.activeAgencyRole === "OWNER"}
+          ready={billingReady()}
+          eligible={trialEligible(subscription)}
+        />
+      ) : null}
       {welcome === "1" && canEdit ? (
         <FirstTripCelebration
           tripId={trip.id}
           destination={trip.destination}
           hasItinerary={Boolean(itineraryContent)}
+          aiRewrite={!freeTrip}
           askLogo={
             can(user.activeAgencyRole, "agency:settings") &&
             !(await prisma.agencySettings.findUnique({ where: { agencyId }, select: { logoUrl: true } }))?.logoUrl

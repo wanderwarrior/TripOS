@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = pageMeta({
   title: "Create account",
   description:
-    "Create your tripOS account. Build your first itinerary free, then try everything for 7 days with ₹0 today.",
+    "Create your tripOS account. Build your first proposal and send it to a client free, then try everything for 7 days with ₹0 today.",
   path: "/signup",
 });
 
@@ -34,8 +34,8 @@ export default async function SignupPage() {
         Create your agency account
       </h1>
       <p className="mt-1.5 mb-7 text-sm text-muted">
-        Build your first itinerary free, no sales call. Then open, edit and
-        send it with a 7-day free trial: ₹0 today, cancel anytime.
+        Build your first proposal and send it to a client free, no sales
+        call. For more trips, a 7-day free trial: ₹0 today, cancel anytime.
       </p>
       {googleEnabled ? (
         <div className="mb-5">

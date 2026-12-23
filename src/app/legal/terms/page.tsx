@@ -59,9 +59,9 @@ export default function TermsPage() {
 
       <h2>4. Subscriptions &amp; billing</h2>
       <p>
-        New agencies can build their first itinerary free of charge, without
-        a payment method. To open it in full, share it, export it or create
-        more trips, the agency owner can start a {TRIAL_MANDATE_DAYS}-day free
+        New agencies can build their first proposal and share or export it
+        free of charge, without a payment method. To create more trips, the
+        agency owner can start a {TRIAL_MANDATE_DAYS}-day free
         trial by choosing a plan and approving a recurring payment (autopay)
         through our payment partner, Razorpay. Nothing is charged when the
         trial starts; your bank or card issuer may place a small verification

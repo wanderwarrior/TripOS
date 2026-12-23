@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
@@ -148,7 +149,7 @@ export function ItineraryEditor({
       setSavedAt(new Date().toLocaleTimeString());
       return true;
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't save");
+      toast.error(errorMessage(e, "Couldn't save"));
       return false;
     }
   }
@@ -175,7 +176,7 @@ export function ItineraryEditor({
         if (successMessage) toast.success(successMessage);
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Action failed");
+        toast.error(errorMessage(e, "Action failed"));
       }
     });
   }
@@ -196,7 +197,7 @@ export function ItineraryEditor({
         router.refresh();
         toast.success("Itinerary regenerated");
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't regenerate");
+        toast.error(errorMessage(e, "Couldn't regenerate"));
       }
     });
   }
@@ -472,7 +473,7 @@ function DayCard({
           added > 0 ? `Added ${added} activities` : "No new activities to add"
         );
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't suggest");
+        toast.error(errorMessage(e, "Couldn't suggest"));
       }
     });
   }

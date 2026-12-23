@@ -6,6 +6,7 @@ import type {
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { PLANS, PREVIEW_SUPPLIER_IMPORTS, TRIAL_SUPPLIER_IMPORTS, type PlanFeatures } from "@/lib/plans";
+import { UserError } from "@/lib/action-error";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const IST_OFFSET_MS = 330 * 60 * 1000;
@@ -235,10 +236,59 @@ export function isPreview(sub: Subscription) {
   return sub.status === "TRIALING" && sub.plan === "TRIAL" && !sub.trialEndsAt;
 }
 
-export async function requireDelivery(agencyId: string) {
-  if ((await getEffectivePlan(agencyId)).locked) {
-    throw new Error("Choose a plan in Billing to edit, share or export proposals.");
+/**
+ * The one trip a preview agency may finish and send for free: its first trip.
+ * A preview has a single itinerary reservation (withGeneration), and both ways
+ * of making a trip (AI brief, supplier import) spend it, so a new agency only
+ * ever has this one. Older agencies that read as previews keep their first.
+ */
+export async function freeProposalTripId(agencyId: string): Promise<string | null> {
+  const first = await prisma.trip.findFirst({
+    where: { agencyId, deletedAt: null },
+    orderBy: { createdAt: "asc" },
+    select: { id: true },
+  });
+  return first?.id ?? null;
+}
+
+/**
+ * What a delivery action touches. A preview agency may edit, price, share and
+ * export its free trip; `ai` marks actions that call the AI (rewrite a day,
+ * suggest activities), which stay part of the trial so the free proposal costs
+ * no AI beyond the itinerary it already has.
+ */
+export type DeliveryTarget = { tripId?: string; quoteId?: string; ai?: boolean };
+
+export type DeliveryCheck = { ok: true } | { ok: false; preview: boolean; message: string };
+
+const LOCKED_MESSAGE = "Choose a plan in Billing to edit, share or export proposals.";
+const NEXT_TRIP_MESSAGE = "Your first proposal is free. Start your 7-day free trial in Billing (₹0 today) to work on more trips.";
+const AI_TRIAL_MESSAGE = "AI rewrites are part of the 7-day free trial. Start it in Billing (₹0 today), or edit the text yourself.";
+
+export async function checkDelivery(agencyId: string, target?: DeliveryTarget): Promise<DeliveryCheck> {
+  const sub = await getOrCreateSubscription(agencyId);
+  if (!resolve(sub).locked) return { ok: true };
+  if (!isPreview(sub)) return { ok: false, preview: false, message: LOCKED_MESSAGE };
+  if (!target?.tripId && !target?.quoteId) return { ok: false, preview: true, message: NEXT_TRIP_MESSAGE };
+  const tripId = target.tripId ?? (await prisma.quote.findFirst({
+    where: { id: target.quoteId, trip: { agencyId } },
+    select: { tripId: true },
+  }))?.tripId;
+  if (!tripId || tripId !== (await freeProposalTripId(agencyId))) {
+    return { ok: false, preview: true, message: NEXT_TRIP_MESSAGE };
   }
+  if (target.ai) return { ok: false, preview: true, message: AI_TRIAL_MESSAGE };
+  return { ok: true };
+}
+
+/**
+ * Throws unless the agency may deliver: a plan or trial, or (for a new
+ * agency's free preview) work on its free trip. Pass the trip or quote the
+ * action touches; without one a preview is refused.
+ */
+export async function requireDelivery(agencyId: string, target?: DeliveryTarget) {
+  const check = await checkDelivery(agencyId, target);
+  if (!check.ok) throw new UserError(check.message);
 }
 
 // Reserve before invoking AI. A failed generation or nested write returns the
@@ -247,7 +297,7 @@ export async function withGeneration<T>(agencyId: string, run: () => Promise<T>)
   const sub = await getOrCreateSubscription(agencyId);
   const plan = resolve(sub);
   const preview = isPreview(sub);
-  if (!preview && plan.locked) throw new Error("Choose a plan to create another trip.");
+  if (!preview && plan.locked) throw new UserError("Choose a plan to create another trip.");
   // Free trials started under the autopay model (previewSignupAt) are capped at
   // Starter's allowance so a ₹0 mandate can't buy unlimited AI. Legacy dated
   // trials keep their unlimited allowance.
@@ -268,7 +318,7 @@ export async function withGeneration<T>(agencyId: string, run: () => Promise<T>)
       : { ...base, generationMonth: month, generationCount: { lt: limit! } },
     data: preview ? { previewUsedAt: now } : { generationCount: { increment: 1 } },
   });
-  if (!reserved.count) throw new Error(preview ? "Your free itinerary is already in use. Start your free trial in Billing to create more trips." : "Monthly itinerary limit reached.");
+  if (!reserved.count) throw new UserError(preview ? NEXT_TRIP_MESSAGE : "Monthly itinerary limit reached.");
   try {
     const result = await run();
     if (preview) {

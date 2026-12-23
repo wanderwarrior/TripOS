@@ -63,7 +63,7 @@ export default async function BillingPage(props: {
   const charging = access.chargePending ? PLANS[access.tier] : null;
 
   const status = isPreview(sub)
-    ? "Free itinerary · trial not started"
+    ? "Free first proposal · trial not started"
     : failed
       ? "Payment failed"
       : charging

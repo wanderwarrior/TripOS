@@ -1,5 +1,7 @@
 import { WHATSAPP_API_ENABLED } from "@/lib/features";
 import { getOrCreateSubscription, isPreview } from "@/server/services/subscription";
+import { billingReady, trialEligible } from "@/server/services/agency-billing";
+import { TRIAL_MANDATE_DAYS } from "@/lib/plans";
 import { TripBriefForm } from "@/components/trip-brief-form";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -64,26 +66,43 @@ export default async function DashboardPage(
 
   const sub = await getOrCreateSubscription(agencyId);
   if (isPreview(sub) && canEdit && searchParams.tour !== "1") {
+    // The free trip: a preview agency's first (and normally only) trip.
     const saved = await prisma.trip.findFirst({
-      where: { agencyId, deletedAt: null }, orderBy: {createdAt:"desc"},
-      select: {id:true, destination:true, days:true},
+      where: { agencyId, deletedAt: null }, orderBy: {createdAt:"asc"},
+      select: {id:true, destination:true, days:true, quotes: {select: {status:true, shareToken:true}}},
     });
     if (!saved && !sub.previewUsedAt && user.activeAgencyRole === "OWNER" && !(await cookies()).has(ONBOARDED_COOKIE)) {
       redirect("/welcome");
     }
     return <PageShell><div className="mx-auto max-w-2xl">
       <p className="tc-eyebrow gold mb-4">{user.activeAgencyName} · Private workspace</p>
-      {saved ? <section className="rounded-2xl bg-ink text-white p-7 md:p-10">
-        <p className="text-sm text-amber-200">Your saved itinerary · {saved.days} days</p>
-        <h1 className="font-display text-4xl my-4 break-words">{saved.destination}</h1>
-        <p>Day 1 is ready to read. Start your 7-day free trial to open every day, edit it and send it. ₹0 today.</p>
-        <Link className="inline-block rounded-lg mt-6 bg-amber-100 px-5 py-3 text-ink" href={`/trips/${saved.id}`}>Open my itinerary →</Link>
-      </section> : sub.previewUsedAt ? <div className="rounded-xl border p-6">
-        <p>{sub.previewReadyAt ? "Your free itinerary has been used." : "Your itinerary is being prepared. Refresh to check its progress."}</p>
+      {saved ? (() => {
+        const accepted = saved.quotes.some((q) => q.status === "ACCEPTED");
+        const sent = accepted || saved.quotes.some((q) => q.shareToken || q.status !== "DRAFT");
+        const eligible = trialEligible(sub);
+        const offer = eligible ? `Start your ${TRIAL_MANDATE_DAYS}-day free trial` : "Choose a plan";
+        const trialCta = user.activeAgencyRole === "OWNER" && billingReady();
+        return <section className="rounded-2xl bg-ink text-white p-7 md:p-10">
+          <p className="text-sm text-amber-200">Your free proposal · {saved.days} days</p>
+          <h1 className="font-display text-4xl my-4 break-words">{saved.destination}</h1>
+          <p>{accepted
+            ? `Your client accepted. ${offer} to send the next one${eligible ? ": ₹0 today, cancel anytime" : ""}.`
+            : sent
+              ? `Sent to your client. We'll tell you when they accept. Ready for the next enquiry? ${offer}${eligible ? ": ₹0 today" : ""}.`
+              : "Your first proposal is free: every day, your price, your logo, and a link or PDF for your client. Finish it and send it."}</p>
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+            {sent && trialCta
+              ? <Link className="inline-block rounded-lg bg-amber-100 px-5 py-3 text-ink" href="/settings/billing">{eligible ? `Start ${TRIAL_MANDATE_DAYS}-day free trial →` : "Choose a plan →"}</Link>
+              : null}
+            <Link className={sent && trialCta ? "text-sm text-amber-100 underline" : "inline-block rounded-lg bg-amber-100 px-5 py-3 text-ink"} href={`/trips/${saved.id}`}>Open my proposal{sent && trialCta ? "" : " →"}</Link>
+          </div>
+        </section>;
+      })() : sub.previewUsedAt ? <div className="rounded-xl border p-6">
+        <p>{sub.previewReadyAt ? "Your free proposal has been used." : "Your itinerary is being prepared. Refresh to check its progress."}</p>
         <Link className="underline" href={sub.previewReadyAt ? "/settings/billing" : "/dashboard"}>{sub.previewReadyAt ? "Start free trial" : "Check again"}</Link>
       </div> : <><TripBriefForm preview/><p className="mt-5 text-center text-sm">Prefer a guided form? <Link className="underline" href="/trips/new">Use the trip wizard</Link></p></>}
       <div className="mt-6 flex flex-wrap justify-center gap-5 text-sm underline">
-        <Link href="/help#practice">Practise without using my free itinerary</Link>
+        <Link href="/help#practice">Practise without using my free proposal</Link>
         <Link href="/dashboard?tour=1">Tour the full dashboard</Link>
       </div>
     </div></PageShell>;

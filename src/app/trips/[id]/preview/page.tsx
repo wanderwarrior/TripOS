@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getEffectivePlan } from "@/server/services/subscription";
+import { checkDelivery } from "@/server/services/subscription";
 import { redirect, notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { PreviewRenderer } from "@/components/preview-renderer";
@@ -22,8 +22,10 @@ export default async function PreviewPage(
   const params = await props.params;
   const { option } = await props.searchParams;
   const { agencyId, user } = await requireAgency();
-  // Phase 2: a locked agency (trial over, no plan) cannot deliver proposals.
-  if ((await getEffectivePlan(agencyId)).locked) redirect("/settings/billing");
+  // A locked agency (trial over, no plan) cannot deliver proposals; a free
+  // preview may open its free trip's proposal, and sees the teaser otherwise.
+  const access = await checkDelivery(agencyId, { tripId: params.id });
+  if (!access.ok) redirect(access.preview ? `/trips/${params.id}` : "/settings/billing");
   const loaded = await loadProposalData(params.id, agencyId, { option });
   if (!loaded) notFound();
   const { trip, quote, data, template } = loaded;

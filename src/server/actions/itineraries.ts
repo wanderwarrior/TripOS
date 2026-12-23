@@ -27,10 +27,10 @@ import {
  * Loads a trip, confirming it belongs to the caller's agency and that the
  * caller may edit trips. The single tenancy fence for itinerary mutations.
  */
-async function requireTrip(tripId: string) {
+async function requireTrip(tripId: string, opts: { ai?: boolean } = {}) {
   const { agencyId } = await requireAgency();
   await assertCan("trip:update");
-  await requireDelivery(agencyId);
+  await requireDelivery(agencyId, { tripId, ai: opts.ai });
   const trip = await prisma.trip.findFirst({
     where: { id: tripId, agencyId },
   });
@@ -148,7 +148,7 @@ function normalizeContent(content: ItineraryContent): ItineraryContent {
 }
 
 export async function regenerateItineraryAction(tripId: string) {
-  const trip = await requireTrip(tripId);
+  const trip = await requireTrip(tripId, { ai: true });
 
   const existing = await prisma.itinerary.findUnique({
     where: { tripId_version: { tripId, version: 1 } },
@@ -242,8 +242,8 @@ export async function saveItineraryAction(
   return { ok: true, version: version.toISOString() };
 }
 
-async function loadItinerary(tripId: string) {
-  const trip = await requireTrip(tripId);
+async function loadItinerary(tripId: string, opts: { ai?: boolean } = {}) {
+  const trip = await requireTrip(tripId, opts);
   const itin = await prisma.itinerary.findUnique({
     where: { tripId_version: { tripId, version: 1 } },
   });
@@ -269,7 +269,7 @@ async function writeItinerary(
 }
 
 export async function regenerateOneDayAction(tripId: string, dayIndex: number) {
-  const { trip, itin } = await loadItinerary(tripId);
+  const { trip, itin } = await loadItinerary(tripId, { ai: true });
   if (!allowAiEdit(trip.agencyId)) {
     throw new UserError("That's a lot of AI suggestions in a few minutes. Wait a little, then try again.");
   }
@@ -311,7 +311,7 @@ export async function suggestActivitiesAction(
   tripId: string,
   dayIndex: number
 ): Promise<string[]> {
-  const { trip, itin } = await loadItinerary(tripId);
+  const { trip, itin } = await loadItinerary(tripId, { ai: true });
   if (!allowAiEdit(trip.agencyId)) {
     throw new UserError("That's a lot of AI suggestions in a few minutes. Wait a little, then try again.");
   }
