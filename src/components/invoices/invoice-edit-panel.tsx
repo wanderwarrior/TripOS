@@ -18,6 +18,7 @@ import {
 import { updateDraftInvoiceAction } from "@/server/actions/invoices";
 import { INDIA_STATES } from "@/lib/gst";
 import { cn, formatINR } from "@/lib/utils";
+import { errorMessage } from "@/lib/action-error";
 
 type Line = {
   description: string;
@@ -130,7 +131,7 @@ export function InvoiceEditPanel({
         toast.success("Draft saved");
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't save");
+        toast.error(errorMessage(e, "Couldn't save"));
       }
     });
   }

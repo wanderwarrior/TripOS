@@ -66,6 +66,7 @@ import { cn, formatINR } from "@/lib/utils";
 import { OfferOptionsCard, PackageOptionsPanel } from "@/components/quotes/package-options-panel";
 import { IMPORT_CURRENCIES, PRICE_BASES, BASIS_LABEL, type PriceBasis } from "@/lib/supplier-import/model";
 import { itemCostFromSource } from "@/types";
+import { errorMessage } from "@/lib/action-error";
 
 const CATEGORIES: LineItemCategory[] = [
   "Package",
@@ -350,7 +351,7 @@ export function QuoteBuilder({
         router.refresh();
       } catch (e) {
         setSaveStatus("error");
-        toast.error(e instanceof Error ? e.message : "Couldn't save quote");
+        toast.error(errorMessage(e, "Couldn't save quote"));
       }
     },
     [tripId, isNew, activeQuote, draft, currentSignature, router]
@@ -394,7 +395,7 @@ export function QuoteBuilder({
         setActiveId(r.quoteId);
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't duplicate");
+        toast.error(errorMessage(e, "Couldn't duplicate"));
       }
     });
   }
@@ -407,7 +408,7 @@ export function QuoteBuilder({
         toast.success("Marked as sent");
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't mark sent");
+        toast.error(errorMessage(e, "Couldn't mark sent"));
       }
     });
   }
@@ -426,7 +427,7 @@ export function QuoteBuilder({
         toast.success("Quote accepted — booking created");
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't accept quote");
+        toast.error(errorMessage(e, "Couldn't accept quote"));
       }
     });
   }
@@ -439,7 +440,7 @@ export function QuoteBuilder({
         toast.success("Quote rejected");
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't reject quote");
+        toast.error(errorMessage(e, "Couldn't reject quote"));
       }
     });
   }
@@ -461,7 +462,7 @@ export function QuoteBuilder({
         toast.success(`Quote v${activeQuote.version} back to draft`);
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't revert");
+        toast.error(errorMessage(e, "Couldn't revert"));
       }
     });
   }
@@ -479,7 +480,7 @@ export function QuoteBuilder({
         setActiveId(remaining[remaining.length - 1]?.id ?? NEW_ID);
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't delete");
+        toast.error(errorMessage(e, "Couldn't delete"));
       }
     });
   }

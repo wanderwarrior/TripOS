@@ -21,6 +21,7 @@ import {
   saveProposalToDriveAction,
 } from "@/server/actions/google-share";
 import { SendProposalDialog } from "@/components/quotes/send-proposal-dialog";
+import { errorMessage } from "@/lib/action-error";
 
 export function PreviewActions({
   tripId,
@@ -38,6 +39,7 @@ export function PreviewActions({
   dateRange,
   validityDays,
   preparedAt,
+  validUntil,
   shareToken,
   optionCount,
   quoteStatus = null,
@@ -58,6 +60,8 @@ export function PreviewActions({
   dateRange?: string | null;
   validityDays?: number;
   preparedAt?: string | null;
+  /** When the price holds until (never past the supplier's rates). */
+  validUntil?: string | null;
   shareToken?: string | null;
   optionCount?: number;
 }) {
@@ -118,9 +122,7 @@ export function PreviewActions({
         token = r.token;
         setResolvedToken(token);
       } catch (e) {
-        toast.error(
-          e instanceof Error ? e.message : "Couldn't create a share link"
-        );
+        toast.error(errorMessage(e, "Couldn't create a share link"));
         return;
       } finally {
         setBusy(false);
@@ -221,6 +223,7 @@ export function PreviewActions({
           dateRange={dateRange}
           validityDays={validityDays}
           preparedAt={preparedAt}
+          validUntil={validUntil}
           shareToken={shareToken}
           optionCount={optionCount}
           quoteStatus={quoteStatus}

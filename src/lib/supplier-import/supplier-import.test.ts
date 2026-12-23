@@ -294,3 +294,114 @@ describe("plan the proposal", () => {
     expect(plan.blockers.join(" ")).toMatch(/Add a price for "Vehicle/);
   });
 });
+
+describe("a Kerala quote with a houseboat night", () => {
+  // Munnar 2N and Thekkady 1N on breakfast, a houseboat night on all meals: 4N/5D.
+  const raw = {
+    supplier: { name: "Backwater Cruises & Tours", phone: "0484-2555019", email: "tours@backwatercruises.example" },
+    trip: { destination: "Kerala", startDate: "2027-01-10", nights: 4, days: 5 },
+    travellers: { adults: 2, rooms: 1 },
+    currency: "INR",
+    hotels: [
+      { city: "Munnar", name: "Tea Valley Resort", roomType: "Deluxe Room", nights: 2, mealPlan: "CP" },
+      { city: "Thekkady", name: "Spice Village Stay", roomType: "Cottage", nights: 1, mealPlan: "CP" },
+      { city: "Alleppey", name: "Premium Houseboat", roomType: "Deluxe bedroom", nights: 1, mealPlan: "AP" },
+    ],
+    days: [
+      { day: 1, city: "Munnar", title: "Kochi to Munnar", meals: null },
+      { day: 2, city: "Munnar", title: "Munnar", activities: ["Eravikulam National Park", "Tea museum"], meals: "Breakfast" },
+      { day: 3, city: "Thekkady", title: "Munnar to Thekkady", activities: ["Spice plantation tour"], meals: "Breakfast" },
+      { day: 4, city: "Alleppey", title: "Thekkady to Alleppey", description: "Board the houseboat at noon. Overnight on board. (D)", meals: "D" },
+      { day: 5, city: "Kochi", title: "Departure (B/L/D)", description: "Drop at Kochi airport (Meals: B, L, D). Fly home.", meals: "B, L, D" },
+    ],
+    transfers: ["Private AC Innova Crysta for all transfers and sightseeing"],
+    inclusions: ["Welcome drink on arrival"],
+    pricing: {
+      lines: [{ label: "Land package", category: "Package", amount: 64000, currency: "INR", basis: "TOTAL", units: 1 }],
+      validUntil: "2026-12-31",
+    },
+  };
+  const draft = () => draftFromExtraction(normalizeExtraction(raw));
+  const all = { breakfast: true, lunch: true, dinner: true };
+
+  it("gives each day the meals of where the travellers slept", () => {
+    const plan = planProposal(draft());
+    expect(plan.blockers).toEqual([]);
+    expect(plan.itinerary.days.map((d) => d.meals)).toEqual([
+      {},
+      { breakfast: true },
+      { breakfast: true },
+      // Breakfast at the Thekkady hotel, lunch and dinner on the houseboat.
+      all,
+      // The quote says so, so it stays, but the agent is asked to check.
+      all,
+    ]);
+    expect(plan.itinerary.days[4].mealPlan).toBeNull();
+    expect(plan.checks).toEqual([
+      { path: "days.4.meals", severity: "uncertain", message: "Day 5 is the departure day but lists lunch and dinner. Remove them unless the supplier includes them." },
+    ]);
+
+    // The supplier's meal codes stay out of the customer's text: the chips show the meals.
+    expect(plan.itinerary.days.slice(3).map((d) => [d.title, d.summary])).toEqual([
+      ["Day 4: Thekkady to Alleppey", "Board the houseboat at noon. Overnight on board."],
+      ["Day 5: Departure", "Drop at Kochi airport. Fly home."],
+    ]);
+
+    const fixed = draft();
+    fixed.days[4].meals = "Breakfast";
+    const replanned = planProposal(fixed);
+    expect(replanned.itinerary.days[4].meals).toEqual({ breakfast: true });
+    expect(replanned.checks).toEqual([]);
+  });
+
+  it("completes what's included from the stays, meals, transport and sightseeing", () => {
+    const plan = planProposal(draft());
+    expect(plan.addedInclusions).toEqual([
+      "Stay: 2 nights in Munnar, 1 night in Thekkady, 1 night on a houseboat in Alleppey",
+      "Meals: breakfast in Munnar and Thekkady; all meals on the houseboat in Alleppey",
+      "Private AC Innova Crysta for all transfers and sightseeing",
+      "Sightseeing as per the itinerary",
+    ]);
+    expect(plan.itinerary.inclusions).toEqual(["Welcome drink on arrival", ...plan.addedInclusions]);
+    expect(plan.leaks).toEqual([]);
+  });
+
+  it("adds nothing for what the supplier's list already covers", () => {
+    const d = draft();
+    d.inclusions = ["Accommodation on twin sharing", "Daily breakfast; all meals on the houseboat", "All transfers by private car", "Sightseeing as per itinerary"];
+    const plan = planProposal(d);
+    expect(plan.addedInclusions).toEqual([]);
+    expect(plan.itinerary.inclusions).toEqual(d.inclusions);
+  });
+
+  it("one meal line when every stay has the same plan; per option when the options differ", () => {
+    const same = draft();
+    same.hotels = same.hotels.map((h) => ({ ...h, mealPlan: "MAP" }));
+    expect(planProposal(same).addedInclusions).toContain("Meals: breakfast and dinner at every stay");
+
+    const options = draftFromExtraction(
+      normalizeExtraction({
+        ...raw,
+        hotels: [
+          { city: "Munnar", name: "Tea Valley Resort", nights: 2, mealPlan: "CP", option: "Standard" },
+          { city: "Munnar", name: "Misty Peaks Resort", nights: 2, mealPlan: "MAP", option: "Premium" },
+          ...raw.hotels.slice(1),
+        ],
+        pricing: {
+          lines: [
+            { label: "Land package", category: "Package", amount: 64000, currency: "INR", basis: "TOTAL", units: 1, option: "Standard" },
+            { label: "Land package", category: "Package", amount: 78000, currency: "INR", basis: "TOTAL", units: 1, option: "Premium" },
+          ],
+        },
+      })
+    );
+    const plan = planProposal(options);
+    expect(plan.options).toHaveLength(2);
+    expect(plan.addedInclusions).toContain("Meals as per the option you choose");
+    expect(plan.addedInclusions.join("\n")).not.toMatch(/^Meals: /m);
+  });
+
+  it("keeps the supplier's rate end date for the proposal's validity", () => {
+    expect(draft().pricing.validUntil).toBe("2026-12-31");
+  });
+});

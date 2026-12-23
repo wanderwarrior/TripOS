@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Image as ImageIcon, Loader2, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { errorMessage } from "@/lib/action-error";
 
 // Keep in sync with the hard cap enforced in /api/upload (MAX_BYTES).
 const DEFAULT_MAX_BYTES = 5 * 1024 * 1024;
@@ -49,7 +50,7 @@ export function ImageUpload({
       onChange(data.url);
       toast.success("Image uploaded");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Upload failed");
+      toast.error(errorMessage(e, "Upload failed"));
     } finally {
       setIsUploading(false);
     }

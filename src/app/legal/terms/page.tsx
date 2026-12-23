@@ -63,9 +63,9 @@ export default function TermsPage() {
         free of charge, without a payment method. To create more trips, the
         agency owner can start a {TRIAL_MANDATE_DAYS}-day free
         trial by choosing a plan and approving a recurring payment (autopay)
-        through our payment partner, Razorpay. Nothing is charged when the
-        trial starts; your bank or card issuer may place a small verification
-        charge, which is refunded. Each agency can have one free trial.
+        through our payment partner, Razorpay. Nothing is charged for the plan
+        when the trial starts; to set up autopay, Razorpay takes a ₹5
+        verification payment, which is refunded automatically. Each agency can have one free trial.
       </p>
       <p>
         When the trial ends, the plan you chose starts and its monthly fee is

@@ -84,7 +84,7 @@ export default async function NewTripPage(
           or start from a supplier’s quote.
         </p>
       </div>
-      {preview && <p className="mb-5 text-center text-sm text-muted">Your first itinerary is free. Open it in full, share it and create more trips with a 7-day free trial.</p>}
+      {preview && <p className="mb-5 text-center text-sm text-muted">Your first proposal is free: build it, add your price and send it to your client. For more trips, start a 7-day free trial.</p>}
       <NewTripTabs
         prefill={prefill}
         supplierImport={{ aiEnabled: !!genai, aiLeft: Math.max(0, importUsage.limit - importUsage.used) }}

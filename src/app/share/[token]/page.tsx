@@ -14,6 +14,7 @@ import { formatINR } from "@/lib/utils";
 import { composeTerms } from "@/lib/proposal-terms";
 import { OptionComparison } from "@/components/proposals/option-comparison";
 import { customerPricing, itineraryFor, loadOptionGroup, proposalTaxContext, quoteWithItems } from "@/server/services/proposal-options";
+import { quoteValidUntil } from "@/server/services/proposal-validity";
 import {
   PROPOSAL_SETTINGS_SELECT,
   buildProposalAgency,
@@ -195,6 +196,7 @@ export default async function PublicQuotePage(
               version: quote.version,
               preparedAt: quote.updatedAt.toISOString(),
               validityDays: 14,
+              validUntil: await quoteValidUntil(quote, linked.trip.agencyId),
             }}
           />
         </div>

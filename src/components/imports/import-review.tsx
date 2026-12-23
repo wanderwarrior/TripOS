@@ -6,7 +6,8 @@
 // is guessed: a blank price blocks the proposal until the agent fills it.
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { errorMessage } from "@/lib/action-error";
+import { errorMessage, isNewVersionError, isUserError } from "@/lib/action-error";
+import { dropEdits, editsToRestore, keepEdits, keptEdits, settleEdits } from "@/lib/unsaved-edits";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Check, CircleHelp, Eye, FileText, Loader2, Lock, Plus, ShieldAlert, Sparkles, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -29,9 +30,12 @@ import {
 } from "@/lib/supplier-import/model";
 import { MAX_OPTIONS } from "@/lib/package-options";
 import { offerChoice, planProposal } from "@/lib/supplier-import/to-proposal";
+import { cappedBySupplier, proposalValidUntil } from "@/lib/proposal-validity";
 import { convertImportAction, deleteImportAction, saveImportDraftAction } from "@/server/actions/supplier-imports";
 
 const CATS: LineItemCategory[] = ["Package", "Hotel", "Transport", "Activities", "Flights", "Other"];
+/** Waits before retrying a failed autosave; then it waits for the next edit or the connection to return. */
+const RETRY_DELAYS_MS = [3000, 10000, 30000, 60000];
 const ROUND_STEPS = [0, 10, 50, 100, 500, 1000];
 
 const SEV: Record<IssueSeverity, { label: string; ring: string; chip: string; Icon: typeof AlertTriangle }> = {
@@ -50,6 +54,8 @@ type Props = {
   note: string | null;
   method: string | null;
   initial: ImportDraft;
+  /** The saved draft's version (its updatedAt), for edits kept on this device. */
+  version: string;
   trip: { id: string; destination: string } | null;
   contactId: string | null;
   convertedTripId: string | null;
@@ -77,6 +83,44 @@ export function ImportReview(p: Props) {
   const convertingRef = useRef(false);
   const readOnly = p.status === "CONVERTED";
 
+  // Edits stay on this device until the server has them, so a failed save,
+  // a closed tab or a deploy mid-review loses nothing (see unsaved-edits).
+  const keepKey = `import:${p.id}`;
+  const serverVersion = useRef(p.version);
+  // tripOS was deployed while this page was open: saving works again only
+  // after a reload, so stop trying (the edits are kept).
+  const [stale, setStale] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const failures = useRef(0);
+  const waiting = useRef(false); // a save failed and the edits are only on this device
+
+  // Bring back edits that never reached the server.
+  useEffect(() => {
+    if (readOnly) return dropEdits(keepKey);
+    const kept = keptEdits<ImportDraft>(keepKey);
+    const restore = editsToRestore(kept, p.version, p.initial);
+    if (!kept || !restore) return dropEdits(keepKey);
+    setDraft(restore);
+    const at = new Date(kept.at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+    // A tick later: the toaster comes after the page in the layout, so it only
+    // starts listening once this first render's effects have run.
+    const later = setTimeout(() =>
+      toast.info(`Brought back your unsaved edits from ${at}.`, {
+        duration: 10000,
+        action: {
+          label: "Discard",
+          onClick: () => {
+            dropEdits(keepKey);
+            setDraft(p.initial);
+          },
+        },
+      })
+    );
+    return () => clearTimeout(later);
+    // Once, on open: later changes to the props come from this page's own saves.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Autosave the review (debounced).
   useEffect(() => {
     if (first.current) {
@@ -84,18 +128,46 @@ export function ImportReview(p: Props) {
       return;
     }
     if (readOnly) return;
+    keepEdits(keepKey, draft, serverVersion.current);
+    if (stale) return setSaved("error");
     setSaved("saving");
     const t = setTimeout(() => {
       if (convertingRef.current) return;
       saveImportDraftAction(p.id, draft)
-        .then(() => setSaved("saved"))
+        .then((r) => {
+          serverVersion.current = r.version;
+          settleEdits(keepKey, draft, r.version);
+          failures.current = 0;
+          waiting.current = false;
+          toast.dismiss("import-save");
+          setSaved("saved");
+        })
         .catch((e) => {
           setSaved("error");
-          toast.error(errorMessage(e, "Couldn't save"));
+          waiting.current = true;
+          if (isNewVersionError(e)) setStale(true);
+          // A dropped connection or a server hiccup: try again, backing off.
+          // (A refusal, like a plan that has ended, won't change on retry.)
+          else if (!isUserError(e) && failures.current < RETRY_DELAYS_MS.length)
+            setTimeout(() => setRetry((n) => n + 1), RETRY_DELAYS_MS[failures.current++]);
+          toast.error(errorMessage(e, "Couldn't save. Your edits are kept on this device."), { id: "import-save" });
         });
     }, 1200);
     return () => clearTimeout(t);
-  }, [draft, p.id, readOnly]);
+    // keepKey follows p.id.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft, p.id, readOnly, stale, retry]);
+
+  // Back online: save what's waiting straight away.
+  useEffect(() => {
+    const online = () => {
+      if (!waiting.current) return;
+      failures.current = 0;
+      setRetry((n) => n + 1);
+    };
+    window.addEventListener("online", online);
+    return () => window.removeEventListener("online", online);
+  }, []);
 
   function edit(fn: (d: ImportDraft) => void) {
     if (readOnly) return;
@@ -106,9 +178,9 @@ export function ImportReview(p: Props) {
     });
   }
 
-  const issues = useMemo(() => checkExtraction(draft), [draft]);
-  const issueAt = (path: string) => issues.find((i) => i.path === path);
   const plan = useMemo(() => planProposal(draft), [draft]);
+  const issues = useMemo(() => [...checkExtraction(draft), ...plan.checks], [draft, plan]);
+  const issueAt = (path: string) => issues.find((i) => i.path === path);
   const priced = useMemo(
     () =>
       plan.options.map((o) => ({
@@ -146,10 +218,12 @@ export function ImportReview(p: Props) {
           contactId: target === "new" ? p.contactId : null,
           replaceItinerary: target === "trip" ? replaceItinerary : undefined,
         });
+        dropEdits(keepKey);
         toast.success("Proposal created — review it in the quote builder, then send");
         router.push(`/trips/${r.tripId}`);
       } catch (e) {
         convertingRef.current = false;
+        if (isNewVersionError(e)) setStale(true);
         toast.error(errorMessage(e, "Couldn't create the proposal"));
       }
     });
@@ -160,6 +234,7 @@ export function ImportReview(p: Props) {
     startConvert(async () => {
       try {
         await deleteImportAction(p.id);
+        dropEdits(keepKey);
         router.push("/imports");
       } catch (e) {
         toast.error(errorMessage(e, "Couldn't delete"));
@@ -194,7 +269,7 @@ export function ImportReview(p: Props) {
           <p className="mt-1 text-xs text-muted">
             {p.method === "ai" ? "Read by AI" : p.method === "text" ? "Read from the document’s text (no AI)" : "Not read automatically — fill in the details"}
             {" · "}
-            {readOnly ? "Proposal created" : saved === "saving" ? "Saving…" : saved === "saved" ? "All changes saved" : saved === "error" ? "Not saved" : "Edits save automatically"}
+            {readOnly ? "Proposal created" : saved === "saving" ? "Saving…" : saved === "saved" ? "All changes saved" : saved === "error" ? (stale ? "Not saved yet · kept on this device · reload to save" : "Not saved yet · kept on this device") : "Edits save automatically"}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -375,6 +450,13 @@ export function ImportReview(p: Props) {
                 </label>
                 <Txt c={c} path="pricing.validUntil" label="Rates valid until" type="date" value={draft.pricing.validUntil} onChange={(v) => edit((d) => void (d.pricing.validUntil = v || null))} />
               </div>
+              <p className="text-[11px] text-muted">
+                Your proposal will say it’s valid until{" "}
+                <span className="font-medium text-ink">
+                  {new Date(proposalValidUntil(new Date(), draft.pricing.validUntil)).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}
+                </span>
+                {cappedBySupplier(new Date(), draft.pricing.validUntil) ? ", when the supplier’s rates end." : " (14 days; it moves on if you edit the price later, but never past the supplier’s date)."}
+              </p>
             </div>
           </Card>
 
@@ -513,7 +595,18 @@ export function ImportReview(p: Props) {
           {/* inclusions & terms */}
           <Card title="Inclusions and terms">
             <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
-              <ListBox c={c} key={`inc-${p.id}`} path="inclusions" label="Included" hint="one per line" value={draft.inclusions} onChange={(v) => edit((d) => void (d.inclusions = v))} />
+              <div className="space-y-1.5">
+                <ListBox c={c} key={`inc-${p.id}`} path="inclusions" label="Included" hint="one per line" value={draft.inclusions} onChange={(v) => edit((d) => void (d.inclusions = v))} />
+                {plan.addedInclusions.length ? (
+                  <div className="rounded-md bg-paper-2 px-2.5 py-2 text-[11px] text-muted">
+                    <p className="font-medium text-ink-2">Also listed as included, from this quote’s stays and transport:</p>
+                    <ul className="mt-0.5 list-disc pl-4">
+                      {plan.addedInclusions.map((line) => <li key={line}>{line}</li>)}
+                    </ul>
+                    <p className="mt-0.5">Write your own line for any of these above to replace it.</p>
+                  </div>
+                ) : null}
+              </div>
               <ListBox c={c} key={`exc-${p.id}`} path="exclusions" label="Not included" hint="one per line" value={draft.exclusions} onChange={(v) => edit((d) => void (d.exclusions = v))} />
               <ListBox c={c} key={`can-${p.id}`} path="cancellationPolicy" label="Cancellation policy" hint="shown to the customer" value={draft.cancellationPolicy} onChange={(v) => edit((d) => void (d.cancellationPolicy = v))} />
               <ListBox c={c} key={`not-${p.id}`} path="importantNotes" label="Good to know" hint="visas, check-in, local fees" value={draft.importantNotes} onChange={(v) => edit((d) => void (d.importantNotes = v))} />
@@ -573,7 +666,7 @@ export function ImportReview(p: Props) {
                 <p className="text-xs text-muted">
                   {plan.options.length > 1 ? `${plan.options.length} options on one link, each with its own price.` : "One priced proposal."} Supplier name, contacts and net rates stay internal.
                 </p>
-                <Button variant="accent" onClick={convert} disabled={converting || plan.blockers.length > 0}>
+                <Button variant="accent" onClick={convert} disabled={converting || plan.blockers.length > 0 || stale} title={stale ? "tripOS was updated: reload the page first. Your edits are kept." : undefined}>
                   {converting ? <Loader2 className="h-4 w-4 animate-spin" /> : plan.blockers.length ? <X className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
                   Create branded proposal
                 </Button>

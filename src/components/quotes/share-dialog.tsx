@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { generateShareTokenAction } from "@/server/actions/quotes";
+import { errorMessage } from "@/lib/action-error";
 
 export function ShareDialog({
   quoteId,
@@ -36,8 +37,7 @@ export function ShareDialog({
         const r = await generateShareTokenAction(quoteId);
         setToken(r.token);
       } catch (e) {
-        const msg = e instanceof Error ? e.message : "Couldn't generate link";
-        toast.error(msg);
+        toast.error(errorMessage(e, "Couldn't generate link"));
       }
     });
   }

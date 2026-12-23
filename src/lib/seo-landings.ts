@@ -85,7 +85,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
       },
       {
         q: "Do I pay anything to try tripOS?",
-        a: "Not to start. Your first itinerary is free to build. To open it in full, share it or export a PDF, start a 7-day free trial by approving autopay on Razorpay: nothing is charged for 7 days, and if you cancel before then you pay nothing.",
+        a: "Not to start. Your first proposal is free to build and send to your client. For more trips, start a 7-day free trial by approving autopay on Razorpay: nothing is charged for the plan for 7 days (Razorpay takes ₹5 to check your payment method and refunds it automatically), and if you cancel before then you pay nothing.",
       },
       {
         q: "Can my whole team use it?",
@@ -285,7 +285,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
         bullets: [
           "**AI itineraries** — draft a full day-by-day plan from a one-line brief, instead of building each trip from scratch.",
           "**Proposals that win** — premium, white-labelled proposals clients react to, sent on WhatsApp or a live link.",
-          "**Self-serve setup** — preview your first itinerary and subscribe to send a proposal, no implementation project.",
+          "**Self-serve setup** — send your first proposal free, then subscribe for more trips. No implementation project.",
           `**Transparent INR pricing** — clear plans from ${standardStarterPrice}/month, not a custom quote process.`,
         ],
       },
@@ -1478,7 +1478,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
       },
     ],
     faqs: [
-      { q: "Is the first itinerary free?", a: "Yes. Then a 7-day free trial with ₹0 charged today; Starter includes 100 AI itineraries a month and Pro is unlimited." },
+      { q: "Is the first itinerary free?", a: "Yes: your first proposal is free to build and send. Then a 7-day free trial with nothing charged for the plan (Razorpay's ₹5 autopay check is refunded); Starter includes 100 AI itineraries a month and Pro is unlimited." },
       { q: "Will the AI invent hotels or prices?", a: "It never adds prices. Hotel and activity suggestions are ideas for you to check; you choose what goes into the proposal." },
       { q: "Does my client know it was drafted with AI?", a: "The proposal shows your agency and your wording. You review and edit it before it's sent." },
       { q: "Can it read a supplier's quote instead?", a: "Yes, that's a separate tool: upload the supplier's PDF and it becomes your branded proposal." },

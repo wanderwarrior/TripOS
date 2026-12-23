@@ -45,6 +45,7 @@ import {
 import { createTripAction, createTripFromBriefAction } from "@/server/actions/trips";
 import { shareOnboardingAnswersAction } from "@/server/actions/onboarding";
 import { BuildingItinerary } from "./building-itinerary";
+import { errorMessage, isNewVersionError } from "@/lib/action-error";
 
 type Step = "market" | "specialities" | "volume" | "trip" | "building";
 const QUESTION_STEPS: Step[] = ["market", "specialities", "volume", "trip"];
@@ -173,7 +174,8 @@ export function WelcomeFlow({
       } catch (e) {
         const msg = e instanceof Error ? e.message : "Something went wrong.";
         if (msg.includes("NEXT_REDIRECT")) throw e;
-        setError("We couldn’t build that one. Please try again in a moment.");
+        // After a deploy, trying again can't work until the page reloads: say so.
+        setError(isNewVersionError(e) ? errorMessage(e, "") : "We couldn’t build that one. Please try again in a moment.");
         setStep("trip");
       }
     });

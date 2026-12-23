@@ -22,10 +22,10 @@ export default function RefundPage() {
 
       <h2>1. Free trial</h2>
       <p>
-        Your first itinerary is free. The {TRIAL_MANDATE_DAYS}-day free trial
+        Your first proposal is free. The {TRIAL_MANDATE_DAYS}-day free trial
         starts when the agency owner chooses a plan and approves autopay.
-        Nothing is charged during the trial; any small verification charge
-        your bank places is refunded. Cancel from Billing before the trial
+        Nothing is charged for the plan during the trial; to set up autopay,
+        Razorpay takes a ₹5 verification payment and refunds it automatically. Cancel from Billing before the trial
         ends and you will not be charged. Otherwise the first monthly charge is
         made on the day the trial ends, and we email the owner before it.
       </p>

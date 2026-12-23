@@ -25,7 +25,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = pageMeta({
   title: "Pricing",
   description:
-    `Simple per-agency pricing for tripOS — the operating system for Indian travel agencies. From ${standardStarterPrice}/month, billed per agency (not per seat). Build your first itinerary free, then try everything for 7 days.`,
+    `Simple per-agency pricing for tripOS — the operating system for Indian travel agencies. From ${standardStarterPrice}/month, billed per agency (not per seat). Send your first proposal free, then try everything for 7 days.`,
   path: "/pricing",
 });
 
@@ -45,7 +45,7 @@ const COMPARISON: { label: string; key: "starter" | "pro-only" }[] = [
 const FAQ = [
   {
     q: "Do I pay anything to try tripOS?",
-    a: `Not to start: your first itinerary is free to build. To open it in full, share it or export a PDF, pick Starter or Pro and approve autopay on Razorpay. Nothing is charged for 7 days, though your bank may place a small verification charge and refund it. Cancel in Billing before day 7 and you pay nothing.`,
+    a: `Not to start: your first proposal is free to build, price and send to your client as a link or PDF. For more trips, pick Starter or Pro and approve autopay on Razorpay to start a 7-day free trial. Nothing is charged for the plan for 7 days; Razorpay takes ₹5 to check your payment method and refunds it automatically. Cancel in Billing before day 7 and you pay nothing.`,
   },
   {
     q: "What counts as a 'seat'?",
@@ -53,7 +53,7 @@ const FAQ = [
   },
   {
     q: "When am I charged?",
-    a: "Your first monthly payment requires your approval in Razorpay. Cancel future renewals in Billing.",
+    a: `On day 7 of your free trial, through the autopay you approved when you started it, and then monthly. We email you ${TRIAL_REMINDER_DAYS_BEFORE} days before the first payment, and your bank sends its own notice before each debit. Cancel in Billing before day 7 and you pay nothing.`,
   },
   {
     q: "Do I need to talk to sales or book a demo?",
@@ -99,7 +99,7 @@ export default async function PricingPage() {
           One price per agency. No surprises.
         </h1>
         <p className="mt-4 max-w-xl mx-auto text-base text-ink/75">
-          Build your first itinerary free, then try everything for 7 days. ₹0 today, cancel anytime before day 7 and you pay nothing.
+          Your first proposal is free to send. Then try everything for 7 days: ₹0 today, cancel anytime before day 7 and you pay nothing.
         </p>
         {isFounding && (
           <p className="mt-5 inline-flex items-center gap-2 rounded-full border border-[var(--gold-line)] bg-gold-soft px-4 py-1.5 text-xs font-semibold text-gold-deep">
@@ -198,7 +198,7 @@ export default async function PricingPage() {
       <section className="mx-auto max-w-5xl px-5 md:px-10 mt-8">
         <ul className="grid gap-3 text-sm text-ink/80 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            ["₹0 today", "Your first itinerary is free. The 7-day trial starts with ₹0 charged."],
+            ["₹0 today", "Your first proposal is free. The 7-day trial starts at ₹0: Razorpay checks your payment method with ₹5 and refunds it."],
             ["Reminder before any charge", `We email you ${TRIAL_REMINDER_DAYS_BEFORE} days before the first payment.`],
             ["Cancel in two clicks", "From Billing, any time. No call, no form to email."],
             ["Your work stays yours", "Cancel and your trips, clients and invoices stay saved."],
@@ -233,7 +233,7 @@ export default async function PricingPage() {
           </div>
         </div>
         <p className="mt-4 text-center text-xs text-muted">
-          Not sure? Start with Starter. Your first itinerary and {PREVIEW_SUPPLIER_IMPORTS} supplier imports are free before you pick.
+          Not sure? Start with Starter. Your first proposal and {PREVIEW_SUPPLIER_IMPORTS} supplier imports are free before you pick.
         </p>
       </section>
 

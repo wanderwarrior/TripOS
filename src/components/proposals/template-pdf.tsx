@@ -40,6 +40,7 @@ import {
   formatStopSummary,
 } from "@/lib/segment-format";
 import { OptionsPdf } from "./options-pdf";
+import { validUntilOf } from "@/lib/proposal-validity";
 
 // Keep words whole: the default hyphenator breaks short headlines ("hap-pen").
 Font.registerHyphenationCallback((word) => [word]);
@@ -748,7 +749,7 @@ function Investment({ c }: { c: Ctx }) {
   const p = c.snap.pricing;
   if (!p) return null;
   const tax = taxRows(p.taxes, rs);
-  const valid = new Date(new Date(c.snap.meta.preparedAt).getTime() + c.snap.meta.validityDays * DAY_MS);
+  const valid = validUntilOf(c.snap.meta) ?? new Date(c.snap.meta.preparedAt);
   const dark = c.t === "postcard" ? "#3A2A22" : c.t === "noir" ? "#08080A" : c.p.surface;
   const onDark = c.t === "postcard" ? "#FFF6EC" : c.p.onSurface;
   return (

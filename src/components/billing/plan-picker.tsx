@@ -94,7 +94,7 @@ export function PlanPicker({
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-gold-deep" />
             <span>
               <strong className="block text-ink">Today · ₹0</strong>
-              <span className="text-muted">Every feature, up to 100 AI itineraries.</span>
+              <span className="text-muted">Every feature, up to 100 AI itineraries. Razorpay checks your payment method with ₹5 and refunds it.</span>
             </span>
           </li>
           <li className="flex gap-3">
@@ -118,7 +118,7 @@ export function PlanPicker({
         <input type="checkbox" required name="consent" className="mt-1" />
         <span>
           {deferred
-            ? `I approve an autopay mandate for the plan I picked: ₹0 today, then its monthly price from ${day(charge!)}, monthly for up to 60 payments. I can cancel in Billing before ${day(charge!)} and won't be charged.`
+            ? `I approve an autopay mandate for the plan I picked: ₹0 today (Razorpay's ₹5 check is refunded), then its monthly price from ${day(charge!)}, monthly for up to 60 payments. I can cancel in Billing before ${day(charge!)} and won't be charged.`
             : "I agree to the plan's monthly price, charged now and then monthly for up to 60 payments. I can cancel future renewals in Billing."}
         </span>
       </label>
@@ -129,7 +129,6 @@ export function PlanPicker({
         />
         <p className="text-xs text-muted">
           You approve autopay on Razorpay (UPI or card).
-          {deferred ? " Your bank may place a small verification charge and refund it." : ""}
         </p>
       </div>
     </form>

@@ -10,6 +10,7 @@ import {
   deleteDemoRequestAction,
 } from "@/server/actions/demo";
 import { formatDate } from "@/lib/utils";
+import { errorMessage } from "@/lib/action-error";
 
 type Row = {
   id: string;
@@ -69,7 +70,7 @@ function DemoRow({ r }: { r: Row }) {
           toast.error(res.error || "Action failed");
         }
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Action failed");
+        toast.error(errorMessage(e, "Action failed"));
       }
     });
   }

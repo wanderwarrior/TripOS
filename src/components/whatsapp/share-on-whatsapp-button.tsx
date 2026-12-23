@@ -12,6 +12,7 @@ import {
 import { waMeLink, waShareLink } from "@/lib/whatsapp/phone";
 import { WHATSAPP_API_ENABLED } from "@/lib/features";
 import { getInvoiceShareMessageAction } from "@/server/actions/invoices";
+import { errorMessage } from "@/lib/action-error";
 
 type Variant = "default" | "outline" | "ghost" | "accent";
 
@@ -94,7 +95,7 @@ function LinkShareButton(props: Props) {
         else window.location.href = href;
       } catch (e) {
         win?.close();
-        toast.error(e instanceof Error ? e.message : "Couldn't prepare the invoice link");
+        toast.error(errorMessage(e, "Couldn't prepare the invoice link"));
       }
     });
   }
@@ -142,7 +143,7 @@ function ApiShareButton(props: Props) {
           toast.error(res.error || "WhatsApp send failed");
         }
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't send");
+        toast.error(errorMessage(e, "Couldn't send"));
       }
     });
   }

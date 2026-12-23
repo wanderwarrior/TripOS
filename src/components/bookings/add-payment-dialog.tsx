@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/select";
 import { recordPaymentAction } from "@/server/actions/payments";
 import { PAYMENT_TYPE_LABEL } from "@/lib/crm";
+import { errorMessage } from "@/lib/action-error";
 
 const TYPES: PaymentType[] = ["ADVANCE", "PARTIAL", "FINAL"];
 
@@ -98,7 +99,7 @@ export function AddPaymentDialog({
         setOpen(false);
         reset();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't record payment");
+        toast.error(errorMessage(e, "Couldn't record payment"));
       } finally {
         submitting.current = false;
       }

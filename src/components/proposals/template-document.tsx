@@ -28,6 +28,7 @@ import {
   formatSegmentTime,
   formatStopSummary,
 } from "@/lib/segment-format";
+import { validUntilOf } from "@/lib/proposal-validity";
 
 export type TemplateTrip = {
   destination: string;
@@ -88,6 +89,8 @@ type Ctx = {
   version?: number;
   preparedAt?: string | null;
   validityDays: number;
+  /** When the price holds until (never past the supplier's rates). */
+  validUntil?: string | null;
   /** Cover photo, when the trip has one and the agency uses photo covers. */
   cover: string | null;
   opts: Required<Omit<TemplateOptions, "signatureNote" | "tagline" | "coverStyle">> & {
@@ -709,8 +712,7 @@ function Inclusions({ included, excluded }: { included: string[]; excluded: stri
 
 function Investment({ pricing, c }: { pricing: ProposalPricing; c: Ctx }) {
   const tax = taxRows(pricing.taxes, inr);
-  const prepared = toDate(c.preparedAt ?? null);
-  const validUntil = prepared ? new Date(prepared.getTime() + c.validityDays * DAY_MS) : null;
+  const validUntil = validUntilOf(c);
   return (
     <section className="tp-sec tp-invest">
       <SectionHead kicker="Your investment" title="Trip price" />
@@ -799,7 +801,7 @@ export function TemplateDocument({
   segments?: TemplateSegment[];
   agency?: TemplateAgency | null;
   recipientName?: string | null;
-  meta?: { version?: number; preparedAt?: string | null; validityDays?: number };
+  meta?: { version?: number; preparedAt?: string | null; validityDays?: number; validUntil?: string | null };
   options?: TemplateOptions;
   /** Render only the cover (gallery thumbnails). */
   coverOnly?: boolean;
@@ -820,6 +822,7 @@ export function TemplateDocument({
     version: meta?.version,
     preparedAt: meta?.preparedAt ?? null,
     validityDays: meta?.validityDays ?? 14,
+    validUntil: meta?.validUntil ?? null,
     cover:
       (options?.coverStyle ?? "photo") === "photo"
         ? itinerary?.coverImageUrl?.trim() || destinationPhoto(trip.destination)

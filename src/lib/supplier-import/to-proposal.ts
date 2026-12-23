@@ -4,11 +4,11 @@
 // written. Customer-facing text is scrubbed of supplier identity; supplier
 // details go to operator-only internal notes.
 
-import { inferMealsFromPlan, type ItineraryContent, type ItineraryDay } from "@/lib/ai";
+import { inferMealsFromPlan, mealsByNight, type ItineraryContent, type ItineraryDay } from "@/lib/ai";
 import { itemCostFromSource, type PricingItem } from "@/types";
 import { MAX_OPTIONS, type OptionOverrides } from "@/lib/package-options";
 import { normalizeMealPlan } from "@/lib/meal-plans";
-import { optionNames, payingTravellers, unitsFor, type ImportDraft, type ImportHotel, type ImportPriceLine } from "./model";
+import { optionNames, payingTravellers, unitsFor, type ImportDraft, type ImportHotel, type ImportIssue, type ImportPriceLine } from "./model";
 import { findLeaks, scrubCustomerText, scrubList, type Leak } from "./sanitize";
 
 /** Label of the cost line a supplier's "taxes extra" becomes (see planProposal). */
@@ -41,6 +41,10 @@ export type ProposalPlan = {
   blockers: string[];
   /** Supplier-only things still found in customer-facing text. */
   leaks: Leak[];
+  /** Things to confirm that don't stop the proposal (e.g. meals after check-out). */
+  checks: ImportIssue[];
+  /** "What's included" lines added from the quote's stays, meals and transport. */
+  addedInclusions: string[];
 };
 
 const DAY_MEALS: Record<string, "breakfast" | "lunch" | "dinner"> = { b: "breakfast", breakfast: "breakfast", l: "lunch", lunch: "lunch", d: "dinner", dinner: "dinner" };
@@ -112,6 +116,112 @@ function mainCategory(items: PricingItem[]): PricingItem["category"] {
   return best;
 }
 
+/**
+ * A supplier's meal shorthand in a day's text, "(B, D)" or "(Meals: B/L/D)".
+ * The day's meal chips show its meals, so the code is left out of what the
+ * customer reads: kept, it contradicts the chips once the meals are corrected.
+ */
+const MEAL_CODE = /\s*\((?:meals?\s*:?\s*)?(?:B|L|D|Breakfast|Lunch|Dinner)(?:\s*[,/&+]\s*(?:B|L|D|Breakfast|Lunch|Dinner))*\)/gi;
+const withoutMealCodes = (text: string) => text.replace(MEAL_CODE, "").trim();
+
+/** Consecutive nights at the same stay, in order. */
+function stayRuns(stays: (ImportHotel | null)[]): { stay: ImportHotel; nights: number }[] {
+  const runs: { stay: ImportHotel; nights: number }[] = [];
+  for (const stay of stays) {
+    if (!stay) continue;
+    const last = runs[runs.length - 1];
+    if (last && last.stay === stay) last.nights += 1;
+    else runs.push({ stay, nights: 1 });
+  }
+  return runs;
+}
+
+const isHouseboat = (h: ImportHotel) => /houseboat/i.test([h.name, h.roomType, h.category].filter(Boolean).join(" "));
+
+/** "breakfast", "breakfast and dinner", "all meals"…, or null for room only. */
+function mealWords(plan: string | null): string | null {
+  if (/all.?inclusive|\(AI\)/i.test(plan ?? "")) return "all meals and drinks";
+  const m = inferMealsFromPlan(plan);
+  const list = [m.breakfast && "breakfast", m.lunch && "lunch", m.dinner && "dinner"].filter((x): x is string => !!x);
+  if (list.length === 3) return "all meals";
+  return list.length ? list.join(" and ") : null;
+}
+
+/** "A", "A and B", "A, B and C". */
+const and = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+/** Where a meal plan applies: "in Munnar and Thekkady", "on the houseboat in Alleppey". */
+function mealPlaces(labels: string[]): string {
+  const unique = [...new Set(labels.filter(Boolean))];
+  const towns = unique.filter((l) => l.startsWith("in ")).map((l) => l.slice(3));
+  return and([...(towns.length ? [`in ${and(towns)}`] : []), ...unique.filter((l) => !l.startsWith("in "))]);
+}
+
+const COVERS = {
+  stay: /accommodation|hotel|\bstay|resort|houseboat|\bnights?\b|\broom/i,
+  meals: /breakfast|lunch|dinner|meal|\bboard\b|\b(?:cp|map|ap)\b/i,
+  transport: /transfer|vehicle|\bcar\b|\bcab\b|sedan|suv|innova|tempo|coach|\bbus\b|driver|chauffeur|pick.?up|\bdrop\b/i,
+  sightseeing: /sightseeing|\btours?\b|excursion|\bvisits?\b|entry|entrance|ticket|activit/i,
+};
+
+/**
+ * "What's included" lines the supplier's own list leaves out, from what the
+ * quote shows: the stays, their meals, the transport and sightseeing. Only
+ * for what the list doesn't already mention, so an agent's own line wins.
+ */
+function quoteInclusions(draft: ImportDraft, offered: string[], dayCount: number, days: ItineraryDay[], listed: string[]): string[] {
+  const text = listed.join("\n");
+  const out: string[] = [];
+  const sup = draft.supplier;
+  const base = offered[0] ?? null;
+  const runs = stayRuns(nightlyStays(draft.hotels, base, Math.max(0, dayCount - 1)));
+  const place = (h: ImportHotel) => scrubCustomerText(h.city, sup) || null;
+
+  if (runs.length && !COVERS.stay.test(text)) {
+    const parts = runs.map(({ stay, nights }) => {
+      const where = place(stay);
+      return `${nights} ${nights === 1 ? "night" : "nights"}${isHouseboat(stay) ? " on a houseboat" : ""}${where ? ` in ${where}` : ""}`;
+    });
+    out.push(`Stay: ${parts.join(", ")}`);
+  }
+
+  if (runs.length && !COVERS.meals.test(text)) {
+    // Options with different meal plans: each option card shows its own.
+    const planOf = (opt: string | null) => nightlyStays(draft.hotels, opt, Math.max(0, dayCount - 1)).map((h) => normalizeMealPlan(h?.mealPlan));
+    const same = offered.length < 2 || offered.every((o) => JSON.stringify(planOf(o)) === JSON.stringify(planOf(base)));
+    if (!same) out.push("Meals as per the option you choose");
+    else {
+      const byWords = new Map<string, string[]>();
+      for (const { stay } of runs) {
+        const words = mealWords(normalizeMealPlan(stay.mealPlan));
+        if (!words) continue;
+        const where = place(stay);
+        const label = isHouseboat(stay) ? `on the houseboat${where ? ` in ${where}` : ""}` : where ? `in ${where}` : "";
+        byWords.set(words, [...(byWords.get(words) ?? []), label]);
+      }
+      if (byWords.size === 1 && runs.every(({ stay }) => mealWords(normalizeMealPlan(stay.mealPlan)))) {
+        const [words] = [...byWords.keys()];
+        out.push(`Meals: ${words} at every stay`);
+      } else if (byWords.size) {
+        out.push(`Meals: ${[...byWords].map(([words, where]) => [words, mealPlaces(where)].filter(Boolean).join(" ")).join("; ")}`);
+      }
+    }
+  }
+
+  if (!COVERS.transport.test(text)) {
+    const transfers = scrubList(draft.transfers, sup);
+    const vehicles = draft.pricing.lines
+      .filter((l) => l.category === "Transport" && (l.option === null || l.option === base))
+      .map((l) => scrubCustomerText(l.label, sup))
+      .filter(Boolean);
+    if (transfers.length) out.push(...transfers);
+    else if (vehicles.length) out.push(`Transport: ${[...new Set(vehicles)].join(", ")}`);
+  }
+
+  if (days.some((d) => d.activities?.length) && !COVERS.sightseeing.test(text)) out.push("Sightseeing as per the itinerary");
+  return out;
+}
+
 export function planProposal(draft: ImportDraft): ProposalPlan {
   const sup = draft.supplier;
   const blockers: string[] = [];
@@ -130,20 +240,36 @@ export function planProposal(draft: ImportDraft): ProposalPlan {
   const display = optionDisplayNames(draft, names);
   const baseOption = names[0] ?? null;
   const baseStays = nightlyStays(draft.hotels, baseOption, dayCount);
+  // Meals by night from the stays: breakfast the morning after, lunch (full
+  // board) and dinner on the night's own day. The last of several days is the
+  // departure, with no night of its own.
+  const departure = dayCount > 1 ? dayCount - 1 : -1;
+  const nightMeals = mealsByNight(baseStays.map((stay, i) => (i === departure ? null : normalizeMealPlan(stay?.mealPlan))));
+  const checks: ImportIssue[] = [];
 
   // --- shared itinerary (customer-facing, scrubbed) ---
   const days: ItineraryDay[] = Array.from({ length: dayCount }, (_, i) => {
     const src = draft.days.find((d) => d.day === i + 1) ?? null;
     const stay = baseStays[i];
-    const title = scrubCustomerText(src?.title, sup) || (i === 0 ? "Arrival" : i === dayCount - 1 ? "Departure" : `Day ${i + 1}`);
-    const mealPlan = normalizeMealPlan(stay?.mealPlan);
-    // The day's own meals when the quote states them (no breakfast on arrival
-    // day, no dinner on departure day); otherwise what the stay's plan includes.
+    const title = withoutMealCodes(scrubCustomerText(src?.title, sup)) || (i === 0 ? "Arrival" : i === dayCount - 1 ? "Departure" : `Day ${i + 1}`);
+    const mealPlan = i === departure ? null : normalizeMealPlan(stay?.mealPlan);
+    // The stays' meals plus any the day's own text states: a meal the quote
+    // names is never dropped, and one its text leaves out but its meal plan
+    // includes ("dinner and overnight" on a full-board houseboat) is kept.
     const stated = mealsFromDay(src?.meals ?? null);
-    const meals = Object.keys(stated).length ? stated : inferMealsFromPlan(mealPlan);
+    const meals = { ...nightMeals[i], ...stated };
+    if (i === departure && (stated.lunch || stated.dinner)) {
+      const at = draft.days.findIndex((d) => d.day === i + 1);
+      const which = [stated.lunch && "lunch", stated.dinner && "dinner"].filter(Boolean).join(" and ");
+      checks.push({
+        path: at >= 0 ? `days.${at}.meals` : "days",
+        severity: "uncertain",
+        message: `Day ${i + 1} is the departure day but lists ${which}. Remove ${stated.lunch && stated.dinner ? "them" : "it"} unless the supplier includes ${stated.lunch && stated.dinner ? "them" : "it"}.`,
+      });
+    }
     return {
       title: `Day ${i + 1}: ${title}`,
-      summary: scrubCustomerText(src?.description, sup),
+      summary: withoutMealCodes(scrubCustomerText(src?.description, sup)),
       city: src?.city ?? stay?.city ?? null,
       hotel: stay?.name ?? null,
       roomType: stay?.roomType ?? null,
@@ -164,10 +290,12 @@ export function planProposal(draft: ImportDraft): ProposalPlan {
       }
     : null;
 
+  const listed = scrubList(draft.inclusions, sup);
+  const addedInclusions = quoteInclusions(draft, names, dayCount, days, listed);
   const itinerary: ItineraryContent = {
     summary: "",
     days,
-    inclusions: scrubList(draft.inclusions, sup),
+    inclusions: [...listed, ...addedInclusions],
     exclusions: scrubList(draft.exclusions, sup),
     policies: policies && (policies.cancellation.length || policies.payment.length || policies.notes.length) ? policies : null,
   };
@@ -297,5 +425,7 @@ export function planProposal(draft: ImportDraft): ProposalPlan {
     internalNotes,
     blockers: [...new Set(blockers)],
     leaks,
+    checks,
+    addedInclusions,
   };
 }

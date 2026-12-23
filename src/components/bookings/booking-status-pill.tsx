@@ -18,6 +18,7 @@ import {
   BOOKING_STATUS_TONE,
 } from "@/lib/crm";
 import { updateBookingStatusAction } from "@/server/actions/bookings";
+import { errorMessage } from "@/lib/action-error";
 
 export function BookingStatusPill({
   bookingId,
@@ -35,7 +36,7 @@ export function BookingStatusPill({
         await updateBookingStatusAction({ bookingId, status: next });
         toast.success(`Booking ${BOOKING_STATUS_LABEL[next]}`);
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't update status");
+        toast.error(errorMessage(e, "Couldn't update status"));
       }
     });
   }

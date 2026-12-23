@@ -20,6 +20,7 @@ import {
   toggleAutomationRuleAction,
   upsertAutomationRuleAction,
 } from "@/server/actions/whatsapp";
+import { errorMessage } from "@/lib/action-error";
 
 export const AUTOMATION_TRIGGER_LABEL: Record<WhatsappAutomationTrigger, string> = {
   QUOTE_SENT_NO_REPLY_24H: "Quote sent — no reply 24h",
@@ -97,7 +98,7 @@ export function AutomationRuleCard({
         toast.success("Saved");
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Save failed");
+        toast.error(errorMessage(e, "Save failed"));
       }
     });
   }

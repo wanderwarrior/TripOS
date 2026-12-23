@@ -24,6 +24,7 @@ import {
 import { sendPaymentReminderAction } from "@/server/actions/whatsapp";
 import { ShareOnWhatsappButton } from "@/components/whatsapp/share-on-whatsapp-button";
 import { WHATSAPP_API_ENABLED } from "@/lib/features";
+import { errorMessage } from "@/lib/action-error";
 
 export function InvoiceActions({
   invoiceId,
@@ -62,7 +63,7 @@ export function InvoiceActions({
         setIssueOpen(false);
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't issue");
+        toast.error(errorMessage(e, "Couldn't issue"));
       }
     });
   }
@@ -87,7 +88,7 @@ export function InvoiceActions({
         if (r.discarded) router.push(r.tripId ? `/trips/${r.tripId}` : "/invoices");
         else router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't cancel");
+        toast.error(errorMessage(e, "Couldn't cancel"));
       }
     });
   }

@@ -44,6 +44,7 @@ import {
 } from "@/lib/catalog";
 import { DEFAULT_MEAL_PLAN, MEAL_PLANS } from "@/lib/meal-plans";
 import { cn } from "@/lib/utils";
+import { errorMessage } from "@/lib/action-error";
 
 const STEPS = [
   { key: "where", title: "Where to?" },
@@ -344,7 +345,7 @@ export function TripWizard({ prefill }: { prefill?: PrefillFromLead }) {
       } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : "Something went wrong.";
         if (msg.includes("NEXT_REDIRECT")) throw e;
-        setError(msg);
+        setError(errorMessage(e, "Something went wrong."));
       }
     });
   }

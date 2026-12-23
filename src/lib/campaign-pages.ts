@@ -40,7 +40,7 @@ export const CAMPAIGN_PAGES: CampaignPage[] = [
     ],
     faqs: [
       { q: "Which files work?", a: "PDFs (including scans), photos of printed quotes (JPG, PNG, WEBP, HEIC) up to 4 MB, and pasted text from email or WhatsApp." },
-      { q: "Is it free to try?", a: "Yes. Your first itinerary and 2 supplier imports are free before you pick a plan. Then a 7-day trial with ₹0 charged today." },
+      { q: "Is it free to try?", a: "Yes. Your first proposal and 2 supplier imports are free before you pick a plan. Then a 7-day trial: ₹0 for the plan today (Razorpay's ₹5 autopay check is refunded)." },
       { q: "What if the AI reads something wrong?", a: "Nothing goes to your client until you review it. Missing prices, dates or traveller counts block the proposal until you fill them in." },
       { q: "Can my client see the supplier's name or my margin?", a: "No. Supplier details and costs stay in your workspace; the client link and PDF show your agency and your selling price." },
     ],
@@ -60,7 +60,7 @@ export const CAMPAIGN_PAGES: CampaignPage[] = [
     ],
     faqs: [
       { q: "Do I need to sign up to try it?", a: "No. Try the generator on this page first. Sign up when you want to edit, brand and share it." },
-      { q: "What does it cost?", a: "Starter is ₹1,499 a month per agency (about ₹50 a day) for up to 3 people. Your first itinerary is free, then a 7-day trial with ₹0 charged today." },
+      { q: "What does it cost?", a: "Starter is ₹1,499 a month per agency (about ₹50 a day) for up to 3 people. Your first proposal is free, then a 7-day trial with ₹0 for the plan today (Razorpay's ₹5 autopay check is refunded)." },
       { q: "Does it send WhatsApp messages for me?", a: "You share with one tap from your own WhatsApp. tripOS prepares the message and link." },
       { q: "Can I cancel?", a: "Yes, in Billing, any time. Cancel during the trial and you pay nothing." },
     ],
@@ -81,7 +81,7 @@ export const CAMPAIGN_PAGES: CampaignPage[] = [
       { q: "How many options can I offer?", a: "Up to four on one proposal." },
       { q: "Is it in both plans?", a: "Yes, package options are included in Starter and Pro." },
       { q: "What does my client see?", a: "Your brand, the options and your selling prices. Never your supplier or your costs." },
-      { q: "Is it free to try?", a: "Your first itinerary is free, then a 7-day trial with ₹0 charged today. Cancel in Billing before day 7 and you pay nothing." },
+      { q: "Is it free to try?", a: "Your first proposal is free, then a 7-day trial with ₹0 for the plan today (Razorpay's ₹5 autopay check is refunded). Cancel in Billing before day 7 and you pay nothing." },
     ],
   },
   {
@@ -100,7 +100,7 @@ export const CAMPAIGN_PAGES: CampaignPage[] = [
     faqs: [
       { q: "How fast is it?", a: "It depends on the quote. Upload, check what was read, set your markup and send. There is no retyping or formatting step." },
       { q: "Can my client see the supplier's name or my margin?", a: "No. Supplier details and costs stay in your workspace; the client sees your agency and your selling price." },
-      { q: "Is it free to try?", a: "Yes. Your first itinerary and 2 supplier imports are free before you pick a plan. Then a 7-day trial with ₹0 charged today." },
+      { q: "Is it free to try?", a: "Yes. Your first proposal and 2 supplier imports are free before you pick a plan. Then a 7-day trial: ₹0 for the plan today (Razorpay's ₹5 autopay check is refunded)." },
       { q: "Do I need to be good with computers?", a: "If you can send a PDF on WhatsApp, you can use it. It works on a phone too." },
     ],
   },
@@ -126,7 +126,7 @@ export const CAMPAIGN_PAGES: CampaignPage[] = [
     faqs: [
       { q: "Which files work?", a: "PDFs (including scans), photos of printed quotes (JPG, PNG, WEBP, HEIC) up to 4 MB, and pasted text from email or WhatsApp." },
       { q: "What if the AI reads something wrong?", a: "Nothing goes to your client until you review it, and unclear prices are flagged rather than guessed." },
-      { q: "Is it free to try?", a: "Yes. Your first itinerary and 2 supplier imports are free before you pick a plan. Then a 7-day trial with ₹0 charged today." },
+      { q: "Is it free to try?", a: "Yes. Your first proposal and 2 supplier imports are free before you pick a plan. Then a 7-day trial: ₹0 for the plan today (Razorpay's ₹5 autopay check is refunded)." },
     ],
   },
 ];

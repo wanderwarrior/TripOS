@@ -31,6 +31,7 @@ import {
 import { TEMPLATES, TEMPLATE_ORDER, isLegacyTemplate, type TemplateId } from "@/lib/templates";
 import { SAMPLE_AGENCY, SAMPLE_ITINERARY, SAMPLE_PRICING, SAMPLE_RECIPIENT, SAMPLE_TRIP } from "@/lib/sample-proposal";
 import { Swatches, TemplatePicker, TemplateThumb, type GalleryData } from "@/components/proposals/template-gallery";
+import { errorMessage } from "@/lib/action-error";
 
 type Theme = TemplateId;
 type Cover = (typeof COVER_STYLES)[number];
@@ -86,7 +87,7 @@ export function ProposalBrandingForm({
         await saveProposalBrandingAction(form as ProposalBrandingInput);
         toast.success("Proposal branding saved");
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't save");
+        toast.error(errorMessage(e, "Couldn't save"));
       }
     });
   }

@@ -69,8 +69,36 @@ export function friendlyIssue(issue: Issue): string {
   }
 }
 
+/**
+ * Shown when a page open from before a deploy calls the server. Next.js gives
+ * server actions new ids on every build, so the old page's calls reach a
+ * server that no longer knows them ("Server Action … was not found on the
+ * server"); nothing the agent did is wrong, and a reload fixes it.
+ */
+export const NEW_VERSION_MESSAGE = "tripOS has been updated. Reload this page to keep working.";
+const UNKNOWN_ACTION = /Server Action "[^"]*" was not found on the server/;
+
+/** True for the error a call from a page older than the running deploy gets. */
+export function isNewVersionError(e: unknown): boolean {
+  if (!e || typeof e !== "object") return false;
+  const { name, message } = e as { name?: unknown; message?: unknown };
+  return name === "UnrecognizedActionError" || (typeof message === "string" && UNKNOWN_ACTION.test(message));
+}
+
+/** True for a UserError thrown by an action: the server refused, so retrying won't help. */
+export function isUserError(e: unknown): boolean {
+  const digest = e && typeof e === "object" ? (e as { digest?: unknown }).digest : null;
+  return typeof digest === "string" && digest.startsWith(PREFIX);
+}
+
+/** True for that error's text, raw or already made readable. */
+export function isNewVersionText(text: string): boolean {
+  return text === NEW_VERSION_MESSAGE || UNKNOWN_ACTION.test(text);
+}
+
 /** What to show for an error caught from a server action call. */
 export function errorMessage(e: unknown, fallback: string): string {
+  if (isNewVersionError(e)) return NEW_VERSION_MESSAGE;
   if (e && typeof e === "object") {
     const digest = (e as { digest?: unknown }).digest;
     if (typeof digest === "string" && digest.startsWith(PREFIX)) {

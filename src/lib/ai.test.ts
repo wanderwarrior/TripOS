@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   buildPrompt,
   dayRoles,
+  departureDayPlans,
   enforcePlan,
   generateItineraryAI,
+  mealsByNight,
   suggestActivitiesAI,
+  withNightlyMeals,
   type GenerateInput,
 } from "./ai";
 
@@ -68,7 +71,7 @@ describe("itinerary generation", () => {
     expect(out.days[0].title).toBe("Day 1: Arrival in Bangkok");
     expect(out.days[2].title).toBe("Day 3: Bangkok to Pattaya");
     expect(out.days[4].activities).toEqual([]);
-    expect(out.days[2].foodNote).toMatch(/Breakfast and dinner at the hotel are included/);
+    expect(out.days[2].foodNote).toMatch(/Breakfast and dinner are included today/);
     expect(out.days[1].notes).toMatch(/shoulders and knees/);
     const text = JSON.stringify(out);
     expect(text).not.toMatch(/chef-led|off-menu|reservations made/i);
@@ -105,5 +108,62 @@ describe("generateTripFromBriefAI fallback (no Gemini, or Gemini failed)", () =>
     expect(r.itinerary.days.every((d) => !/fill in details/i.test(d.summary ?? ""))).toBe(true);
     // Domestic trip: no passport advice.
     expect(r.itinerary.days[1].notes).toMatch(/photo ID/);
+  });
+});
+
+describe("meals follow where the travellers sleep", () => {
+  const CP = "Breakfast (CP)";
+  const MAP = "Breakfast + dinner (MAP)";
+  const AP = "All meals (AP)";
+  const all = { breakfast: true, lunch: true, dinner: true };
+
+  it("breakfast the morning after a night, lunch and dinner on the night's own day", () => {
+    // Munnar 2N and Thekkady 1N on breakfast, a houseboat night on all meals, then home.
+    expect(mealsByNight([CP, CP, CP, AP, null])).toEqual([{}, { breakfast: true }, { breakfast: true }, all, { breakfast: true }]);
+    expect(mealsByNight([MAP, MAP, null])).toEqual([{ dinner: true }, { breakfast: true, dinner: true }, { breakfast: true }]);
+  });
+
+  it("the last day has no night of its own; days without plans keep their meals", () => {
+    const days = [CP, CP, AP, AP].map((mealPlan) => ({ mealPlan }));
+    expect(withNightlyMeals(days).map((d) => d.meals)).toEqual([{}, { breakfast: true }, all, { breakfast: true }]);
+    const free = [{ mealPlan: null, meals: { lunch: true } }, { mealPlan: null, meals: { dinner: true } }];
+    expect(withNightlyMeals(free)).toEqual(free);
+  });
+
+  it("the trip form's last stop doesn't give the flight home lunch and dinner", () => {
+    const plans = [{ city: "Munnar", mealPlan: CP }, { city: "Alleppey", mealPlan: AP }, { city: "Alleppey", mealPlan: AP }];
+    expect(departureDayPlans(plans)).toEqual([plans[0], plans[1], { city: "Alleppey", mealPlan: CP }]);
+    expect(departureDayPlans([{ mealPlan: "Room only (EP)" }, { mealPlan: MAP }])?.map((p) => p.mealPlan)).toEqual(["Room only (EP)", null]);
+    expect(departureDayPlans([{ mealPlan: AP }])).toEqual([{ mealPlan: AP }]);
+    expect(departureDayPlans(undefined)).toBeUndefined();
+  });
+
+  it("the agent's plans set each day's meals, whatever the model wrote", () => {
+    const kerala: GenerateInput = {
+      ...input,
+      destination: "Kerala",
+      dayPlans: [
+        { city: "Munnar", mealPlan: CP, activities: [] },
+        { city: "Munnar", mealPlan: CP, activities: [] },
+        { city: "Thekkady", mealPlan: CP, activities: [] },
+        { city: "Alleppey", mealPlan: AP, activities: [] },
+        { city: "Kochi", mealPlan: AP, activities: [] },
+      ],
+    };
+    const out = enforcePlan({ summary: "x", days: kerala.dayPlans!.map((_, i) => ({ title: `Day ${i + 1}`, meals: all })) }, kerala);
+    expect(out.days.map((d) => d.meals)).toEqual([{}, { breakfast: true }, { breakfast: true }, all, { breakfast: true }]);
+    expect(out.days[4].mealPlan).toBe(CP);
+  });
+
+  it("the prose names the same meals as the day", async () => {
+    const plans = input.dayPlans!.map((p, i) => (i === 4 ? { ...p, mealPlan: AP } : p));
+    const prompt = buildPrompt({ ...input, dayPlans: departureDayPlans(plans) });
+    expect(prompt).toMatch(/Day 1:[^]*?Meals included today: none\n/);
+    expect(prompt).toMatch(/Day 3:[^]*?Meals included today: breakfast and dinner\n/);
+    expect(prompt).toMatch(/Day 5:[^]*?Meals included today: breakfast\n/);
+    if (process.env.GEMINI_API_KEY) return; // offline path below
+    const out = await generateItineraryAI({ ...input, dayPlans: plans });
+    expect(out.days[0].foodNote).toMatch(/at your own pace/);
+    expect(out.days[4].foodNote).toBe("Breakfast is included today; vegetarian options are available.");
   });
 });

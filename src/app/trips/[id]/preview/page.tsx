@@ -80,6 +80,7 @@ export default async function PreviewPage(
             optionCount={group?.options.length ?? 0}
             version={quote?.version ?? null}
             validityDays={14}
+            validUntil={data.meta.validUntil}
             preparedAt={(quote?.updatedAt ?? trip.updatedAt).toISOString()}
             dateRange={
               trip.startDate
