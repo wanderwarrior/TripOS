@@ -11,3 +11,6 @@ dist
 prisma/migrations
 public/uploads
 .data/
+
+# Local marketing renders, audit screenshots and internal audit docs (repo is public)
+demo-video/
