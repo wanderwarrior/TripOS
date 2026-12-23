@@ -19,4 +19,14 @@ describe("acceptanceEmail", () => {
     expect(m.html).toContain("Bali &lt;b&gt; (Premium)");
     expect(m.html).not.toContain("<b> (Premium)");
   });
+
+  it("adds the trial offer only when it was the agency's free proposal", () => {
+    const free = acceptanceEmail({ destination: "Goa", optionName: null, url: "u", trialUrl: "https://x.test/settings/billing" });
+    expect(free.text).toContain("This was your free proposal");
+    expect(free.text).toContain("https://x.test/settings/billing");
+    expect(free.html).toContain("start it in Billing");
+    const paid = acceptanceEmail({ destination: "Goa", optionName: null, url: "u" });
+    expect(paid.text).not.toContain("free proposal");
+    expect(paid.html).not.toContain("Billing");
+  });
 });

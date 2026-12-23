@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getOrCreateSubscription, getEffectivePlan, isPreview, supplierImportUsage } from "@/server/services/subscription";
 import { genai } from "@/lib/ai";
 import Link from "next/link";
+import { TRIAL_MANDATE_DAYS } from "@/lib/plans";
 import { PageShell } from "@/components/page-shell";
 import { NewTripTabs } from "@/components/new-trip-tabs";
 import { prisma } from "@/lib/prisma";
@@ -30,9 +31,11 @@ export default async function NewTripPage(
     const saved = await prisma.trip.findFirst({ where: { agencyId, deletedAt: null }, orderBy: { createdAt: "desc" } });
     return <PageShell><section className="tc-card mx-auto max-w-lg p-8">
       <p className="tc-eyebrow gold">Agency workspace</p>
-      <h1 className="font-display text-3xl text-ink my-4">{saved ? "Your work is saved" : "Ready for another trip?"}</h1>
-      <p className="text-sm text-ink-2">Choose a plan for more itineraries, branded PDFs and client links.</p>
-      <Link className="tc-btn tc-btn-primary mt-6" href="/settings/billing">Compare plans</Link>
+      <h1 className="font-display text-3xl text-ink my-4">{preview ? "Ready for your next trip?" : saved ? "Your work is saved" : "Ready for another trip?"}</h1>
+      <p className="text-sm text-ink-2">{preview
+        ? `Your first proposal was free. Start your ${TRIAL_MANDATE_DAYS}-day free trial for more trips: ₹0 today, cancel anytime.`
+        : "Choose a plan for more itineraries, branded PDFs and client links."}</p>
+      <Link className="tc-btn tc-btn-primary mt-6" href="/settings/billing">{preview ? `Start ${TRIAL_MANDATE_DAYS}-day free trial` : "Compare plans"}</Link>
       {saved && <Link className="block mt-4 text-sm text-ink underline" href={`/trips/${saved.id}`}>Open {saved.destination}</Link>}
     </section></PageShell>;
   }

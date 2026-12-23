@@ -2,13 +2,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Subscription } from "@prisma/client";
 
 // Access rules for each billing state (getEffectivePlan), with the clock fixed.
-const db = vi.hoisted(() => ({ row: null as Record<string, unknown> | null }));
+const db = vi.hoisted(() => ({
+  row: null as Record<string, unknown> | null,
+  firstTrip: null as string | null,
+  // quote id -> { tripId, agencyId }
+  quotes: {} as Record<string, { tripId: string; agencyId: string }>,
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/prisma", () => ({
-  prisma: { subscription: { findUnique: async () => db.row } },
+  prisma: {
+    subscription: { findUnique: async () => db.row },
+    trip: { findFirst: async () => (db.firstTrip ? { id: db.firstTrip } : null) },
+    quote: {
+      findFirst: async ({ where }: { where: { id: string; trip: { agencyId: string } } }) => {
+        const q = db.quotes[where.id];
+        return q && q.agencyId === where.trip.agencyId ? { tripId: q.tripId } : null;
+      },
+    },
+  },
 }));
 
-import { getEffectivePlan } from "./subscription";
+import { checkDelivery, getEffectivePlan, requireDelivery } from "./subscription";
 
 const H = 3600e3;
 const D = 24 * H;
@@ -111,5 +125,62 @@ describe("launch grace", () => {
     expect(await access({})).toMatchObject({ locked: true, graceUntil: null });
     const renewing = await access({ plan: "STARTER", status: "ACTIVE", providerSubId: "sub_G", currentPeriodEnd: at(-H) });
     expect(renewing).toMatchObject({ chargePending: true, graceUntil: null, locked: false });
+  });
+});
+
+describe("the free first proposal", () => {
+  const preview = {};
+  beforeEach(() => {
+    db.firstTrip = "trip-free";
+    db.quotes = {
+      "q-free": { tripId: "trip-free", agencyId: "ag" },
+      "q-other": { tripId: "trip-2", agencyId: "ag" },
+      "q-foreign": { tripId: "trip-free", agencyId: "someone-else" },
+    };
+  });
+  const check = async (over: Partial<Subscription>, target?: Parameters<typeof checkDelivery>[1]) => {
+    db.row = sub(over);
+    return checkDelivery("ag", target);
+  };
+
+  it("a new agency may edit, price, share and export its first trip", async () => {
+    expect(await check(preview, { tripId: "trip-free" })).toEqual({ ok: true });
+    expect(await check(preview, { quoteId: "q-free" })).toEqual({ ok: true });
+  });
+
+  it("but not another trip, or with nothing named", async () => {
+    for (const target of [{ tripId: "trip-2" }, { quoteId: "q-other" }, undefined]) {
+      expect(await check(preview, target)).toMatchObject({ ok: false, preview: true, message: expect.stringContaining("first proposal is free") });
+    }
+  });
+
+  it("a quote id from another agency never unlocks the free trip", async () => {
+    expect(await check(preview, { quoteId: "q-foreign" })).toMatchObject({ ok: false, preview: true });
+    expect(await check(preview, { quoteId: "missing" })).toMatchObject({ ok: false, preview: true });
+  });
+
+  it("AI rewrites stay part of the trial, even on the free trip", async () => {
+    expect(await check(preview, { tripId: "trip-free", ai: true })).toMatchObject({ ok: false, preview: true, message: expect.stringContaining("AI rewrites") });
+  });
+
+  it("a lapsed paid or cancelled agency gets no free proposal on its first trip", async () => {
+    for (const over of [
+      { plan: "STARTER" as const, status: "CANCELLED" as const },
+      { plan: "STARTER" as const, status: "PAST_DUE" as const, providerSubId: "sub_X" },
+      { status: "TRIALING" as const, trialEndsAt: at(-3 * D) },
+    ]) {
+      expect(await check(over, { tripId: "trip-free" })).toMatchObject({ ok: false, preview: false, message: expect.stringContaining("Choose a plan") });
+    }
+  });
+
+  it("a trial or paid plan delivers anything, AI included", async () => {
+    expect(await check({ trialEndsAt: at(5 * D) }, { tripId: "trip-2", ai: true })).toEqual({ ok: true });
+    expect(await check({ plan: "PRO", status: "ACTIVE" }, { quoteId: "q-other" })).toEqual({ ok: true });
+  });
+
+  it("requireDelivery throws the readable message", async () => {
+    db.row = sub(preview);
+    await expect(requireDelivery("ag", { tripId: "trip-2" })).rejects.toMatchObject({ name: "UserError", message: expect.stringContaining("7-day free trial") });
+    await expect(requireDelivery("ag", { tripId: "trip-free" })).resolves.toBeUndefined();
   });
 });

@@ -108,7 +108,7 @@ export function PlanPicker({
             <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-gold-deep" />
             <span>
               <strong className="block text-ink">{day(charge)} · first charge</strong>
-              <span className="text-muted">Cancel before then and pay nothing.</span>
+              <span className="text-muted">Cancel before then and pay nothing. Your trips stay saved.</span>
             </span>
           </li>
         </ol>

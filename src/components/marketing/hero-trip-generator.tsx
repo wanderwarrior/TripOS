@@ -148,7 +148,7 @@ export function HeroTripGenerator() {
             </Link>
           </div>
           <p className="mt-2 text-center text-xs text-white/50">
-            Free to build. Open and send it with a 7-day free trial: ₹0 today, cancel anytime.
+            Free to build and send to your client. Then a 7-day free trial: ₹0 today, cancel anytime.
           </p>
         </div>
       ) : null}

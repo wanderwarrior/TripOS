@@ -421,7 +421,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     title: "Plans, free trial & billing",
     summary: "How the free trial works, plan limits and billing.",
     steps: [
-      { body: "New agencies build their first itinerary free. To open it in full, share it, export a PDF or create more trips, the owner starts a 7-day free trial in Billing: pick Starter or Pro and approve autopay on Razorpay. Nothing is charged today." },
+      { body: "New agencies get their first proposal free: open every day, edit it, add your price, and share it as a client link or PDF. To create more trips, the owner starts a 7-day free trial in Billing: pick Starter or Pro and approve autopay on Razorpay. Nothing is charged today. AI rewrites of a day are part of the trial." },
       { body: "Settings → Billing (or Upgrade in the sidebar) shows your current plan, trial dates and seat usage." },
       { body: "Starter includes 3 seats; Pro includes 15 plus Reports." },
       { heading: "When the trial ends", body: "On day 7 the plan you picked starts and the first month is charged through autopay. We email the owner two days before, and the bank sends its own notice before each debit. Cancel in Billing before day 7 and nothing is charged; your trial still runs to its end date. After that, cancel future renewals at any time and access continues through the paid period." },

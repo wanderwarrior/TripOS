@@ -13,7 +13,7 @@ import { assertCan, requireAgency } from "@/lib/session";
 import { MAX_OPTIONS, OPTION_PRESETS, isOptionBadge, normalizeOverrides, staysOf } from "@/lib/package-options";
 import { genai, type ItineraryContent } from "@/lib/ai";
 import { rateLimit } from "@/lib/rate-limit";
-import { requireDelivery } from "@/server/services/subscription";
+import { getEffectivePlan, requireDelivery } from "@/server/services/subscription";
 import { removeFromGroup } from "@/server/helpers/option-group";
 
 async function ownDraft(quoteId: string, agencyId: string) {
@@ -79,7 +79,7 @@ const nameSchema = z.string().trim().min(1, "Name the option").max(40);
 export async function createOptionsAction(quoteId: string, names: string[] = [...OPTION_PRESETS]) {
   const { agencyId } = await requireAgency();
   await assertCan("quote:create");
-  await requireDelivery(agencyId);
+  await requireDelivery(agencyId, { quoteId });
   const clean = z.array(nameSchema).min(2).max(MAX_OPTIONS).parse(names);
   const quote = await ownDraft(quoteId, agencyId);
   if (quote.status !== "DRAFT") throw new UserError("Revert this quote to draft to add options.");
@@ -96,7 +96,7 @@ export async function createOptionsAction(quoteId: string, names: string[] = [..
 export async function duplicateOptionAction(quoteId: string, name: string) {
   const { agencyId } = await requireAgency();
   await assertCan("quote:create");
-  await requireDelivery(agencyId);
+  await requireDelivery(agencyId, { quoteId });
   const optionName = parseInput(nameSchema, name);
   const quote = await ownDraft(quoteId, agencyId);
   const groupId = quote.groupId ?? quote.id;
@@ -121,7 +121,7 @@ const updateSchema = z.object({
 export async function updateOptionAction(quoteId: string, input: z.infer<typeof updateSchema>) {
   const { agencyId } = await requireAgency();
   await assertCan("quote:update");
-  await requireDelivery(agencyId);
+  await requireDelivery(agencyId, { quoteId });
   const data = parseInput(updateSchema, input);
   const quote = await ownDraft(quoteId, agencyId);
   if (!quote.groupId) throw new UserError("This quote has no options.");
@@ -164,7 +164,7 @@ export async function moveOptionAction(quoteId: string, direction: -1 | 1) {
 export async function removeOptionAction(quoteId: string, keep = false) {
   const { agencyId } = await requireAgency();
   await assertCan("quote:update");
-  await requireDelivery(agencyId);
+  await requireDelivery(agencyId, { quoteId });
   const quote = await ownDraft(quoteId, agencyId);
   if (!quote.groupId) throw new UserError("This quote has no options.");
   if (quote.status === "ACCEPTED") throw new UserError("Can't remove the accepted option — cancel its booking first.");
@@ -180,7 +180,7 @@ export async function removeOptionAction(quoteId: string, keep = false) {
 export async function suggestUpgradesAction(quoteId: string): Promise<{ ideas: string[]; source: "ai" | "library" }> {
   const { agencyId } = await requireAgency();
   await assertCan("quote:update");
-  await requireDelivery(agencyId);
+  await requireDelivery(agencyId, { quoteId });
   const rl = rateLimit(`upgrade-ideas:${agencyId}`, 10, 60_000);
   if (!rl.ok) throw new UserError(`Too many requests. Try again in ${rl.retryAfter}s.`);
   const quote = await prisma.quote.findFirst({
@@ -197,7 +197,8 @@ export async function suggestUpgradesAction(quoteId: string): Promise<{ ideas: s
     "One signature experience, e.g. a private guided day or a special dinner",
     "Airport fast-track or meet-and-assist on arrival",
   ].filter(Boolean).slice(0, 5);
-  if (!genai) return { ideas: library, source: "library" };
+  // A free preview reaches here only for its free proposal: no AI beyond the itinerary it has.
+  if (!genai || (await getEffectivePlan(agencyId)).locked) return { ideas: library, source: "library" };
   try {
     const prompt = `A travel agent in India is offering a ${quote.trip.days}-day trip to ${quote.trip.destination} for ${quote.trip.travelers} traveller(s).
 Current stays: ${stays.map((s) => `${s.nights} night(s) ${s.city ?? ""} at ${s.hotel}${s.roomType ? `, ${s.roomType}` : ""}${s.mealPlan ? `, ${s.mealPlan}` : ""}`).join("; ") || "not set"}.

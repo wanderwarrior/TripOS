@@ -86,7 +86,7 @@ export async function saveProposalToDriveAction(
   quoteId: string
 ): Promise<Result<{ link: string }>> {
   const { agencyId } = await requireAgency();
-  await requireDelivery(agencyId);
+  await requireDelivery(agencyId, { quoteId });
 
   const conn = await getGoogleConnection(agencyId);
   if (!conn) return { ok: false, error: "Connect a Google account in Settings → Integrations first." };
@@ -131,7 +131,7 @@ export async function emailProposalAction(
 ): Promise<Result<{ to: string }>> {
   const { quoteId, to, message } = emailSchema.parse(input);
   const { agencyId } = await requireAgency();
-  await requireDelivery(agencyId);
+  await requireDelivery(agencyId, { quoteId });
 
   const conn = await getGoogleConnection(agencyId);
   if (!conn) return { ok: false, error: "Connect a Google account in Settings → Integrations first." };
