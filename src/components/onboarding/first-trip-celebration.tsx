@@ -16,12 +16,15 @@ export function FirstTripCelebration({
   destination,
   hasItinerary,
   askLogo = false,
+  aiRewrite = true,
 }: {
   tripId: string;
   destination: string;
   hasItinerary: boolean;
   /** No logo yet and this member may set it: offer it right here. */
   askLogo?: boolean;
+  /** AI day rewrites available (not on a free first proposal: they are part of the trial). */
+  aiRewrite?: boolean;
 }) {
   const [open, setOpen] = useState(true);
   const [logo, setLogo] = useState<string | null>(null);
@@ -53,7 +56,7 @@ export function FirstTripCelebration({
     {
       icon: ListChecks,
       title: "Review the days",
-      body: "Edit any line, reorder days or regenerate one.",
+      body: aiRewrite ? "Edit any line, reorder days or regenerate one." : "Edit any line or reorder the days.",
       href: "#trip-tabs",
     },
     {

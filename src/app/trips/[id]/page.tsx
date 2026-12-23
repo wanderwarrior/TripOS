@@ -282,6 +282,7 @@ export default async function TripWorkspacePage(
           tripId={trip.id}
           destination={trip.destination}
           hasItinerary={Boolean(itineraryContent)}
+          aiRewrite={!freeTrip}
           askLogo={
             can(user.activeAgencyRole, "agency:settings") &&
             !(await prisma.agencySettings.findUnique({ where: { agencyId }, select: { logoUrl: true } }))?.logoUrl

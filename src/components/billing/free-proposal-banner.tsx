@@ -51,10 +51,11 @@ export function FreeProposalBanner({
           {owner ? next : "To create more trips, your agency owner starts a plan in Billing."}
         </p>
       </div>
-      {owner && ready ? (
+      {/* Before it's sent the banner only explains: finishing the free proposal comes first. */}
+      {owner && ready && stage !== "draft" ? (
         <Link
           href="/settings/billing"
-          className={`tc-btn tc-btn-sm shrink-0 ${stage === "draft" ? "tc-btn-ghost" : "tc-btn-primary"}`}
+          className="tc-btn tc-btn-primary tc-btn-sm shrink-0"
         >
           {eligible ? `Start ${TRIAL_MANDATE_DAYS}-day free trial` : "Choose a plan"}
         </Link>
