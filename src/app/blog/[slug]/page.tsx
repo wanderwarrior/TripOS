@@ -7,7 +7,11 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { blogPostingSchema, breadcrumbSchema } from "@/lib/structured-data";
 import { blogPostBySlug, listBlogPosts } from "@/lib/blog-content";
 
-export const dynamic = "force-dynamic";
+// Every post is known at build time: prerender them all, 404 anything else.
+export const dynamicParams = false;
+export function generateStaticParams() {
+  return listBlogPosts().map((p) => ({ slug: p.slug }));
+}
 
 export async function generateMetadata(props: { params: Promise<{ slug: string }> }) {
   const params = await props.params;

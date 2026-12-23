@@ -60,6 +60,7 @@ export function OptionsPdf({
               <>
                 <Text style={{ fontFamily: bold, fontSize: 12, color: ink, marginTop: 5 }}>{rs(o.perPerson)}</Text>
                 <Text style={{ fontSize: 7.5, color: muted }}>per person · {rs(o.total ?? 0)} total</Text>
+                {o.taxTag ? <Text style={{ fontSize: 7.5, color: muted }}>{o.taxTag}</Text> : null}
               </>
             ) : (
               <Text style={{ fontSize: 8, color: muted, marginTop: 5 }}>Price on request</Text>

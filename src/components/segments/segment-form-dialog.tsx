@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
 import {
   AlertTriangle,
   CalendarClock,
@@ -412,7 +413,7 @@ export function SegmentFormDialog({
         }
         setOpen(false);
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't save");
+        toast.error(errorMessage(e, "Couldn't save"));
       }
     });
   }

@@ -4,6 +4,7 @@
 //   1. NEXT_PUBLIC_POSTHOG_KEY is set, and
 //   2. the visitor has granted cookie consent ([consent.ts]).
 // So with no key, or before consent, nothing is sent — privacy-safe by default.
+// Nothing is ever sent from an agency's client pages (/share, /v).
 
 import { getConsent } from "./consent";
 import { isClientFacingPath } from "./attribution";

@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -38,7 +39,7 @@ export function VendorPaymentRowActions({
                     router.refresh();
                   } catch (e) {
                     toast.error(
-                      e instanceof Error ? e.message : "Couldn't restore"
+                      errorMessage(e, "Couldn't restore")
                     );
                   }
                 });
@@ -48,7 +49,7 @@ export function VendorPaymentRowActions({
         );
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't delete");
+        toast.error(errorMessage(e, "Couldn't delete"));
       }
     });
   }
@@ -58,7 +59,7 @@ export function VendorPaymentRowActions({
       type="button"
       onClick={remove}
       disabled={isPending}
-      className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-lg text-muted-foreground hover:text-bad-ink hover:bg-bad-soft disabled:opacity-50"
+      className="md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity p-1.5 rounded-lg text-muted-foreground hover:text-bad-ink hover:bg-bad-soft disabled:opacity-50"
       title="Delete payment"
       aria-label="Delete payment"
     >

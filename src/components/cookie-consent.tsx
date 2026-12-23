@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Cookie } from "lucide-react";
 import { getConsentState, setConsentState, type ConsentState } from "@/lib/consent";
-import { isClientFacingPath } from "@/lib/attribution";
+import { isClientFacingPath, isTrackablePath } from "@/lib/attribution";
 import { pageview } from "@/lib/analytics";
 
 // Consent banner with two purposes: analytics and advertising measurement.
@@ -15,6 +17,23 @@ export function CookieConsent() {
   const [custom, setCustom] = useState(false);
   const [picks, setPicks] = useState<ConsentState>({ analytics: true, ads: false });
   const ref = useRef<HTMLDivElement>(null);
+  // Inside the app the banner sits at the top of the page, in the flow, so it
+  // never covers the phone tab bar, sticky Save bars or a page's main button.
+  // On the public site it floats at the bottom as before.
+  const pathname = usePathname();
+  const inApp = !!pathname && !isTrackablePath(pathname) && !isClientFacingPath(pathname);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!inApp || !show) return;
+    const el = document.createElement("div");
+    el.className = "print:hidden";
+    document.body.prepend(el);
+    setSlot(el);
+    return () => {
+      el.remove();
+      setSlot(null);
+    };
+  }, [inApp, show]);
 
   useEffect(() => {
     // Never inside the studio's preview frame (the page around it shows one),
@@ -37,7 +56,7 @@ export function CookieConsent() {
   // above it instead of underneath.
   useEffect(() => {
     const el = ref.current;
-    if (!show || !el) return;
+    if (!show || !el || inApp) return;
     const root = document.documentElement;
     const update = () => root.style.setProperty("--cookie-banner-h", `${el.offsetHeight}px`);
     update();
@@ -47,7 +66,7 @@ export function CookieConsent() {
       ro.disconnect();
       root.style.removeProperty("--cookie-banner-h");
     };
-  }, [show]);
+  }, [show, inApp]);
 
   if (!show) return null;
 
@@ -57,11 +76,8 @@ export function CookieConsent() {
     if (value.analytics) pageview();
   }
 
-  return (
-    // The full-width wrapper only positions the card; it must not swallow
-    // clicks meant for buttons underneath it (e.g. sticky Save bars).
-    <div ref={ref} className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] px-3 pb-3 sm:px-4 sm:pb-4 print:hidden">
-      <div className="pointer-events-auto mx-auto flex max-w-3xl flex-col items-start gap-3 rounded-xl border border-line bg-paper p-3 shadow-pop sm:flex-row sm:p-4 sm:items-center sm:gap-4">
+  const card = (
+      <div role="region" aria-label="Cookie choices" className="pointer-events-auto mx-auto flex max-w-3xl flex-col items-start gap-3 rounded-xl border border-line bg-paper p-3 shadow-pop sm:flex-row sm:p-4 sm:items-center sm:gap-4">
         <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold-soft sm:flex border border-[var(--gold-line)] text-gold-deep">
           <Cookie className="h-4.5 w-4.5" />
         </span>
@@ -124,6 +140,17 @@ export function CookieConsent() {
           )}
         </div>
       </div>
+  );
+
+  if (inApp) {
+    if (!slot) return null;
+    return createPortal(<div className="px-3 pt-3 sm:px-4">{card}</div>, slot);
+  }
+  return (
+    // The full-width wrapper only positions the card; it must not swallow
+    // clicks meant for buttons underneath it.
+    <div ref={ref} className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] px-3 pb-3 sm:px-4 sm:pb-4 print:hidden">
+      {card}
     </div>
   );
 }

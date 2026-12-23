@@ -71,7 +71,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
       },
       {
         h2: "Switch from spreadsheets in an afternoon",
-        body: "No onboarding project, no implementation fee. Add your agency details and logo, generate your first AI itinerary, and send a branded proposal the same day. Most agents cut proposal time from hours to ~10 minutes.",
+        body: "No onboarding project, no implementation fee. Add your agency details and logo, generate your first AI itinerary, and send a branded proposal the same day.",
       },
     ],
     faqs: [
@@ -249,7 +249,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
       },
       {
         q: "How fast can I make a proposal?",
-        a: "Most agents go from enquiry to a sent, branded proposal in about 10 minutes with tripOS.",
+        a: "The AI drafts the day-by-day plan for you; you check it, add your price and pick a design, then send the link. How long that takes depends on the trip — try it on your next real enquiry, your first itinerary is free.",
       },
       {
         q: "Can clients accept and pay from the proposal?",
@@ -303,7 +303,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
       },
       {
         h2: "Switch in an afternoon",
-        body: "No migration project. Add your agency details and logo, generate your first AI itinerary, and send a branded proposal the same day. Most agents cut proposal time from hours to about 10 minutes. [Build your first itinerary free](/signup), then try everything for 7 days.",
+        body: "No migration project. Add your agency details and logo, generate your first AI itinerary, and send a branded proposal the same day. [Build your first itinerary free](/signup), then try everything for 7 days.",
       },
     ],
     faqs: [
@@ -418,7 +418,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
         body: "Most tools cover only part of the picture:",
         bullets: [
           "**Spreadsheets + WhatsApp + Canva + Word** — free, but slow, error-prone and unprofessional; leads slip and proposals take hours.",
-          "**Generic CRMs (Zoho, HubSpot)** — strong CRMs, but not travel-native: no AI itineraries, travel proposals, vouchers or GST tax invoicing.",
+          "**Generic CRMs (Zoho, HubSpot)** — strong CRMs, but not travel-native: no AI itineraries, travel proposals or vouchers, and GST invoicing needs a separate tool (for Zoho, Zoho Books).",
           "**Global travel tools (Travefy, Tourwriter)** — good itineraries, but not built for India (no native GST invoicing, INR-first billing or WhatsApp).",
           "**Indian tour-operator software (Sembark, helloGTX, CRMTravel)** — capable, often aimed at larger operators with heavier setup.",
           "**tripOS** — AI-first, all-in-one, India-native and self-serve, built for agencies with 1–20 people. See the [Sembark alternative](/sembark-alternative) and [helloGTX alternative](/hellogtx-alternative) comparisons.",
@@ -611,7 +611,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
     eyebrow: "Zoho / HubSpot alternative",
     h1: "Tried to fit a generic CRM to travel? Use one built for it.",
     intro:
-      "Zoho and HubSpot are excellent **general** CRMs — but travel agencies quickly hit the wall: no itineraries, no travel proposals, no GST tax invoicing, no vouchers. **tripOS** is travel-native, so it works on day one.",
+      "Zoho and HubSpot are excellent **general** CRMs — but travel agencies quickly hit the wall: no itineraries, no travel proposals, no vouchers, and GST invoicing in a separate tool. **tripOS** is travel-native, so it works on day one.",
     sections: [
       {
         h2: "What a generic CRM can't do for travel agents",
@@ -619,7 +619,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
         bullets: [
           "**No AI itinerary builder** — you still write trips in Word.",
           "**No white-labelled travel proposals** — you still design in Canva.",
-          "**No GST-compliant tax invoicing** for travel.",
+          "**GST invoicing in a separate product** (Zoho Books), not tied to your trips.",
           "**No vouchers, vendor ops or trip lifecycle** — the things travel runs on.",
         ],
       },
@@ -635,7 +635,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
     faqs: [
       {
         q: "Can I use Zoho CRM for a travel agency?",
-        a: `You can, but Zoho is a general CRM with no AI itineraries, travel proposals, GST tax invoicing or vouchers — so you'll bolt on several other tools. tripOS is travel-native and includes all of these, from ${standardStarterPrice}/month.`,
+        a: `You can, but Zoho CRM is a general CRM with no AI itineraries, travel proposals or vouchers, and its GST invoicing is a separate product (Zoho Books) — so you'll bolt on several tools. tripOS is travel-native and includes all of these, from ${standardStarterPrice}/month.`,
       },
       {
         q: "Is there a travel-specific alternative to HubSpot?",
@@ -1598,11 +1598,18 @@ export function seoLandingMetadata(slug: string): Metadata {
     description: l.metaDescription,
     keywords: l.keywords,
     alternates: { canonical: `/${l.slug}` },
+    // Each landing's own card (app/[slug]/opengraph-image.tsx renders it for
+    // every slug, including the ones with their own folder). Named explicitly:
+    // an openGraph object here would otherwise drop the file-based image.
     openGraph: {
       type: "website",
-      title: `${l.metaTitle} · ${SITE_NAME}`,
+      siteName: SITE_NAME,
+      locale: "en_IN",
+      title: l.metaTitle,
       description: l.metaDescription,
       url: `${siteUrl()}/${l.slug}`,
+      images: [{ url: `/${l.slug}/opengraph-image`, width: 1200, height: 630, alt: l.h1 }],
     },
+    twitter: { card: "summary_large_image", title: l.metaTitle, description: l.metaDescription },
   };
 }

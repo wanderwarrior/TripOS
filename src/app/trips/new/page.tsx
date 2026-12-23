@@ -28,12 +28,12 @@ export default async function NewTripPage(
   const preview = isPreview(sub);
   if ((await getEffectivePlan(agencyId)).locked && (!preview || sub.previewUsedAt)) {
     const saved = await prisma.trip.findFirst({ where: { agencyId, deletedAt: null }, orderBy: { createdAt: "desc" } });
-    return <PageShell><section className="mx-auto max-w-lg rounded-2xl border bg-white p-8">
+    return <PageShell><section className="tc-card mx-auto max-w-lg p-8">
       <p className="tc-eyebrow gold">Agency workspace</p>
-      <h1 className="font-display text-3xl my-4">{saved ? "Your work is saved" : "Ready for another trip?"}</h1>
-      <p>Choose a plan for more itineraries, branded PDFs and client links.</p>
-      <Link className="mt-6 inline-block bg-ink text-white rounded-lg px-5 py-3" href="/settings/billing">Compare plans</Link>
-      {saved && <Link className="block mt-4 underline" href={`/trips/${saved.id}`}>Open {saved.destination}</Link>}
+      <h1 className="font-display text-3xl text-ink my-4">{saved ? "Your work is saved" : "Ready for another trip?"}</h1>
+      <p className="text-sm text-ink-2">Choose a plan for more itineraries, branded PDFs and client links.</p>
+      <Link className="tc-btn tc-btn-primary mt-6" href="/settings/billing">Compare plans</Link>
+      {saved && <Link className="block mt-4 text-sm text-ink underline" href={`/trips/${saved.id}`}>Open {saved.destination}</Link>}
     </section></PageShell>;
   }
   const importUsage = await supplierImportUsage(agencyId);

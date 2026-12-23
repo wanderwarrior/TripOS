@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
 import { Loader2, Sparkles, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -41,7 +42,7 @@ export function ConvertCustomerDialog({ contactId }: { contactId: string }) {
         toast.success("Converted to customer");
         setOpen(false);
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't convert");
+        toast.error(errorMessage(e, "Couldn't convert"));
       }
     });
   }

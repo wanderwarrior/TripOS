@@ -114,7 +114,8 @@ export function StudioPreview({
 
       <div ref={box} className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-line bg-paper-2">
         {!ready && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center gap-2 text-sm text-muted">
+          // Opaque, so the frame's own loading state never shows through.
+          <div className="absolute inset-0 z-10 flex items-center justify-center gap-2 bg-paper-2 text-sm text-muted">
             <Loader2 className="h-4 w-4 animate-spin" /> Loading preview…
           </div>
         )}

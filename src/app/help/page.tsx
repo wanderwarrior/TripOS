@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo-meta";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -29,10 +31,12 @@ import {
 } from "@/lib/help-content";
 
 export const dynamic = "force-dynamic";
-export const metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Help",
-  alternates: { canonical: "/help" },
-};
+  description:
+    "Step-by-step guides for tripOS: set up your agency, build itineraries and proposals, share on WhatsApp, take payments and issue GST invoices.",
+  path: "/help",
+});
 
 const ICONS: Record<HelpIconKey, LucideIcon> = {
   rocket: Rocket,

@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo-meta";
 import { standardStarterPrice } from "@/lib/plans";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -5,14 +7,12 @@ import { MarketingShell } from "@/components/marketing/marketing-shell";
 import { JsonLd } from "@/components/seo/json-ld";
 import { breadcrumbSchema, siteUrl } from "@/lib/structured-data";
 
-export const dynamic = "force-dynamic";
-
-export const metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Compare tripOS — travel agency software comparisons",
   description:
-    "Compare tripOS with Sembark, helloGTX, CRMTravel, Tutterfly, Travefy, Tourwriter, Zoho and HubSpot — and see why it's the AI-first, all-in-one choice for Indian travel agencies.",
-  alternates: { canonical: "/compare" },
-};
+    "Compare tripOS with Sembark, helloGTX, CRMTravel, Tutterfly, Travefy, Tourwriter, Zoho and HubSpot — side by side, for small Indian travel agencies.",
+  path: "/compare",
+});
 
 // The comparison/alternative pages this hub links to. Adding a comparison page
 // to seo-landings.ts? Add it here too so it joins the cluster.
@@ -136,8 +136,8 @@ export default function ComparePage() {
             The simplest way to compare? Try it.
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-sm text-on-dark/75">
-            Run tripOS on your next real enquiry — build a proposal, raise a GST
-            invoice — in about 10 minutes. Your first itinerary is free, then a 7-day free trial.
+            Run tripOS on your next real enquiry: build the proposal, send it,
+            raise the GST invoice. Your first itinerary is free, then a 7-day free trial.
           </p>
           <div className="mt-7">
             <Link

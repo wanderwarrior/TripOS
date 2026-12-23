@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { parseInput, UserError } from "@/lib/action-error";
 import { assertCan, requireAgency } from "@/lib/session";
 import { logActivity } from "@/server/helpers/log-activity";
 
@@ -29,7 +30,7 @@ const convertSchema = z.object({
 export async function convertLeadToCustomerAction(
   input: z.infer<typeof convertSchema>
 ) {
-  const data = convertSchema.parse(input);
+  const data = parseInput(convertSchema, input);
   const { agencyId } = await requireAgency();
   await assertCan("contact:update");
 
@@ -37,7 +38,7 @@ export async function convertLeadToCustomerAction(
     where: { id: data.contactId, agencyId, deletedAt: null },
     select: { id: true, status: true, convertedAt: true },
   });
-  if (!contact) throw new Error("Contact not found");
+  if (!contact) throw new UserError("Contact not found");
 
   // Already a customer — just refresh preferences if any were passed.
   if (contact.convertedAt) {
@@ -87,7 +88,7 @@ const updatePrefsSchema = z.object({
 export async function updateCustomerPreferencesAction(
   input: z.infer<typeof updatePrefsSchema>
 ) {
-  const data = updatePrefsSchema.parse(input);
+  const data = parseInput(updatePrefsSchema, input);
   const { agencyId } = await requireAgency();
   await assertCan("contact:update");
 
@@ -95,7 +96,7 @@ export async function updateCustomerPreferencesAction(
     where: { id: data.contactId, agencyId, deletedAt: null },
     select: { id: true },
   });
-  if (!contact) throw new Error("Contact not found");
+  if (!contact) throw new UserError("Contact not found");
 
   await prisma.contact.update({
     where: { id: contact.id },

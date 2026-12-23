@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Link2, Loader2, Pencil, Search, Unlink, UserRound } from "lucide-react";
@@ -135,7 +136,7 @@ function LinkLeadDialog({
         onOpenChange(false);
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't link");
+        toast.error(errorMessage(e, "Couldn't link"));
       } finally {
         setBusyId(null);
       }
@@ -152,7 +153,7 @@ function LinkLeadDialog({
         onOpenChange(false);
         router.refresh();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't unlink");
+        toast.error(errorMessage(e, "Couldn't unlink"));
       } finally {
         setBusyId(null);
       }

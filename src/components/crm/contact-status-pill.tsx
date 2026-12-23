@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
 import { ChevronDown, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import type { LeadStatus } from "@prisma/client";
@@ -41,7 +42,7 @@ export function LeadStatusPill({
         await updateLeadStatusAction(contactId, next);
         toast.success(`Moved to ${LEAD_STATUS_LABEL[next]}`);
       } catch (e) {
-        const msg = e instanceof Error ? e.message : "Couldn't update status";
+        const msg = errorMessage(e, "Couldn't update status");
         toast.error(msg);
       }
     });

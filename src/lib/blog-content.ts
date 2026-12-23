@@ -689,7 +689,7 @@ export const BLOG_POSTS: BlogPost[] = [
       { type: "h2", text: "Why a generic CRM falls short" },
       {
         type: "p",
-        text: "Zoho and HubSpot are excellent general CRMs, but they're not built for travel — no AI itineraries, no travel proposals, no GST tax invoicing, no vouchers. You end up bolting on Canva, Word and a separate invoicing tool. A travel-native CRM does it all in one. See why a [generic CRM doesn't fit travel](/zoho-crm-for-travel-agency-alternative).",
+        text: "Zoho and HubSpot are excellent general CRMs, but they're not built for travel — no AI itineraries, no travel proposals, no vouchers, and GST invoicing in a separate tool. You end up bolting on Canva, Word and that invoicing tool. A travel-native CRM does it all in one. See why a [generic CRM doesn't fit travel](/zoho-crm-for-travel-agency-alternative).",
       },
       { type: "h2", text: "How to evaluate the options" },
       {

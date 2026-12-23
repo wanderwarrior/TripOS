@@ -14,6 +14,7 @@ import { removeFromGroup } from "@/server/helpers/option-group";
 import { logActivity } from "@/server/helpers/log-activity";
 import { recomputeContactStatus } from "@/server/helpers/contact-status";
 import { seedVendorAssignmentsFromQuote } from "@/server/helpers/seed-vendor-assignments";
+import { notifyQuoteAccepted } from "@/server/services/acceptance-notify";
 
 const itemSchema = z.object({
   id: z.string(),
@@ -534,7 +535,7 @@ export async function acceptQuoteByTokenAction(token: string, optionId?: string 
 
   const quote = await prisma.quote.findUniqueOrThrow({
     where: { id: targetId },
-    include: { trip: { select: { id: true, contactId: true } } },
+    include: { trip: { select: { id: true, contactId: true, destination: true, agencyId: true } } },
   });
 
   if (quote.status === "ACCEPTED") {
@@ -585,23 +586,33 @@ export async function acceptQuoteByTokenAction(token: string, optionId?: string 
     });
   });
 
-  if (quote.trip.contactId) {
-    await recomputeContactStatus(quote.trip.contactId);
-    await logActivity({
-      contactId: quote.trip.contactId,
-      type: "QUOTE_ACCEPTED",
-      title: quote.optionName
-        ? `Customer chose: ${optionLabel(quote.optionName)} (quote v${quote.version}, via share link)`
-        : `Customer accepted quote v${quote.version} (via share link)`,
-      metadata: { quoteId: quote.id, version: quote.version, source: "public_share", option: quote.optionName },
-    });
-    await logActivity({
-      contactId: quote.trip.contactId,
-      type: "BOOKING_CREATED",
-      title: "Booking created from public accept",
-      metadata: { quoteId: quote.id, tripId: quote.tripId },
-    });
-  }
+  if (quote.trip.contactId) await recomputeContactStatus(quote.trip.contactId);
+  // Logged on the trip as well as the contact, so the agent's bell and
+  // dashboard show the acceptance even for a trip with no linked contact
+  // (the default for a first trip).
+  await logActivity({
+    contactId: quote.trip.contactId,
+    tripId: quote.tripId,
+    type: "QUOTE_ACCEPTED",
+    title: quote.optionName
+      ? `Customer chose: ${optionLabel(quote.optionName)} (${quote.trip.destination}, quote v${quote.version}, via share link)`
+      : `Customer accepted the ${quote.trip.destination} proposal (quote v${quote.version}, via share link)`,
+    metadata: { quoteId: quote.id, version: quote.version, source: "public_share", option: quote.optionName },
+  });
+  await logActivity({
+    contactId: quote.trip.contactId,
+    tripId: quote.tripId,
+    type: "BOOKING_CREATED",
+    title: "Booking created from public accept",
+    metadata: { quoteId: quote.id, tripId: quote.tripId },
+  });
+  // Email the agency's owners: the agent is usually on WhatsApp, not in the app.
+  await notifyQuoteAccepted({
+    agencyId: quote.trip.agencyId,
+    tripId: quote.tripId,
+    destination: quote.trip.destination,
+    optionName: quote.optionName ? optionLabel(quote.optionName) : null,
+  }).catch((e) => console.warn("[accept] owner email failed", e instanceof Error ? e.message : e));
 
   revalidatePath(`/share/${token}`);
   revalidatePath(`/trips/${quote.tripId}`);

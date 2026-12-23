@@ -11,7 +11,7 @@ import { PageShell } from "@/components/page-shell";
 import { FirstTripCelebration } from "@/components/onboarding/first-trip-celebration";
 import { QuoteBuilder, type QuoteData } from "@/components/quotes/quote-builder";
 import { BookingPanel } from "@/components/bookings/booking-panel";
-import { amountDue, proposalTaxes, type AmountDue } from "@/lib/proposal-taxes";
+import { bookingDue, snapshotTcsPct, type AmountDue } from "@/lib/proposal-taxes";
 import { proposalTaxContext } from "@/server/services/proposal-options";
 import { OperationsPanel } from "@/components/operations/operations-panel";
 import { PlanEditorTabs } from "@/components/operations/plan-editor-tabs";
@@ -88,6 +88,7 @@ export default async function TripWorkspacePage(
               invoiceNumber: true,
               status: true,
               grandTotal: true,
+              recipientSnapshot: true,
             },
           },
         },
@@ -119,12 +120,17 @@ export default async function TripWorkspacePage(
       select: { gstin: true, defaultTaxScheme: true, defaultTaxableBasis: true },
     });
     const bookedQuote = trip.quotes.find((q) => q.id === booked.quoteId);
-    const taxes = proposalTaxes(booked.totalAmount, {
-      ...proposalTaxContext(taxSettings, trip.destination),
-      packageLike: bookedQuote ? bookedQuote.items.some((i) => i.category !== "Flights") : true,
-    });
-    const invoiceTotal = booked.invoice && booked.invoice.status !== "CANCELLED" ? booked.invoice.grandTotal : null;
-    due = amountDue(booked.totalAmount, booked.paidAmount, taxes, invoiceTotal);
+    due = bookingDue(
+      {
+        totalAmount: booked.totalAmount,
+        paidAmount: booked.paidAmount,
+        categories: bookedQuote?.items.map((i) => i.category) ?? [],
+        invoice: booked.invoice
+          ? { ...booked.invoice, tcsPct: snapshotTcsPct(booked.invoice.recipientSnapshot) }
+          : null,
+      },
+      proposalTaxContext(taxSettings, trip.destination),
+    );
   }
 
   const workflow = await getTripWorkflow(trip.id);
@@ -412,7 +418,14 @@ export default async function TripWorkspacePage(
             payments: activeBooking.payments,
             paymentLinks: activeBooking.paymentLinks,
             quoteVersion: activeBooking.quote.version,
-            invoice: activeBooking.invoice,
+            invoice: activeBooking.invoice
+              ? {
+                  id: activeBooking.invoice.id,
+                  invoiceNumber: activeBooking.invoice.invoiceNumber,
+                  status: activeBooking.invoice.status,
+                  grandTotal: activeBooking.invoice.grandTotal,
+                }
+              : null,
           }}
         />
       )}

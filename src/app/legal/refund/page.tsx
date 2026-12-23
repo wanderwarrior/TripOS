@@ -1,9 +1,15 @@
 import Link from "next/link";
+import { pageMeta } from "@/lib/seo-meta";
+import type { Metadata } from "next";
 import { LegalDoc } from "@/components/marketing/legal-doc";
 import { TRIAL_MANDATE_DAYS } from "@/lib/plans";
 
-export const dynamic = "force-dynamic";
-export const metadata = { title: "Refund Policy" };
+export const metadata: Metadata = pageMeta({
+  title: "Refund Policy",
+  description:
+    "How tripOS trials, cancellations and refunds work: cancel before day 7 and pay nothing; monthly plans stop renewing when you cancel.",
+  path: "/legal/refund",
+});
 
 export default function RefundPage() {
   return (

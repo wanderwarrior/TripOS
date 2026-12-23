@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo-meta";
 import Link from "next/link";
 import { ToolPage } from "@/components/tools/tool-page";
 import { PackageCostCalculator } from "@/components/tools/package-cost-calculator";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Tour package cost calculator (free)",
   description: "Free tour package costing calculator for travel agents: supplier costs, markup, discount, rounding, GST, per-traveller price and real margin.",
-  alternates: { canonical: "/tools/package-cost-calculator" },
-};
+  path: "/tools/package-cost-calculator",
+});
 
 export default function Page() {
   return (

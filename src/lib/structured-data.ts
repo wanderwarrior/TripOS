@@ -12,7 +12,7 @@ import {
 export const SITE_NAME = "tripOS";
 export const SITE_TAGLINE = "Run your travel agency on one platform";
 export const SITE_DESCRIPTION =
-  "The all-in-one platform for travel agencies — AI itineraries, branded proposals, WhatsApp, GST invoicing, payments and operations. Try it free for 7 days.";
+  "Travel agency software for India: AI itineraries, supplier quote import, branded proposals, one-tap WhatsApp sharing, GST invoices and payments. First itinerary free.";
 
 export function siteUrl(): string {
   return (
@@ -59,7 +59,7 @@ export function organizationSchema() {
       "AI itinerary builder",
       "Travel proposal software",
       "GST invoicing for travel agencies",
-      "WhatsApp customer communication",
+      "WhatsApp proposal sharing",
     ],
   };
 }

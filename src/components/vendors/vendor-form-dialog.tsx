@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
 import { useRouter } from "next/navigation";
 import { Plus, Loader2, Pencil } from "lucide-react";
 import { toast } from "sonner";
@@ -90,7 +91,7 @@ export function VendorFormDialog({
           router.push(`/vendors/${id}`);
         }
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't save vendor");
+        toast.error(errorMessage(e, "Couldn't save vendor"));
       }
     });
   }

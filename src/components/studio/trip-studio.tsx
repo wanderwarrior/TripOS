@@ -32,8 +32,9 @@ import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 import { cn } from "@/lib/utils";
 
 const AUTOSAVE_MS = 1200;
+const RETRY_MS = 5000;
 
-type Status = "saved" | "saving" | "unsaved" | "error";
+type Status = "saved" | "saving" | "unsaved" | "error" | "conflict";
 
 /**
  * The itinerary customizer: simple controls on the left, the client's view
@@ -47,6 +48,7 @@ export function TripStudio({
   initial,
   template: initialTemplate,
   canEdit,
+  version: initialVersion = null,
 }: {
   tripId: string;
   destination: string;
@@ -54,6 +56,8 @@ export function TripStudio({
   initial: ItineraryContent;
   template: TemplateId;
   canEdit: boolean;
+  /** The itinerary's updatedAt when loaded: saves are refused if it moved on. */
+  version?: string | null;
 }) {
   const router = useRouter();
   const [content, setContent] = useState<ItineraryContent>(() => ({
@@ -73,33 +77,55 @@ export function TripStudio({
   const edits = useRef(0);
   const saving = useRef<Promise<void> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const version = useRef<string | null>(initialVersion);
+  // Set once another tab saved first: autosave stops so this stale copy
+  // can't overwrite the newer itinerary.
+  const conflicted = useRef(false);
 
   const flush = useCallback(async (): Promise<void> => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
+    if (conflicted.current) return;
     if (saving.current) {
       await saving.current;
       if (edits.current === 0) return;
     }
     if (edits.current === 0) return;
-    const version = edits.current;
+    const pending = edits.current;
     const snapshot = latest.current;
     setStatus("saving");
+    let failed = false;
     saving.current = (async () => {
       try {
-        await saveItineraryAction(tripId, snapshot);
+        const res = await saveItineraryAction(tripId, snapshot, { baseVersion: version.current });
+        if (!res.ok) {
+          conflicted.current = true;
+          setStatus("conflict");
+          toast.error("This itinerary was changed in another tab or by a teammate.", {
+            description: "Reload to get the latest version. Your last edits here were not saved.",
+            duration: Infinity,
+            action: { label: "Reload", onClick: () => window.location.reload() },
+          });
+          return;
+        }
+        version.current = res.version;
         // Edits made while saving stay pending for the next save.
-        edits.current -= version;
+        edits.current -= pending;
         setStatus(edits.current === 0 ? "saved" : "unsaved");
-      } catch (e) {
+      } catch {
         setStatus("error");
-        toast.error(e instanceof Error ? e.message : "Couldn't save your changes");
+        // One toast, updated in place: autosave retries, so a dropped
+        // connection must not stack a new error every few seconds.
+        toast.error("Couldn't save your changes. Check your connection; we'll keep trying.", { id: "studio-save" });
+        failed = true;
       } finally {
         saving.current = null;
       }
     })();
     await saving.current;
-    if (edits.current > 0 && !timer.current) timer.current = setTimeout(() => void flush(), AUTOSAVE_MS);
+    if (!failed) toast.dismiss("studio-save");
+    if (edits.current > 0 && !timer.current && !conflicted.current)
+      timer.current = setTimeout(() => void flush(), failed ? RETRY_MS : AUTOSAVE_MS);
   }, [tripId]);
 
   const update = useCallback(
@@ -111,7 +137,7 @@ export function TripStudio({
         return next;
       });
       edits.current += 1;
-      setStatus("unsaved");
+      setStatus(conflicted.current ? "conflict" : "unsaved");
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => void flush(), AUTOSAVE_MS);
     },
@@ -122,6 +148,7 @@ export function TripStudio({
     if (timer.current) clearTimeout(timer.current);
   }, []);
   useUnsavedChanges(status === "unsaved" || status === "saving" || status === "error");
+  // (A conflicted tab has nothing it can save, so leaving it never warns.)
 
   const updateDay = (i: number, patch: Partial<ItineraryDay>) =>
     update((c) => ({ ...c, days: c.days.map((d, j) => (j === i ? { ...d, ...patch } : d)) }));
@@ -320,6 +347,14 @@ function SaveStatus({ status, canEdit }: { status: Status; canEdit: boolean }) {
     ),
     unsaved: <>Unsaved changes</>,
     error: <span className="text-bad">Not saved. Check your connection.</span>,
+    conflict: (
+      <span className="text-bad">
+        Changed elsewhere.{" "}
+        <button type="button" className="underline" onClick={() => window.location.reload()}>
+          Reload
+        </button>
+      </span>
+    ),
   };
   return (
     <p className="flex items-center gap-1 text-[11px] text-muted" aria-live="polite">

@@ -127,8 +127,9 @@ export default async function InvoicesPage(
         id="invoices"
         body={
           <>
-            Bookings and their <strong>GST invoices</strong> live here. An
-            invoice is created when you accept a quote on a trip — then collect
+            Bookings and their <strong>GST invoices</strong> live here. When a
+            client accepts a quote, open the trip and press{" "}
+            <strong>Generate tax invoice</strong> on its booking — then collect
             payment, send it on WhatsApp, and track what's still outstanding.
           </>
         }

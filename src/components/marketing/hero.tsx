@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { ArrowRight, Play, Sparkles, X } from "lucide-react";
-import { motion, useReducedMotion, type Variants } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { parseYouTubeId } from "@/lib/video";
 import { HeroTripGenerator } from "@/components/marketing/hero-trip-generator";
 import { HeroStage } from "@/components/marketing/home/hero-stage";
@@ -31,14 +31,11 @@ export function Hero({
   // The tour button only appears when the owner console has a video set.
   const video = videoUrl?.trim() || null;
 
-  const container: Variants = {
-    hidden: {},
-    show: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } },
-  };
-  const item: Variants = {
-    hidden: reduce ? { opacity: 0 } : { opacity: 0, y: 16 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } },
-  };
+  // The headline block animates with CSS (globals.css .hero-rise), not
+  // framer-motion: it is the page's largest paint, and with JS-driven entry it
+  // stayed invisible until the bundle hydrated (LCP ~4-5 s on a mid-range
+  // phone). CSS runs from the first paint, and the text is in the HTML.
+  const rise = (i: number) => ({ style: { animationDelay: `${0.05 + i * 0.07}s` } });
 
   return (
     <section className="relative isolate overflow-hidden bg-[#080f17] pb-20 pt-28 text-white md:pb-28 md:pt-32">
@@ -46,31 +43,31 @@ export function Hero({
       <div aria-hidden className="marketing-hero-grid absolute inset-0 -z-10" />
       <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-b from-transparent to-[#080f17]" />
 
-      <motion.div variants={container} initial="hidden" animate="show" className="mx-auto max-w-5xl px-5 text-center md:px-10">
-        <motion.span
-          variants={item}
-          className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] py-1 pl-1 pr-4 text-[12px] text-white/85 backdrop-blur-sm"
+      <div className="mx-auto max-w-5xl px-5 text-center md:px-10">
+        <span
+          style={rise(0).style}
+          className="hero-rise inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] py-1 pl-1 pr-4 text-[12px] text-white/85 backdrop-blur-sm"
         >
           <span className="rounded-full bg-[#e3c98f] px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#1a1205]">New</span>
           8 proposal designs, web and PDF
-        </motion.span>
+        </span>
 
-        <motion.h1
-          variants={item}
-          className="mt-6 text-balance font-display text-[2.6rem] leading-[1.04] tracking-tight sm:text-6xl md:text-[4.4rem]"
+        <h1
+          style={rise(1).style}
+          className="hero-rise mt-6 text-balance font-display text-[2.6rem] leading-[1.04] tracking-tight sm:text-6xl md:text-[4.4rem]"
         >
           {headline === "supplier" ? "Your supplier\u2019s quote in," : "Turn a WhatsApp enquiry into"}{" "}
           <span className="bg-gradient-to-r from-[#f3dca8] via-[#e3c98f] to-[#c79a4c] bg-clip-text italic text-transparent">
             {headline === "supplier" ? "your branded proposal out." : "a proposal worth sending."}
           </span>
-        </motion.h1>
+        </h1>
 
-        <motion.p variants={item} className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-white/70 md:text-lg">
+        <p style={rise(2).style} className="hero-rise mx-auto mt-5 max-w-2xl text-base leading-relaxed text-white/70 md:text-lg">
           Draft the day-by-day plan with AI, pick one of eight designs, add your
           price, and send a link, PDF or WhatsApp message your client can say yes to.
-        </motion.p>
+        </p>
 
-        <motion.div variants={item} className="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <div style={rise(3).style} className="hero-rise mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link
             href={isAuthed ? "/dashboard" : "/signup"}
             onClick={() => !isAuthed && track("cta_clicked", { cta: "hero_primary", variant: cta })}
@@ -95,13 +92,13 @@ export function Hero({
               Watch the tour
             </button>
           )}
-        </motion.div>
+        </div>
         {!isAuthed && (
-          <motion.p variants={item} className="mt-4 text-xs text-white/50">
+          <p style={rise(4).style} className="hero-rise mt-4 text-xs text-white/50">
             First itinerary free · then a 7-day trial, ₹0 today · Cancel anytime
-          </motion.p>
+          </p>
         )}
-      </motion.div>
+      </div>
 
       <motion.div
         initial={reduce ? { opacity: 0 } : { opacity: 0, y: 40 }}

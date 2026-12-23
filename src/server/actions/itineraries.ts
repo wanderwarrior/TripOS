@@ -5,8 +5,10 @@ import { revalidatePath } from "next/cache";
 import { isTemplateId } from "@/lib/templates";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { parseInput, UserError } from "@/lib/action-error";
 import { assertCan, requireAgency } from "@/lib/session";
 import { dayNumberForDate } from "@/lib/utils";
+import { allowAiEdit } from "@/lib/rate-limit";
 import { z } from "zod";
 import { anotherPhoto, attachTripPhotos } from "@/server/services/trip-photos";
 import {
@@ -32,7 +34,7 @@ async function requireTrip(tripId: string) {
   const trip = await prisma.trip.findFirst({
     where: { id: tripId, agencyId },
   });
-  if (!trip) throw new Error("Trip not found");
+  if (!trip) throw new UserError("Trip not found");
   return trip;
 }
 
@@ -192,32 +194,52 @@ export async function regenerateItineraryAction(tripId: string) {
   return { ok: true as const };
 }
 
+export type SaveItineraryResult =
+  | { ok: true; version: string }
+  | { ok: false; conflict: true };
+
+/**
+ * Save the whole itinerary. With `baseVersion` (the `updatedAt` the caller
+ * last loaded or saved), the save only lands if nobody changed the
+ * itinerary since: a stale tab (the studio open while a day was added in the
+ * detailed editor, or a second studio tab) gets `conflict` instead of
+ * silently overwriting the newer content.
+ */
 export async function saveItineraryAction(
   tripId: string,
-  content: ItineraryContent
-) {
+  content: ItineraryContent,
+  opts: { baseVersion?: string | null } = {}
+): Promise<SaveItineraryResult> {
   await requireTrip(tripId);
   const cleaned = normalizeContent(content);
   const existing = await prisma.itinerary.findUnique({
     where: { tripId_version: { tripId, version: 1 } },
+    select: { id: true },
   });
+  let version: Date;
   if (existing) {
-    await prisma.itinerary.update({
-      where: { id: existing.id },
-      data: { content: cleaned as unknown as object },
+    const base = opts.baseVersion ? new Date(opts.baseVersion) : null;
+    const res = await prisma.itinerary.updateMany({
+      where: { id: existing.id, ...(base && !Number.isNaN(base.getTime()) ? { updatedAt: base } : {}) },
+      data: { content: cleaned as unknown as object, updatedAt: new Date() },
     });
+    if (res.count === 0) return { ok: false, conflict: true };
+    const saved = await prisma.itinerary.findUnique({ where: { id: existing.id }, select: { updatedAt: true } });
+    version = saved?.updatedAt ?? new Date();
   } else {
-    await prisma.itinerary.create({
+    const created = await prisma.itinerary.create({
       data: {
         tripId,
         version: 1,
         content: cleaned as unknown as object,
       },
+      select: { updatedAt: true },
     });
+    version = created.updatedAt;
   }
   revalidatePath(`/trips/${tripId}`);
   revalidatePath(`/trips/${tripId}/preview`);
-  return { ok: true as const };
+  return { ok: true, version: version.toISOString() };
 }
 
 async function loadItinerary(tripId: string) {
@@ -248,9 +270,12 @@ async function writeItinerary(
 
 export async function regenerateOneDayAction(tripId: string, dayIndex: number) {
   const { trip, itin } = await loadItinerary(tripId);
-  if (!itin) throw new Error("Generate the itinerary first");
+  if (!allowAiEdit(trip.agencyId)) {
+    throw new UserError("That's a lot of AI suggestions in a few minutes. Wait a little, then try again.");
+  }
+  if (!itin) throw new UserError("Generate the itinerary first");
   const content = itin.content as unknown as ItineraryContent;
-  if (!content?.days?.[dayIndex]) throw new Error("Day not found");
+  if (!content?.days?.[dayIndex]) throw new UserError("Day not found");
 
   const dayPlans = extractDayPlans(content);
   const currentDay = readDay(content.days[dayIndex]);
@@ -287,10 +312,13 @@ export async function suggestActivitiesAction(
   dayIndex: number
 ): Promise<string[]> {
   const { trip, itin } = await loadItinerary(tripId);
-  if (!itin) throw new Error("Generate the itinerary first");
+  if (!allowAiEdit(trip.agencyId)) {
+    throw new UserError("That's a lot of AI suggestions in a few minutes. Wait a little, then try again.");
+  }
+  if (!itin) throw new UserError("Generate the itinerary first");
   const content = itin.content as unknown as ItineraryContent;
   const rawDay = content.days[dayIndex];
-  if (!rawDay) throw new Error("Day not found");
+  if (!rawDay) throw new UserError("Day not found");
   const day = readDay(rawDay);
 
   return suggestActivitiesAI({
@@ -307,7 +335,7 @@ export const suggestSightsAction = suggestActivitiesAction;
 
 export async function insertDayAction(tripId: string, position: number) {
   const { itin } = await loadItinerary(tripId);
-  if (!itin) throw new Error("Generate the itinerary first");
+  if (!itin) throw new UserError("Generate the itinerary first");
   const content = itin.content as unknown as ItineraryContent;
   const days = [...content.days];
   const safePos = Math.max(0, Math.min(days.length, position));
@@ -332,10 +360,10 @@ export async function insertDayAction(tripId: string, position: number) {
 
 export async function removeDayAction(tripId: string, dayIndex: number) {
   const { itin } = await loadItinerary(tripId);
-  if (!itin) throw new Error("Itinerary not found");
+  if (!itin) throw new UserError("Itinerary not found");
   const content = itin.content as unknown as ItineraryContent;
   if (content.days.length <= 1) {
-    throw new Error("Can't delete the only day. Add another first.");
+    throw new UserError("Can't delete the only day. Add another first.");
   }
   const days = content.days.filter((_, i) => i !== dayIndex);
   const cleaned = normalizeContent({ ...content, days });
@@ -362,7 +390,7 @@ export async function moveDayAction(
   toIndex: number
 ) {
   const { itin } = await loadItinerary(tripId);
-  if (!itin) throw new Error("Itinerary not found");
+  if (!itin) throw new UserError("Itinerary not found");
   const content = itin.content as unknown as ItineraryContent;
   const days = [...content.days];
   if (
@@ -388,9 +416,9 @@ export async function moveDayAction(
  * to the agency default.
  */
 export async function setTripTemplateAction(tripId: string, template: string | null) {
-  if (template !== null && !isTemplateId(template)) throw new Error("Unknown template");
+  if (template !== null && !isTemplateId(template)) throw new UserError("Unknown template");
   const { itin } = await loadItinerary(tripId);
-  if (!itin) throw new Error("Generate the itinerary first");
+  if (!itin) throw new UserError("Generate the itinerary first");
   const content = itin.content as unknown as ItineraryContent;
   await prisma.itinerary.update({
     where: { id: itin.id },
@@ -417,7 +445,7 @@ export async function anotherPhotoAction(
   input: z.infer<typeof anotherPhotoSchema>
 ): Promise<{ url: string | null }> {
   const trip = await requireTrip(tripId);
-  const data = anotherPhotoSchema.parse(input);
+  const data = parseInput(anotherPhotoSchema, input);
   const url = await anotherPhoto(
     data.target === "cover"
       ? { kind: "cover", destination: trip.destination }

@@ -132,8 +132,9 @@ export default async function LeadsPage(
           <>
             This is step one of the funnel. Capture every inquiry as a{" "}
             <strong>contact</strong>, then move it across the pipeline:{" "}
-            New → Contacted → Quoted → Won. When a contact is Won, convert it
-            into a trip.
+            New → Contacted → Quoted → Won. Start a trip from the contact to
+            quote them; once they book they move to Won and appear under
+            Customers.
           </>
         }
       />}

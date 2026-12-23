@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import type { PaymentType } from "@prisma/client";
@@ -14,7 +14,8 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { toDateInputValue } from "@/lib/utils";
+import { formatINR, toDateInputValue } from "@/lib/utils";
+import { paymentTypeFor } from "@/lib/proposal-taxes";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -31,14 +32,23 @@ const TYPES: PaymentType[] = ["ADVANCE", "PARTIAL", "FINAL"];
 export function AddPaymentDialog({
   bookingId,
   pendingAmount,
+  paidAmount = 0,
 }: {
   bookingId: string;
   pendingAmount: number;
+  /** Already received, so the type can be suggested (advance / part / final). */
+  paidAmount?: number;
 }) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+  // A double-click lands two clicks before React re-renders the disabled
+  // button; this ref blocks the second one so a receipt is never recorded twice.
+  const submitting = useRef(false);
 
   const [type, setType] = useState<PaymentType>("ADVANCE");
+  // Until the agent picks a type, it follows the amount: the full balance is
+  // the final payment, the first part is the advance.
+  const [typeTouched, setTypeTouched] = useState(false);
   const [amount, setAmount] = useState<number>(0);
   const [method, setMethod] = useState("");
   const [reference, setReference] = useState("");
@@ -46,8 +56,17 @@ export function AddPaymentDialog({
     toDateInputValue()
   );
 
+  const payable = paidAmount + pendingAmount;
+  const suggestType = (a: number): PaymentType => paymentTypeFor(paidAmount, a, payable);
+  const changeAmount = (a: number) => {
+    setAmount(a);
+    if (!typeTouched) setType(suggestType(a));
+  };
+  const overBy = pendingAmount > 0 && amount > pendingAmount ? amount - pendingAmount : 0;
+
   function reset() {
     setType("ADVANCE");
+    setTypeTouched(false);
     setAmount(0);
     setMethod("");
     setReference("");
@@ -59,6 +78,8 @@ export function AddPaymentDialog({
       toast.error("Amount must be greater than 0");
       return;
     }
+    if (submitting.current) return;
+    submitting.current = true;
     startTransition(async () => {
       try {
         const receipt = await recordPaymentAction({
@@ -69,11 +90,17 @@ export function AddPaymentDialog({
           reference: reference || null,
           paidAt,
         });
+        if (!receipt.ok) {
+          toast.error(receipt.error);
+          return;
+        }
         toast.success(receipt.duplicate ? "Already recorded. Balance unchanged." : "Payment recorded");
         setOpen(false);
         reset();
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "Couldn't record payment");
+      } finally {
+        submitting.current = false;
       }
     });
   }
@@ -83,7 +110,7 @@ export function AddPaymentDialog({
       open={open}
       onOpenChange={(v) => {
         setOpen(v);
-        if (v && amount === 0 && pendingAmount > 0) setAmount(pendingAmount);
+        if (v && amount === 0 && pendingAmount > 0) changeAmount(pendingAmount);
       }}
     >
       <DialogTrigger asChild>
@@ -105,7 +132,10 @@ export function AddPaymentDialog({
             <Label>Type</Label>
             <Select
               value={type}
-              onValueChange={(v) => setType(v as PaymentType)}
+              onValueChange={(v) => {
+                setType(v as PaymentType);
+                setTypeTouched(true);
+              }}
             >
               <SelectTrigger>
                 <SelectValue />
@@ -126,8 +156,15 @@ export function AddPaymentDialog({
               type="number"
               min={0}
               value={amount || ""}
-              onChange={(e) => setAmount(Number(e.target.value || 0))}
+              onChange={(e) => changeAmount(Number(e.target.value || 0))}
             />
+            {pendingAmount > 0 ? (
+              <p className={overBy > 0 ? "text-xs text-warn-ink" : "text-xs text-muted"}>
+                {overBy > 0
+                  ? `${formatINR(overBy)} more than the ${formatINR(pendingAmount)} balance due`
+                  : `Balance due ${formatINR(pendingAmount)}`}
+              </p>
+            ) : null}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="pay-method">Method</Label>

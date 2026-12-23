@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
 import {
   FileText,
   Loader2,
@@ -187,7 +188,7 @@ function SegmentRow({
         await deleteTravelSegmentAction(segment.id);
         toast.success("Segment deleted");
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't delete");
+        toast.error(errorMessage(e, "Couldn't delete"));
       }
     });
   }
@@ -198,7 +199,7 @@ function SegmentRow({
         const r = await addSegmentToQuoteAction(segment.id);
         toast.success(`Added to quote v${r.version}`);
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't add to quote");
+        toast.error(errorMessage(e, "Couldn't add to quote"));
       }
     });
   }

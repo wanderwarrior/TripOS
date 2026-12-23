@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo-meta";
 import { ToolPage } from "@/components/tools/tool-page";
 import { QuotationTemplate } from "@/components/tools/quotation-template";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Free travel quotation template (print or PDF)",
   description: "A clean travel quotation template for agents: itinerary, inclusions, exclusions and price. Fill it in and print or save as PDF. No sign-up.",
-  alternates: { canonical: "/tools/quotation-template" },
-};
+  path: "/tools/quotation-template",
+});
 
 export default function Page() {
   return (

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo-meta";
 import { ToolPage } from "@/components/tools/tool-page";
 import { MarkupMarginCalculator } from "@/components/tools/markup-margin-calculator";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Markup vs margin calculator for travel agents (free)",
   description: "Convert markup to margin and margin to markup on a real package cost. Free, browser-only calculator for travel agents.",
-  alternates: { canonical: "/tools/markup-margin-calculator" },
-};
+  path: "/tools/markup-margin-calculator",
+});
 
 export default function Page() {
   return (

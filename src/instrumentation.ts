@@ -13,3 +13,32 @@ export function register() {
     process.env.TZ = "Asia/Kolkata";
   }
 }
+
+// Every server error (page render, route handler, server action) in
+// production is posted, throttled, to ADMIN_NOTIFY_WEBHOOK_URL (see
+// src/lib/error-alerts.ts). No-op when the webhook isn't set or outside
+// Vercel production, so previews and local runs stay quiet.
+export async function onRequestError(
+  error: unknown,
+  request: { path: string; method: string },
+  context: { routePath?: string; routeType?: string },
+) {
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  if (process.env.VERCEL_ENV !== "production" || !process.env.ADMIN_NOTIFY_WEBHOOK_URL) return;
+  try {
+    const { alertKey, formatErrorAlert, shouldAlert } = await import("@/lib/error-alerts");
+    const err = error as { message?: string; digest?: string };
+    const input = {
+      message: err?.message ?? String(error),
+      digest: err?.digest,
+      method: request?.method,
+      routePath: context?.routePath,
+      routeType: context?.routeType,
+    };
+    if (!shouldAlert(alertKey(input))) return;
+    const { notifyAdmin } = await import("@/lib/notify");
+    await notifyAdmin(formatErrorAlert(input));
+  } catch {
+    // Reporting must never throw.
+  }
+}

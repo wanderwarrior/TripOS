@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo-meta";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Check } from "lucide-react";
@@ -17,7 +18,7 @@ export function generateStaticParams() {
 export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const u = findUseCase((await props.params).slug);
   if (!u) return {};
-  return { title: u.title, description: u.description, alternates: { canonical: `/for/${u.slug}` } };
+  return pageMeta({ title: u.title, description: u.description, path: `/for/${u.slug}` });
 }
 
 export default async function UseCasePage(props: { params: Promise<{ slug: string }> }) {

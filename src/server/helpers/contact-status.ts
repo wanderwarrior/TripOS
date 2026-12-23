@@ -39,7 +39,7 @@ export async function recomputeContactStatus(
 
   const contact = await prisma.contact.findUnique({
     where: { id: contactId },
-    select: { status: true },
+    select: { status: true, convertedAt: true },
   });
   if (!contact || contact.status === "LOST") return;
 
@@ -69,10 +69,18 @@ export async function recomputeContactStatus(
   }
 
   // Forward-only — never move a contact back down the pipeline.
-  if (RANK[implied] > RANK[contact.status]) {
+  const advance = RANK[implied] > RANK[contact.status];
+  // A booking makes them a customer (Customers lists contacts with
+  // convertedAt): before, only the manual "Convert to customer" set it, so a
+  // client who accepted online never appeared under Customers.
+  const becameCustomer = implied === "WON" && !contact.convertedAt;
+  if (advance || becameCustomer) {
     await prisma.contact.update({
       where: { id: contactId },
-      data: { status: implied },
+      data: {
+        ...(advance ? { status: implied } : {}),
+        ...(becameCustomer ? { convertedAt: new Date() } : {}),
+      },
     });
   }
 }

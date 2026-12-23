@@ -51,6 +51,7 @@ export async function getTripWorkflow(tripId: string): Promise<TripWorkflow | nu
       id: true,
       status: true,
       destination: true,
+      contactId: true,
       _count: {
         select: {
           quotes: true,
@@ -90,7 +91,8 @@ export async function getTripWorkflow(tripId: string): Promise<TripWorkflow | nu
   const voucherSentCount = assignments.filter((a) => a.voucherSent).length;
 
   // Derive done flags
-  const hasLead = true; // trips always link to a contact in this codebase
+  // Trips can stand alone (a contact is optional and can be linked later).
+  const hasLead = !!trip.contactId;
   const hasQuote = quotesCount > 0;
   const isBooked = !!activeBookingId;
   const hasAssignments = assignmentCount > 0;
@@ -107,7 +109,7 @@ export async function getTripWorkflow(tripId: string): Promise<TripWorkflow | nu
       label: "Contact",
       done: hasLead,
       current: false,
-      hint: "Inquiry captured",
+      hint: hasLead ? "Inquiry captured" : "Not linked yet",
     },
     {
       key: "quote",
@@ -167,7 +169,8 @@ export async function getTripWorkflow(tripId: string): Promise<TripWorkflow | nu
   ];
 
   // First non-done step is "current"
-  const firstUndoneIdx = steps.findIndex((s) => !s.done);
+  // (A missing contact is shown but never blocks the gold "you are here" step.)
+  const firstUndoneIdx = steps.findIndex((s) => !s.done && s.key !== "contact");
   if (firstUndoneIdx >= 0) steps[firstUndoneIdx].current = true;
 
   // Compute next-action CTA
@@ -195,7 +198,7 @@ export async function getTripWorkflow(tripId: string): Promise<TripWorkflow | nu
       label: `Confirm ${assignmentCount - confirmedCount} more vendor${
         assignmentCount - confirmedCount === 1 ? "" : "s"
       }`,
-      description: "Push pending assignments through to CONFIRMED.",
+      description: "Mark each supplier booking confirmed once the supplier replies.",
       scrollTarget: "operations",
     };
   } else if (!hasVouchers) {

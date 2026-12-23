@@ -8,6 +8,7 @@ import type {
   VendorAssignmentCategory,
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { vendorOutstanding } from "@/lib/vendor-balance";
 import { requireAgency } from "@/lib/session";
 
 export type DepartureRow = {
@@ -321,40 +322,34 @@ export async function getOperationsDashboard(): Promise<DashboardSnapshot> {
     }),
   ]);
 
-  // Vendor balances. Skip the unassigned-vendor bucket (vendorId null) —
-  // there's nothing to owe a non-existent supplier.
-  const paidByVendor = new Map<string, number>();
-  for (const r of vendorAggPaid) {
-    if (r.vendorId) paidByVendor.set(r.vendorId, r._sum.amount ?? 0);
-  }
-  const balanceVendorIds = vendorAggCommitted
-    .map((r) => r.vendorId)
-    .filter((id): id is string => id !== null);
+  // Vendor balances (lib/vendor-balance, same rule as the vendors page).
+  // Skip the unassigned-vendor bucket (vendorId null) — there's nothing to
+  // owe a non-existent supplier.
+  const owed = vendorOutstanding(
+    vendorAggCommitted.map((r) => ({ vendorId: r.vendorId, amount: r._sum.totalCost ?? 0 })),
+    vendorAggPaid.map((r) => ({ vendorId: r.vendorId, amount: r._sum.amount ?? 0 })),
+  );
+  const balanceVendorIds = [...owed.byVendor.keys()];
   const vendors = await prisma.vendor.findMany({
     where: { id: { in: balanceVendorIds }, agencyId },
     select: { id: true, name: true },
   });
   const nameById = new Map(vendors.map((v) => [v.id, v.name] as const));
 
-  const vendorBalances: VendorBalanceRow[] = vendorAggCommitted
-    .filter((r): r is typeof r & { vendorId: string } => r.vendorId !== null)
-    .map((r) => {
-      const committed = r._sum.totalCost ?? 0;
-      const paid = paidByVendor.get(r.vendorId) ?? 0;
-      const outstanding = Math.max(0, committed - paid);
-      return {
-        vendorId: r.vendorId,
-        vendorName: nameById.get(r.vendorId) ?? "Vendor",
-        committed,
-        paid,
-        outstanding,
-      };
-    })
+  const vendorBalances: VendorBalanceRow[] = [...owed.byVendor.entries()]
+    .map(([vendorId, r]) => ({
+      vendorId,
+      vendorName: nameById.get(vendorId) ?? "Vendor",
+      committed: r.committed,
+      paid: r.paid,
+      outstanding: r.outstanding,
+    }))
     .filter((r) => r.outstanding > 0)
     .sort((a, b) => b.outstanding - a.outstanding)
     .slice(0, 8);
 
-  const totalUnpaid = vendorBalances.reduce((s, r) => s + r.outstanding, 0);
+  // Every vendor's balance, not just the eight listed.
+  const totalUnpaid = owed.total;
 
   // Trip lifecycle suggestions
   const shouldStartToday: InProgressTrip[] = confirmedTrips

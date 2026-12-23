@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { parseInput, UserError } from "@/lib/action-error";
 import { assertCan } from "@/lib/session";
 import { logActivity } from "@/server/helpers/log-activity";
 
@@ -20,11 +21,11 @@ async function assertLeadInAgency(contactId: string, agencyId: string) {
     where: { id: contactId, agencyId },
     select: { id: true },
   });
-  if (!contact) throw new Error("Contact not found");
+  if (!contact) throw new UserError("Contact not found");
 }
 
 export async function addNoteAction(input: z.infer<typeof noteSchema>) {
-  const data = noteSchema.parse(input);
+  const data = parseInput(noteSchema, input);
   const user = await assertCan("contact:update");
   await assertLeadInAgency(data.contactId, user.activeAgencyId);
   await logActivity({
@@ -44,7 +45,7 @@ const callSchema = z.object({
 });
 
 export async function logCallAction(input: z.infer<typeof callSchema>) {
-  const data = callSchema.parse(input);
+  const data = parseInput(callSchema, input);
   const user = await assertCan("contact:update");
   await assertLeadInAgency(data.contactId, user.activeAgencyId);
   await logActivity({
@@ -59,7 +60,7 @@ export async function logCallAction(input: z.infer<typeof callSchema>) {
 }
 
 export async function logWhatsAppAction(input: z.infer<typeof callSchema>) {
-  const data = callSchema.parse(input);
+  const data = parseInput(callSchema, input);
   const user = await assertCan("contact:update");
   await assertLeadInAgency(data.contactId, user.activeAgencyId);
   await logActivity({

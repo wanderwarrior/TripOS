@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo-meta";
 import Link from "next/link";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
 import { LessonList } from "@/components/academy/lesson-list";
 import { ACADEMY } from "@/lib/academy";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "tripOS Academy",
   description: "Learn tripOS step by step: set up your agency, send your first proposal, resell supplier packages, price with confidence and get paid.",
-  alternates: { canonical: "/academy" },
-};
+  path: "/academy",
+});
 
 export default function AcademyPage() {
   return (

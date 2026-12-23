@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { parseInput, UserError } from "@/lib/action-error";
 import { assertCan, requireAgency } from "@/lib/session";
 import { logActivity } from "@/server/helpers/log-activity";
 import { autoCompleteOpsTasks } from "@/server/helpers/ops-checklist";
@@ -21,16 +22,16 @@ export async function generateVoucherAction(assignmentId: string) {
       trip: { select: { id: true, contactId: true } },
     },
   });
-  if (!assignment) throw new Error("Assignment not found");
+  if (!assignment) throw new UserError("Assignment not found");
   if (!assignment.vendor) {
-    throw new Error("Assign a vendor to this service before generating a voucher.");
+    throw new UserError("Assign a vendor to this service before generating a voucher.");
   }
   const vendor = assignment.vendor;
   if (
     assignment.status !== "CONFIRMED" &&
     assignment.status !== "COMPLETED"
   ) {
-    throw new Error(
+    throw new UserError(
       "Confirm the vendor before generating a voucher."
     );
   }
@@ -74,7 +75,7 @@ const markSentSchema = z.object({
 export async function markVoucherSentAction(
   input: z.infer<typeof markSentSchema>
 ) {
-  const data = markSentSchema.parse(input);
+  const data = parseInput(markSentSchema, input);
   const { agencyId } = await requireAgency();
   await assertCan("ops:update");
 
@@ -89,7 +90,7 @@ export async function markVoucherSentAction(
       },
     },
   });
-  if (!voucher) throw new Error("Voucher not found");
+  if (!voucher) throw new UserError("Voucher not found");
 
   await prisma.$transaction(async (tx) => {
     await tx.voucher.update({
@@ -144,9 +145,14 @@ export async function regenerateVoucherAction(voucherId: string) {
       },
     },
   });
-  if (!voucher) throw new Error("Voucher not found");
+  if (!voucher) throw new UserError("Voucher not found");
 
-  const snapshot = await buildVoucherSnapshot(voucher.assignmentId);
+  // Refresh the details but keep the voucher's number: the supplier and the
+  // traveller already have it, and the PDF file name uses the stored one.
+  const snapshot = {
+    ...(await buildVoucherSnapshot(voucher.assignmentId)),
+    voucherNumber: voucher.voucherNumber,
+  };
 
   await prisma.voucher.update({
     where: { id: voucherId },
@@ -192,7 +198,7 @@ export async function deleteVoucherAction(voucherId: string) {
       assignment: { select: { tripId: true } },
     },
   });
-  if (!voucher) throw new Error("Voucher not found");
+  if (!voucher) throw new UserError("Voucher not found");
 
   await prisma.voucher.delete({ where: { id: voucherId } });
 
@@ -231,7 +237,7 @@ export async function restoreVoucherAction(snapshot: DeletedVoucherSnapshot) {
     where: { id: snapshot.assignmentId, trip: { agencyId } },
     select: { id: true },
   });
-  if (!own) throw new Error("Assignment not found");
+  if (!own) throw new UserError("Assignment not found");
 
   // If the original token/number are still free (which they are, since we
   // hard-deleted), restore them so QR codes / share links keep working.

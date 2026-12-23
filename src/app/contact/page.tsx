@@ -1,16 +1,16 @@
+import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo-meta";
 import { MessageCircle } from "lucide-react";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
 import { ContactForm } from "@/components/marketing/contact-form";
 import { Reveal } from "@/components/marketing/motion-primitives";
 
-export const dynamic = "force-dynamic";
-
-export const metadata = {
-  alternates: { canonical: "/contact" },
+export const metadata: Metadata = pageMeta({
   title: "Contact",
   description:
     "Ask the tripOS team a question or get help moving your travel agency onto one platform.",
-};
+  path: "/contact",
+});
 
 // Only real, reachable channels. The form is always available: it is stored
 // in the admin console and pings the admin webhook. WhatsApp appears only when

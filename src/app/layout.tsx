@@ -6,11 +6,13 @@ import { AnalyticsProvider } from "@/components/analytics-provider";
 import { CookieConsent } from "@/components/cookie-consent";
 import { MarketingTags } from "@/components/marketing-tags";
 import { JsonLd } from "@/components/seo/json-ld";
+import { NotOnClientPages } from "@/components/seo/not-on-client-pages";
 import {
   organizationSchema,
   websiteSchema,
   softwareApplicationSchema,
 } from "@/lib/structured-data";
+import { HOME_DESCRIPTION, HOME_TITLE } from "@/lib/seo-meta";
 import "./globals.css";
 
 const inter = Inter({
@@ -31,6 +33,9 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
   display: "swap",
+  // Figures only, never the largest text: don't let it compete with the
+  // page's own fonts and CSS for bandwidth on first load.
+  preload: false,
 });
 
 const APP_URL = (
@@ -39,9 +44,8 @@ const APP_URL = (
   "http://localhost:3000"
 ).replace(/\/$/, "");
 
-const TITLE = "tripOS — Run your travel agency on one platform";
-const DESCRIPTION =
-  "The all-in-one platform for travel agencies — AI itineraries, branded proposals, WhatsApp, GST invoicing, payments and operations. Try it free for 7 days.";
+const TITLE = HOME_TITLE;
+const DESCRIPTION = HOME_DESCRIPTION;
 
 // Search-engine site verification — paste the codes into env (no redeploy of
 // code needed). Google Search Console feeds Google/Gemini; Bing Webmaster feeds
@@ -67,12 +71,9 @@ export const metadata: Metadata = {
     template: "%s · tripOS",
   },
   description: DESCRIPTION,
-  // Self-referencing canonical for the home page; per-page metadata overrides.
-  // RSS autodiscovery points at the blog feed.
-  alternates: {
-    canonical: "/",
-    types: { "application/rss+xml": `${APP_URL}/blog/feed.xml` },
-  },
+  // No canonical here: every page that didn't set its own inherited "/", so
+  // Google read /legal/*, /login and /signup as copies of the homepage. Pages
+  // set theirs (lib/seo-meta.ts); the homepage sets "/" in app/page.tsx.
   verification,
   applicationName: "tripOS",
   keywords: [
@@ -85,18 +86,15 @@ export const metadata: Metadata = {
     "tour operator software India",
   ],
   authors: [{ name: "tripOS" }],
+  // Only site-wide fields: a page without its own card falls back to its own
+  // <title> and description instead of showing the homepage's.
   openGraph: {
     type: "website",
     siteName: "tripOS",
-    title: TITLE,
-    description: DESCRIPTION,
-    url: APP_URL,
     locale: "en_IN",
   },
   twitter: {
     card: "summary_large_image",
-    title: TITLE,
-    description: DESCRIPTION,
   },
   robots: {
     index: true,
@@ -125,13 +123,15 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="font-sans">
-        <JsonLd
-          data={[
-            organizationSchema(),
-            websiteSchema(),
-            softwareApplicationSchema(),
-          ]}
-        />
+        <NotOnClientPages>
+          <JsonLd
+            data={[
+              organizationSchema(),
+              websiteSchema(),
+              softwareApplicationSchema(),
+            ]}
+          />
+        </NotOnClientPages>
         {children}
         <Toaster />
         <CookieConsent />

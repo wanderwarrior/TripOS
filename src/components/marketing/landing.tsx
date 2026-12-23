@@ -169,13 +169,11 @@ function SocialProof() {
   return (
     <section className="bg-paper-2 py-24 md:py-28">
       <Reveal className="mx-auto max-w-3xl px-5 text-center md:px-10">
-        <p className="tc-eyebrow gold">Loved by agencies</p>
+        <p className="tc-eyebrow gold">From agencies using tripOS</p>
         <h2 className="mt-3 text-balance font-display text-4xl md:text-5xl text-ink">
-          The switch they wish they&apos;d made sooner
+          What agency owners say
         </h2>
-        <p className="mt-3 text-sm text-muted">
-          Real outcomes from agencies who stopped fighting their tools.
-        </p>
+        <p className="mt-3 text-sm text-muted">In their own words.</p>
       </Reveal>
       <div className="mt-12">
         <Testimonials />
@@ -234,32 +232,36 @@ const COMPARE_COLS = [
 
 type Mark = "y" | "p" | "n";
 
-const COMPETITOR_ROWS: { label: string; marks: Mark[] }[] = [
-  { label: "AI-generated itineraries", marks: ["y", "p", "p", "p", "n"] },
-  { label: "Enquiry → proposal → booking → GST invoice, in one flow", marks: ["y", "p", "p", "n", "n"] },
-  { label: "Built for India (GST-compliant invoicing + INR)", marks: ["y", "y", "y", "n", "p"] },
-  { label: "Premium, white-labelled proposals", marks: ["y", "p", "p", "y", "n"] },
-  { label: "Self-serve setup + free trial, no sales cycle", marks: ["y", "n", "n", "y", "y"] },
-  { label: `Standard plans from ${formatPlanPrice(standardMonthly("STARTER"))}/mo`, marks: ["y", "p", "p", "p", "y"] },
-  { label: "Made for small, owner-led agencies", marks: ["y", "p", "n", "y", "p"] },
+// Every cell is checked against the vendor's own public pages (December 2026):
+// sembark.com/travel-software/pricing, hellogtx.com/pricing, travefy.com/pricing,
+// zoho.com/crm and hubspot.com. Text cells quote what the vendor publishes.
+// Keep the "checked" date in the footnote current when you edit this.
+const COMPETITOR_ROWS: { label: string; marks: (Mark | string)[] }[] = [
+  { label: "AI-generated itineraries", marks: ["y", "Add-on", "y", "n", "n"] },
+  { label: "Supplier PDF quote → your own branded proposal", marks: ["y", "Add-on", "n", "p", "n"] },
+  { label: "GST tax invoices and INR pricing", marks: ["y", "p", "y", "n", "p"] },
+  { label: "Free trial you can start yourself, no sales call", marks: ["y", "n", "n", "y", "y"] },
+  { label: "Starting price on their website", marks: [`${formatPlanPrice(standardMonthly("STARTER"))}/mo`, "On request + setup fee", "From ₹32,500/yr (2 users)", "From US$39/mo, billed yearly", "Free tier, then per user"] },
 ];
 
-function MarkCell({ m, highlight }: { m: Mark; highlight?: boolean }) {
+function MarkCell({ m, highlight }: { m: Mark | string; highlight?: boolean }) {
   return (
     <td className={"px-3 py-4 text-center " + (highlight ? "bg-gold-soft/50" : "")}>
-      {m === "y" ? (
+      {m !== "y" && m !== "p" && m !== "n" ? (
+        <span className={"text-xs leading-snug " + (highlight ? "font-semibold text-ink" : "text-ink/70")}>{m}</span>
+      ) : m === "y" ? (
         <span
           className={
             "mx-auto flex items-center justify-center " +
             (highlight ? "h-7 w-7 rounded-full bg-gold-soft" : "")
           }
         >
-          <Check className={"text-ok " + (highlight ? "h-4 w-4" : "h-5 w-5")} />
+          <Check aria-label="Yes" className={"text-ok " + (highlight ? "h-4 w-4" : "h-5 w-5")} />
         </span>
       ) : m === "p" ? (
-        <Minus className="mx-auto h-4 w-4 text-muted/70" />
+        <Minus aria-label="Partly" className="mx-auto h-4 w-4 text-muted/70" />
       ) : (
-        <X className="mx-auto h-4 w-4 text-muted/30" />
+        <X aria-label="Not listed" className="mx-auto h-4 w-4 text-muted/30" />
       )}
     </td>
   );
@@ -274,12 +276,13 @@ function CompetitorComparison() {
           tripOS vs the other travel tools
         </h2>
         <p className="mx-auto mt-3 max-w-xl text-sm md:text-base text-muted">
-          One AI-first, all-in-one platform built for Indian agencies — versus
-          point tools, legacy software and generic CRMs.
+          What each tool says on its own website, side by side, for a small
+          Indian agency.
         </p>
       </Reveal>
       <Reveal className="overflow-hidden rounded-2xl border border-[var(--gold-line)] bg-paper shadow-lift">
-        <div className="overflow-x-auto">
+        {/* Focusable so keyboard users can scroll it sideways on phones. */}
+        <div className="overflow-x-auto" role="region" aria-label="Comparison table" tabIndex={0}>
           <table className="w-full min-w-[680px] text-sm">
             <thead>
               <tr className="border-b border-line bg-paper-2">
@@ -288,16 +291,13 @@ function CompetitorComparison() {
                 </th>
                 {COMPARE_COLS.map((c) =>
                   c === "tripOS" ? (
-                    <th key={c} className="bg-gold-soft px-3 py-4 text-center align-top">
+                    <th key={c} scope="col" className="bg-gold-soft px-3 py-4 text-center align-middle">
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--gold-line)] bg-paper px-3 py-1 font-semibold text-gold-deep shadow-soft">
                         <Sparkles className="h-3.5 w-3.5" /> tripOS
                       </span>
-                      <span className="mt-1.5 block text-[10px] font-medium uppercase tracking-[0.16em] text-gold-deep/80">
-                        Most complete
-                      </span>
                     </th>
                   ) : (
-                    <th key={c} className="px-3 py-5 text-center font-medium text-ink/55">
+                    <th key={c} scope="col" className="px-3 py-5 text-center font-medium text-ink/55">
                       {c}
                     </th>
                   )
@@ -310,7 +310,7 @@ function CompetitorComparison() {
                   key={r.label}
                   className="border-b border-line last:border-0 transition-colors hover:bg-paper-2/60"
                 >
-                  <td className="px-4 py-4 text-ink/85">{r.label}</td>
+                  <th scope="row" className="px-4 py-4 text-left font-normal text-ink/85">{r.label}</th>
                   {r.marks.map((m, i) => (
                     <MarkCell key={i} m={m} highlight={i === 0} />
                   ))}
@@ -322,13 +322,13 @@ function CompetitorComparison() {
       </Reveal>
       <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs text-muted">
         <span className="inline-flex items-center gap-1">
-          <Check className="h-3.5 w-3.5 text-ok" /> Full
+          <Check className="h-3.5 w-3.5 text-ok" /> Included
         </span>
         <span className="inline-flex items-center gap-1">
-          <Minus className="h-3 w-3" /> Limited / partial
+          <Minus className="h-3 w-3" /> Partly
         </span>
         <span className="inline-flex items-center gap-1">
-          <X className="h-3 w-3 text-muted/40" /> Not built for it
+          <X className="h-3 w-3 text-muted/40" /> Not listed on their website
         </span>
       </div>
       <div className="mt-8 text-center">
@@ -336,7 +336,7 @@ function CompetitorComparison() {
           href="/signup"
           className="inline-flex items-center gap-2 rounded-[8px] bg-inkwash px-6 py-3 text-sm font-medium text-[var(--on-dark)] transition-colors hover:bg-inkwash/90"
         >
-          See why agencies switch — start free
+          Try it on your next enquiry, free
           <ArrowRight className="h-4 w-4" />
         </Link>
         <p className="mt-4 text-sm">
@@ -349,10 +349,12 @@ function CompetitorComparison() {
         </p>
       </div>
       <p className="mx-auto mt-5 max-w-2xl text-center text-[11px] leading-relaxed text-muted/80">
-        Comparison reflects tripOS&apos;s assessment for small, owner-led travel
-        agencies; competitor products evolve, so please verify current details on
-        their own websites. All product names are trademarks of their respective
-        owners.
+        Checked against each vendor&apos;s public pricing and feature pages in
+        December 2026. &ldquo;Partly&rdquo;: Sembark issues proforma invoices;
+        Travefy imports bookings from PDFs; Zoho&apos;s GST invoicing is in a
+        separate product, Zoho Books. Products change, so please check current
+        details on their websites. All product names are trademarks of their
+        respective owners.
       </p>
     </section>
   );

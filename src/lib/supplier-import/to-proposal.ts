@@ -11,6 +11,11 @@ import { normalizeMealPlan } from "@/lib/meal-plans";
 import { optionNames, payingTravellers, unitsFor, type ImportDraft, type ImportHotel, type ImportPriceLine } from "./model";
 import { findLeaks, scrubCustomerText, scrubList, type Leak } from "./sanitize";
 
+/** Label of the cost line a supplier's "taxes extra" becomes (see planProposal). */
+export const SUPPLIER_TAX_LABEL = "Taxes on ground services";
+/** True for that line: a cost of the supplier's service, not a service of its own. */
+export const isSupplierTaxLine = (label: string) => label.startsWith(SUPPLIER_TAX_LABEL);
+
 export type PlannedOption = {
   name: string | null;
   items: PricingItem[];
@@ -220,7 +225,7 @@ export function planProposal(draft: ImportDraft): ProposalPlan {
       // the quote's markup and sits in the option's main category: a tax line
       // passed through at cost would let the customer work back to the
       // supplier's net rate (tax ÷ rate).
-      items.push({ id: `tax-${ti}`, category: mainCategory(items), label: `Taxes on ground services (${scrubCustomerText(t.label, sup) || "as quoted"})`, cost, markupPct: null, basis: "TOTAL" });
+      items.push({ id: `tax-${ti}`, category: mainCategory(items), label: `${SUPPLIER_TAX_LABEL} (${scrubCustomerText(t.label, sup) || "as quoted"})`, cost, markupPct: null, basis: "TOTAL" });
     });
 
     let overrides: OptionOverrides | null = null;

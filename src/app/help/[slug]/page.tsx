@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pageMeta } from "@/lib/seo-meta";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, ArrowRight, Lightbulb } from "lucide-react";
 import { HelpShell } from "@/components/help/help-shell";
@@ -16,10 +17,8 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(props: { params: Promise<{ slug: string }> }) {
   const params = await props.params;
   const a = articleBySlug(params.slug);
-  return {
-    title: a ? `${a.title} · Help` : "Help",
-    alternates: { canonical: `/help/${params.slug}` },
-  };
+  if (!a) return { title: "Help" };
+  return pageMeta({ title: `${a.title} · Help`, description: a.summary, path: `/help/${params.slug}` });
 }
 
 export default async function HelpArticlePage(

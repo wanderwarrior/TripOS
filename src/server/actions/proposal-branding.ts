@@ -46,19 +46,15 @@ export type ProposalBrandingInput = z.input<typeof schema>;
 
 export async function saveProposalBrandingAction(input: ProposalBrandingInput) {
   const data = schema.parse(input);
-  await assertCan("agency:settings");
+  const user = await assertCan("agency:settings");
 
-  // Branding sits on AgencySettings, which requires legalName to exist.
-  // If the Owner hasn't set up identity yet, force that first.
+  // Branding sits on AgencySettings, which needs a legal name. A new agency
+  // starts from its signup name (editable in Settings → Agency), as the logo
+  // shortcut does, rather than being sent off to fill in GST details first.
   const existing = await getAgencySettings();
-  if (!existing) {
-    throw new Error(
-      "Add your agency name and GSTIN under Settings → Agency first."
-    );
-  }
 
   await upsertAgencySettings({
-    legalName: existing.legalName,
+    legalName: existing?.legalName ?? user.activeAgencyName,
     proposalTheme: data.theme,
     proposalAccentColor: data.accentColor,
     proposalSurfaceColor: data.surfaceColor,

@@ -29,14 +29,16 @@ export type ExtractResult = {
 };
 
 /** Text layer and page count of a PDF ("" for a scan with no text). */
-export async function pdfText(bytes: Buffer): Promise<{ text: string; pages: number }> {
+/** `unreadable` says why a PDF couldn't be opened at all (vs. a scan with no text). */
+export async function pdfText(bytes: Buffer): Promise<{ text: string; pages: number; unreadable?: "locked" | "damaged" }> {
   try {
     const { extractText, getDocumentProxy } = await import("unpdf");
     const pdf = await getDocumentProxy(new Uint8Array(bytes));
     const { totalPages, text } = await extractText(pdf, { mergePages: true });
     return { text: (Array.isArray(text) ? text.join("\n") : text).slice(0, 120_000), pages: totalPages };
-  } catch {
-    return { text: "", pages: 0 };
+  } catch (err) {
+    const name = err && typeof err === "object" && "name" in err ? String((err as { name: unknown }).name) : "";
+    return { text: "", pages: 0, unreadable: name === "PasswordException" ? "locked" : "damaged" };
   }
 }
 

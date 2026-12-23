@@ -107,3 +107,40 @@ describe("markup modes, rounding and currency", () => {
     expect(hotel / transfers).toBeCloseTo(105000 / 30001.5, 1);
   });
 });
+
+describe("discounts, travellers and odd inputs", () => {
+  const items: PricingItem[] = [{ id: "p", category: "Package", label: "Package", cost: 89250 }];
+  it("applies a flat discount exactly when stored at full precision", () => {
+    // ₹5,000 off a ₹1,02,638 gross: the builder stores 5000/102638 as a %.
+    const gross = computePricing({ items, markupPct: 15 }).sellingPrice;
+    expect(gross).toBe(102638);
+    const exact = computePricing({ items, markupPct: 15, discountPct: Math.round((5000 / gross) * 100 * 1e6) / 1e6 });
+    expect(exact.discountAmount).toBe(5000);
+    // The old 2-decimal rounding gave ₹4,998.
+    expect(computePricing({ items, markupPct: 15, discountPct: Math.round((5000 / gross) * 100 * 100) / 100 }).discountAmount).toBe(4998);
+  });
+  it("discounts the fixed markup too, then rounds up", () => {
+    const r = computePricing({ items, markupPct: 10, markupFixed: 1000, discountPct: 10, roundTo: 500 });
+    // 89,250 + 8,925 + 1,000 = 99,175; −9,918 (10%, rounded) = 89,257 → 89,500.
+    expect([r.markupAmount, r.discountAmount, r.sellingPrice, r.roundingAmount]).toEqual([9925, 9918, 89500, 243]);
+    expect(r.profit).toBe(250);
+  });
+  it("a 100% discount is free, never negative, and rounding leaves zero alone", () => {
+    expect(computePricing({ items, markupPct: 15, discountPct: 100, roundTo: 500 }).sellingPrice).toBe(0);
+  });
+  it("per person divides the total by every traveller and the lines still sum", () => {
+    const p = buildProposalPricing({ items: [
+      { id: "h", category: "Hotel", label: "h", cost: 33333 },
+      { id: "f", category: "Flights", label: "f", cost: 33333 },
+      { id: "a", category: "Activities", label: "a", cost: 33334 },
+    ], markupPct: 7, travelers: 3 });
+    expect(p.total).toBe(107000);
+    expect(p.perPerson).toBe(35667);
+    expect(p.categories.reduce((s, c) => s + c.amount, 0)).toBe(107000);
+  });
+  it("converts a USD hotel at the agency's rate before the markup", () => {
+    const cost = itemCostFromSource({ sourceAmount: 180, units: 4, currency: "USD", fxRate: 86.35 });
+    expect(cost).toBe(62172);
+    expect(computePricing({ items: [{ id: "h", category: "Hotel", label: "h", cost }], markupPct: 12 }).sellingPrice).toBe(69633);
+  });
+});

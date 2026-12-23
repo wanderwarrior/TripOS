@@ -12,7 +12,9 @@ import {
   computeInvoiceTaxes,
   type TaxComputationLineInput,
 } from "@/server/services/invoice-tax";
-import { amountInWordsINR } from "@/lib/gst";
+import { STATE_NAME_BY_CODE, amountInWordsINR, gstinStateCode } from "@/lib/gst";
+import { isOverseasDestination } from "@/lib/destination-region";
+import { OVERSEAS_TCS_PCT } from "@/lib/proposal-taxes";
 
 export type DraftInvoiceLine = {
   description: string;
@@ -127,19 +129,45 @@ export async function createOrRefreshDraftInvoice(
     );
   }
 
-  // Resolve config with sensible fallbacks
-  const scheme = input.scheme ?? settings.defaultTaxScheme;
+  // Resolve config with sensible fallbacks. Without a GSTIN the agency can't
+  // charge GST: the invoice carries none, exactly like the proposal did.
+  const scheme = settings.gstin?.trim()
+    ? input.scheme ?? settings.defaultTaxScheme
+    : "EXEMPT";
   const basis = input.basis ?? settings.defaultTaxableBasis;
-  const placeOfSupplyState =
-    input.placeOfSupplyState ??
-    settings.defaultPlaceOfSupplyState ??
-    settings.state ??
-    null;
+  // Place of supply (IGST Act s.12(2)): a GST-registered client's state, else
+  // the client's billing state when on record, else the agency's default /
+  // own state. It decides CGST+SGST vs IGST.
+  const contact = booking.trip.contact;
+  const clientStateCode =
+    contact?.billingStateCode?.trim() || gstinStateCode(contact?.gstin) || null;
+  const clientState = clientStateCode
+    ? contact?.billingStateCode?.trim() === clientStateCode && contact?.billingState?.trim()
+      ? contact.billingState.trim()
+      : STATE_NAME_BY_CODE[clientStateCode] ?? null
+    : null;
   const placeOfSupplyStateCode =
     input.placeOfSupplyStateCode ??
+    clientStateCode ??
     settings.defaultPlaceOfSupplyStateCode ??
     settings.stateCode ??
     null;
+  const placeOfSupplyState =
+    input.placeOfSupplyState ??
+    (clientStateCode ? clientState : null) ??
+    (settings.defaultPlaceOfSupplyStateCode
+      ? settings.defaultPlaceOfSupplyState ?? STATE_NAME_BY_CODE[settings.defaultPlaceOfSupplyStateCode] ?? null
+      : null) ??
+    settings.defaultPlaceOfSupplyState ??
+    settings.state ??
+    null;
+
+  // TCS (income tax, s.206C(1G)) on an overseas tour package: collected from
+  // the client on top of the invoice value, at the rate the proposal showed.
+  // Frozen on the invoice so a later edit to the trip can't change it.
+  const packageLike =
+    booking.quote.items.length === 0 || booking.quote.items.some((i) => i.category !== "Flights");
+  const tcsPct = isOverseasDestination(booking.trip.destination) && packageLike ? OVERSEAS_TCS_PCT : null;
 
   // Derive lines: explicit override → quote items → single-line fallback.
   //
@@ -222,7 +250,6 @@ export async function createOrRefreshDraftInvoice(
     invoiceNotes: settings.invoiceNotes,
   };
 
-  const contact = booking.trip.contact;
   const recipientSnapshot = {
     contactId: contact?.id ?? null,
     name: contact?.billingName?.trim() || contact?.name || "Walk-in customer",
@@ -236,6 +263,7 @@ export async function createOrRefreshDraftInvoice(
       stateCode: contact?.billingStateCode ?? placeOfSupplyStateCode,
       pincode: contact?.billingPincode ?? null,
     },
+    tcsPct,
   };
 
   const data: Prisma.InvoiceUncheckedCreateInput = {
@@ -283,14 +311,27 @@ export async function createOrRefreshDraftInvoice(
   if (!existing) {
     return prisma.invoice.create({ data });
   }
-  if (existing.status !== "DRAFT") {
+  if (existing.status === "CANCELLED" && !existing.invoiceNumber) {
+    // A discarded draft never had a number: replace it with a fresh draft.
+    return prisma.$transaction(async (tx) => {
+      await tx.invoice.delete({ where: { id: existing.id } });
+      return tx.invoice.create({ data });
+    });
+  }
+  if (existing.status === "ISSUED") {
     throw new Error(
-      `Invoice ${existing.invoiceNumber ?? existing.id} is ${existing.status}; recreate via Phase B's new-invoice flow.`
+      `Invoice ${existing.invoiceNumber} is already issued for this booking. Open it from the booking.`
+    );
+  }
+  if (existing.status === "CANCELLED") {
+    throw new Error(
+      `Invoice ${existing.invoiceNumber} for this booking was cancelled. A replacement invoice for the same booking isn't supported yet: please contact support.`
     );
   }
 
   // Replace items + reset totals
   return prisma.$transaction(async (tx) => {
+    await lockDraft(tx, existing.id);
     await tx.invoiceItem.deleteMany({ where: { invoiceId: existing.id } });
     return tx.invoice.update({
       where: { id: existing.id },
@@ -315,6 +356,15 @@ export async function createOrRefreshDraftInvoice(
       },
     });
   });
+}
+
+/** Lock the invoice row and make sure it is still a draft before editing it. */
+async function lockDraft(tx: Prisma.TransactionClient, invoiceId: string) {
+  const rows = await tx.$queryRaw<{ status: string }[]>`
+    SELECT "status"::text AS status FROM "Invoice" WHERE "id" = ${invoiceId} FOR UPDATE`;
+  if (rows[0]?.status !== "DRAFT") {
+    throw new Error("This invoice is no longer a draft. Reload to see it.");
+  }
 }
 
 export type UpdateDraftInvoiceInput = {
@@ -354,6 +404,9 @@ export async function updateDraftInvoice(
 
   const scheme = input.scheme ?? existing.taxScheme;
   const basis = input.basis ?? existing.taxableBasis;
+  if (scheme !== "EXEMPT" && !settings.gstin?.trim()) {
+    throw new Error(NO_GSTIN_MESSAGE);
+  }
   const placeOfSupplyState =
     input.placeOfSupplyState !== undefined
       ? input.placeOfSupplyState
@@ -392,6 +445,7 @@ export async function updateDraftInvoice(
   });
 
   return prisma.$transaction(async (tx) => {
+    await lockDraft(tx, existing.id);
     await tx.invoiceItem.deleteMany({ where: { invoiceId: existing.id } });
     return tx.invoice.update({
       where: { id: existing.id },
@@ -430,6 +484,9 @@ export async function updateDraftInvoice(
   });
 }
 
+export const NO_GSTIN_MESSAGE =
+  "Add your GSTIN in Settings → Agency before charging GST. Without one, invoice as Exempt (no GST).";
+
 /**
  * Locks an invoice with the next sequential number for its FY. Becomes
  * immutable thereafter — `updateDraftInvoice` will throw on ISSUED docs.
@@ -446,10 +503,24 @@ export async function issueInvoice(invoiceId: string): Promise<Invoice> {
 
     const settings = await tx.agencySettings.findUnique({
       where: { agencyId: invoice.agencyId },
-      select: { invoicePrefix: true },
+      select: { invoicePrefix: true, gstin: true },
     });
     if (!settings) {
       throw new Error("Agency settings missing — cannot allocate a number");
+    }
+    if (invoice.taxRatePct > 0 && !settings.gstin?.trim()) {
+      throw new Error(NO_GSTIN_MESSAGE);
+    }
+
+    // Claim the draft first. A second click (or tab) issuing the same draft
+    // waits on this row lock and then finds it no longer DRAFT, so it can't
+    // take a second number and leave a gap in the series.
+    const claimed = await tx.invoice.updateMany({
+      where: { id: invoiceId, status: "DRAFT" },
+      data: { status: "ISSUED" },
+    });
+    if (claimed.count !== 1) {
+      throw new Error("This invoice was already issued.");
     }
 
     const issueDate = new Date();
@@ -464,6 +535,9 @@ export async function issueInvoice(invoiceId: string): Promise<Invoice> {
       data: {
         status: "ISSUED",
         issuedAt: issueDate,
+        // The invoice is dated the day it's issued, so dates follow the
+        // number series and the date's FY matches the number's.
+        invoiceDate: issueDate,
         invoiceNumber: allocated.invoiceNumber,
         invoiceFy: allocated.fiscalYear,
         invoiceSequence: allocated.sequence,
@@ -472,23 +546,25 @@ export async function issueInvoice(invoiceId: string): Promise<Invoice> {
   });
 }
 
+/**
+ * Cancel an issued invoice (it keeps its number, as GST requires), or discard
+ * a draft. A draft has no number, so it is deleted: the booking can then get
+ * a fresh draft. Returns null when a draft was discarded.
+ */
 export async function cancelInvoice(
   invoiceId: string,
   reason: string
-): Promise<Invoice> {
+): Promise<Invoice | null> {
   const invoice = await prisma.invoice.findUnique({ where: { id: invoiceId } });
   if (!invoice) throw new Error("Invoice not found");
   if (invoice.status === "CANCELLED") return invoice;
   if (invoice.status === "DRAFT") {
-    // Drafts have no number — just hard-delete to keep the table tidy
-    return prisma.invoice.update({
-      where: { id: invoiceId },
-      data: {
-        status: "CANCELLED",
-        cancelledAt: new Date(),
-        cancelReason: reason.trim(),
-      },
+    // Only a draft that is still a draft: never delete one being issued.
+    const removed = await prisma.invoice.deleteMany({
+      where: { id: invoiceId, status: "DRAFT" },
     });
+    if (removed.count === 1) return null;
+    throw new Error("This invoice was issued meanwhile. Reload and try again.");
   }
   return prisma.invoice.update({
     where: { id: invoiceId },

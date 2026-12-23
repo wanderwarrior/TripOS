@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import { errorMessage } from "@/lib/action-error";
 import { useRouter } from "next/navigation";
 import { CheckCheck, PlaneTakeoff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -27,7 +28,7 @@ export function MarkTripStartedButton({ tripId }: { tripId: string }) {
             router.refresh();
           } catch (e) {
             toast.error(
-              e instanceof Error ? e.message : "Couldn't update trip"
+              errorMessage(e, "Couldn't update trip")
             );
           }
         })
@@ -60,7 +61,7 @@ export function MarkTripCompletedButton({ tripId }: { tripId: string }) {
             router.refresh();
           } catch (e) {
             toast.error(
-              e instanceof Error ? e.message : "Couldn't update trip"
+              errorMessage(e, "Couldn't update trip")
             );
           }
         })

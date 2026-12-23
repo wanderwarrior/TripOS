@@ -87,3 +87,23 @@ describe("itinerary generation", () => {
     expect(list).toContain("Desert safari with BBQ dinner");
   });
 });
+
+describe("generateTripFromBriefAI fallback (no Gemini, or Gemini failed)", () => {
+  it("names, sizes and routes the trip from the enquiry", async () => {
+    const { generateTripFromBriefAI } = await import("./ai");
+    const r = await generateTripFromBriefAI(
+      "Hi, we are 2 adults and 1 child from Jaipur, want Munnar and Alleppey houseboat 4 nights in Feb, budget 60k total."
+    );
+    expect(r.trip.destination).not.toBe("Hi");
+    expect(r.trip.destination).toMatch(/^Munnar & /);
+    expect(r.trip.days).toBe(5);
+    expect(r.trip.travelers).toBe(3);
+    expect(r.trip.budget).toBe(60_000);
+    expect(r.itinerary.days).toHaveLength(5);
+    expect(r.itinerary.days[0].title).toMatch(/Arrival in Munnar/);
+    expect(r.itinerary.days.some((d) => /to (Alleppey|Alappuzha)/.test(d.title))).toBe(true);
+    expect(r.itinerary.days.every((d) => !/fill in details/i.test(d.summary ?? ""))).toBe(true);
+    // Domestic trip: no passport advice.
+    expect(r.itinerary.days[1].notes).toMatch(/photo ID/);
+  });
+});

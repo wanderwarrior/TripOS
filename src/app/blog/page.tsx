@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo-meta";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
@@ -5,14 +7,12 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { breadcrumbSchema } from "@/lib/structured-data";
 import { listBlogPosts } from "@/lib/blog-content";
 
-export const dynamic = "force-dynamic";
-
-export const metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Guides & insights for travel agencies",
   description:
     "Practical guides for travel agencies — sending proposals that convert, GST invoicing in India, choosing software, and growing your agency.",
-  alternates: { canonical: "/blog" },
-};
+  path: "/blog",
+});
 
 function fmtDate(iso: string): string {
   return new Date(iso + "T00:00:00Z").toLocaleDateString("en-IN", {

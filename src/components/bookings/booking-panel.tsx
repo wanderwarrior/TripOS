@@ -78,6 +78,10 @@ export function BookingPanel({
     startGenerate(async () => {
       try {
         const r = await createDraftInvoiceAction({ bookingId: booking.id });
+        if (!r.ok) {
+          toast.error(r.error);
+          return;
+        }
         toast.success("Draft invoice created");
         router.push(`/invoices/${r.id}`);
       } catch (e) {
@@ -90,7 +94,9 @@ export function BookingPanel({
 
   const payable = due?.payable ?? booking.totalAmount;
   const pending = due?.pending ?? Math.max(0, booking.totalAmount - booking.paidAmount);
-  const pct = payable > 0 ? Math.round((booking.paidAmount / payable) * 100) : 0;
+  // Floor, so ₹99,600 of ₹1,00,000 reads 99%, not "100%" with ₹400 pending.
+  const pct = payable > 0 ? Math.floor((booking.paidAmount / payable) * 100) : 0;
+  const fullyPaid = payable > 0 && pending <= 0;
   const cancelled = booking.status === "CANCELLED";
   const completed = booking.status === "COMPLETED";
 
@@ -150,7 +156,7 @@ export function BookingPanel({
             />
           )}
           {!cancelled && (
-            <AddPaymentDialog bookingId={booking.id} pendingAmount={pending} />
+            <AddPaymentDialog bookingId={booking.id} pendingAmount={pending} paidAmount={booking.paidAmount} />
           )}
           {!cancelled && (
             <Button
@@ -182,7 +188,7 @@ export function BookingPanel({
               "h-full transition-all rounded-[4px]",
               cancelled
                 ? "bg-line"
-                : pct >= 100
+                : fullyPaid
                   ? "bg-ok"
                   : "bg-inkwash"
             )}
@@ -220,7 +226,7 @@ export function BookingPanel({
         />
       )}
 
-      {pct >= 100 && !completed && !cancelled && (
+      {fullyPaid && !completed && !cancelled && (
         <div className="mt-5 rounded-lg bg-ok-soft border border-ok/20 p-3 flex items-center gap-2 text-sm text-ok">
           <CheckCircle2 className="h-4 w-4" />
           Fully paid. Mark this booking as completed when the trip wraps.
@@ -307,7 +313,11 @@ function PaymentRow({
     if (!confirm("Delete this payment?")) return;
     startTransition(async () => {
       try {
-        await deletePaymentAction(payment.id);
+        const r = await deletePaymentAction(payment.id);
+        if (!r.ok) {
+          toast.error(r.error);
+          return;
+        }
         toast.success("Payment deleted");
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "Couldn't delete");

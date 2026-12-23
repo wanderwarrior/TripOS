@@ -559,7 +559,10 @@ export function QuoteBuilder({
       return;
     }
     const pct = Math.max(0, Math.min(100, (amount / subtotalWithMarkup) * 100));
-    patch({ discountPct: Math.round(pct * 100) / 100 });
+    // Keep the precision: rounding to 2 decimals turned a typed ₹5,000 into
+    // ₹4,998 off (4.87% of ₹1,02,638). Six decimals is exact to the rupee
+    // below ₹10 crore.
+    patch({ discountPct: Math.round(pct * 1e6) / 1e6 });
   }
 
   // --- version diff -----------------------------------------------------
@@ -1084,6 +1087,7 @@ export function QuoteBuilder({
                 version={activeQuote.version}
                 shareToken={activeQuote.shareToken ?? optionGroup?.find((q) => q.shareToken)?.shareToken ?? null}
                 optionCount={optionGroup?.length ?? 0}
+                quoteStatus={activeQuote.status}
                 trigger={
                   <Button
                     size="sm"

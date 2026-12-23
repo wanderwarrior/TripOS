@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { parseInput, UserError } from "@/lib/action-error";
 import { assertCan, requireAgency } from "@/lib/session";
 import { logActivity } from "@/server/helpers/log-activity";
 
@@ -28,7 +29,7 @@ function trimOrNull(s: string | null | undefined) {
 }
 
 export async function createVendorPaymentAction(input: VendorPaymentInput) {
-  const data = createSchema.parse(input);
+  const data = parseInput(createSchema, input);
   const { agencyId } = await requireAgency();
   await assertCan("ops:update");
 
@@ -36,7 +37,7 @@ export async function createVendorPaymentAction(input: VendorPaymentInput) {
     where: { id: data.vendorId, agencyId, deletedAt: null },
     select: { id: true, name: true },
   });
-  if (!vendor) throw new Error("Vendor not found");
+  if (!vendor) throw new UserError("Vendor not found");
 
   let trip: { id: string; contactId: string | null } | null = null;
   if (data.tripId) {
@@ -44,12 +45,12 @@ export async function createVendorPaymentAction(input: VendorPaymentInput) {
       where: { id: data.tripId, agencyId, deletedAt: null },
       select: { id: true, contactId: true },
     });
-    if (!trip) throw new Error("Trip not found");
+    if (!trip) throw new UserError("Trip not found");
   }
 
   const paymentDate = new Date(data.paymentDate);
   if (Number.isNaN(paymentDate.getTime())) {
-    throw new Error("Invalid payment date");
+    throw new UserError("Invalid payment date");
   }
 
   const payment = await prisma.vendorPayment.create({
@@ -106,7 +107,7 @@ export async function deleteVendorPaymentAction(paymentId: string) {
   const existing = await prisma.vendorPayment.findFirst({
     where: { id: paymentId, vendor: { agencyId } },
   });
-  if (!existing) throw new Error("Payment not found");
+  if (!existing) throw new UserError("Payment not found");
 
   await prisma.vendorPayment.delete({ where: { id: paymentId } });
 
@@ -136,15 +137,15 @@ export async function restoreVendorPaymentAction(
     where: { id: snapshot.vendorId, agencyId },
     select: { id: true },
   });
-  if (!vendor) throw new Error("Vendor not found");
+  if (!vendor) throw new UserError("Vendor not found");
   // The snapshot comes from the browser: its trip and booking must be ours too.
   if (snapshot.tripId) {
     const trip = await prisma.trip.findFirst({ where: { id: snapshot.tripId, agencyId }, select: { id: true } });
-    if (!trip) throw new Error("Trip not found");
+    if (!trip) throw new UserError("Trip not found");
   }
   if (snapshot.bookingId) {
     const booking = await prisma.booking.findFirst({ where: { id: snapshot.bookingId, trip: { agencyId } }, select: { id: true } });
-    if (!booking) throw new Error("Booking not found");
+    if (!booking) throw new UserError("Booking not found");
   }
 
   const created = await prisma.vendorPayment.create({

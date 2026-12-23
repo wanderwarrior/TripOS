@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
-import { Button } from "@/components/ui/button";
 import { ProposalBrandingForm } from "@/components/settings/proposal-branding-form";
 import { requireAgency } from "@/lib/session";
 import { getAgencySettings } from "@/server/services/agency-settings";
@@ -44,52 +43,45 @@ export default async function ProposalBrandingPage() {
         </p>
       </header>
 
-      {!settings ? (
+      {!settings && !canEdit ? (
         <div className="rounded-lg border border-[var(--gold-line)] bg-gold-soft/40 p-6">
           <div className="flex items-start gap-3">
             <ShieldCheck className="h-5 w-5 mt-0.5 text-gold-deep shrink-0" />
             <div className="flex-1">
-              <p className="font-medium text-ink">
-                Set up your agency identity first
-              </p>
+              <p className="font-medium text-ink">No proposal design chosen yet</p>
               <p className="mt-1 text-sm text-muted">
-                Confirm your agency&apos;s legal name under Settings → Agency
-                and press Save. GSTIN and logo can wait. Then come back here
-                to pick a ready-made design.
+                The agency owner picks the design and colours here. Proposals use the classic design until then.
               </p>
-              <div className="mt-4">
-                <Link href="/settings/agency">
-                  <Button>Open agency settings</Button>
-                </Link>
-              </div>
             </div>
           </div>
         </div>
       ) : (
+        // A new agency can pick a design straight away: the first save stores
+        // it with the signup name as the agency name (editable in Settings → Agency).
         <ProposalBrandingForm
-          agencyName={settings.tradeName || settings.legalName}
-          logoUrl={settings.logoUrl}
-          logoLightUrl={settings.logoLightUrl}
-          logoDarkUrl={settings.logoDarkUrl}
+          agencyName={settings ? settings.tradeName || settings.legalName : user.activeAgencyName}
+          logoUrl={settings?.logoUrl ?? null}
+          logoLightUrl={settings?.logoLightUrl ?? null}
+          logoDarkUrl={settings?.logoDarkUrl ?? null}
           canEdit={canEdit}
           initial={{
-            theme: isTemplateId(settings.proposalTheme)
-              ? settings.proposalTheme
+            theme: isTemplateId(settings?.proposalTheme)
+              ? settings!.proposalTheme
               : "classic",
-            accentColor: settings.proposalAccentColor,
-            surfaceColor: settings.proposalSurfaceColor,
-            tintColor: settings.proposalTintColor,
-            coverStyle: isCover(settings.proposalCoverStyle)
-              ? settings.proposalCoverStyle
+            accentColor: settings?.proposalAccentColor ?? null,
+            surfaceColor: settings?.proposalSurfaceColor ?? null,
+            tintColor: settings?.proposalTintColor ?? null,
+            coverStyle: isCover(settings?.proposalCoverStyle)
+              ? settings!.proposalCoverStyle
               : "photo",
-            showAtAGlance: settings.proposalShowAtAGlance,
-            showInclusions: settings.proposalShowInclusions,
-            showTerms: settings.proposalShowTerms,
-            tagline: settings.proposalTagline,
-            showContactStrip: settings.proposalShowContactStrip,
-            showRegisteredFooter: settings.proposalShowRegisteredFooter,
-            signatureNote: settings.proposalSignatureNote,
-            repeatLogo: settings.proposalRepeatLogo,
+            showAtAGlance: settings?.proposalShowAtAGlance ?? true,
+            showInclusions: settings?.proposalShowInclusions ?? true,
+            showTerms: settings?.proposalShowTerms ?? true,
+            tagline: settings?.proposalTagline ?? null,
+            showContactStrip: settings?.proposalShowContactStrip ?? true,
+            showRegisteredFooter: settings?.proposalShowRegisteredFooter ?? true,
+            signatureNote: settings?.proposalSignatureNote ?? null,
+            repeatLogo: settings?.proposalRepeatLogo ?? true,
           }}
         />
       )}

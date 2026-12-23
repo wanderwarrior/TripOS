@@ -1,6 +1,10 @@
 import type { Invoice, InvoiceItem } from "@prisma/client";
-import { cn, formatDate, formatINR } from "@/lib/utils";
-import { STATE_NAME_BY_CODE } from "@/lib/gst";
+import { cn, formatDate } from "@/lib/utils";
+import { STATE_NAME_BY_CODE, formatInvoiceAmount, invoiceDocumentLabel } from "@/lib/gst";
+import { TCS_NOTE, invoiceTcs, snapshotTcsPct } from "@/lib/proposal-taxes";
+
+// Invoices print every amount to the paisa so the tax rows add up.
+const formatINR = (n: number) => `₹${formatInvoiceAmount(n)}`;
 
 type Snapshot = {
   legalName?: string | null;
@@ -59,8 +63,14 @@ export function InvoicePreview({
   const supplier = (invoice.supplierSnapshot as Snapshot | null) ?? null;
   const recipient = (invoice.recipientSnapshot as Snapshot | null) ?? null;
   const isIntraState = invoice.cgstAmount + invoice.sgstAmount > 0;
-  // Exempt supplies are a "Bill of Supply" (Rule 49), not a tax invoice.
-  const isExempt = invoice.taxScheme === "EXEMPT";
+  // Exempt supplies are a "Bill of Supply" (Rule 49), not a tax invoice; an
+  // agency without a GSTIN issues a plain invoice.
+  const docLabel = invoiceDocumentLabel({ scheme: invoice.taxScheme, supplierGstin: supplier?.gstin });
+  // On a margin basis only part of each line is taxable: show the full value
+  // too, or the rows wouldn't add up to the grand total.
+  const grossValue = invoice.items.reduce((s, it) => s + it.quantity * it.unitPrice, 0);
+  const showGross = Math.abs(grossValue - invoice.subtotal) >= 0.01;
+  const tcs = invoiceTcs(invoice.grandTotal, snapshotTcsPct(invoice.recipientSnapshot));
 
   return (
     <article className="rounded-lg border border-line bg-paper shadow-soft overflow-hidden">
@@ -69,7 +79,7 @@ export function InvoicePreview({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-[10px] uppercase tracking-[0.22em] text-on-dark/70">
-              {isExempt ? "Bill of Supply" : "Tax Invoice"}
+              {docLabel}
             </p>
             <h2 className="font-display text-2xl mt-1 leading-tight">
               {supplier?.legalName ?? "—"}
@@ -87,6 +97,11 @@ export function InvoicePreview({
             <p className="font-display tracking-wider mt-0.5 text-lg">
               {invoice.invoiceNumber ?? "DRAFT"}
             </p>
+            {invoice.status === "CANCELLED" ? (
+              <p className="mt-1 inline-block rounded-[4px] border border-on-dark/40 px-1.5 py-0.5 text-[10px] uppercase tracking-[0.2em]">
+                Cancelled
+              </p>
+            ) : null}
             <p className="text-[11px] text-sand-200/80 mt-0.5">
               {invoice.status === "ISSUED"
                 ? `Issued ${formatDate(invoice.issuedAt!)}`
@@ -163,24 +178,24 @@ export function InvoicePreview({
 
       {/* Items */}
       <div className="px-6 py-6 overflow-x-auto">
-        <table className="w-full text-sm min-w-[520px]">
+        <table className="w-full text-sm min-w-[640px]">
           <thead className="text-[10px] uppercase tracking-[0.18em] text-muted">
             <tr className="border-b border-line/70">
               <th className="text-left py-2">#</th>
               <th className="text-left py-2">Description</th>
               <th className="text-left py-2">SAC</th>
-              <th className="text-right py-2">Qty</th>
-              <th className="text-right py-2">Rate</th>
-              <th className="text-right py-2">Taxable</th>
+              <th className="text-right py-2 pl-3 whitespace-nowrap">Qty</th>
+              <th className="text-right py-2 pl-3 whitespace-nowrap">Rate</th>
+              <th className="text-right py-2 pl-3 whitespace-nowrap">Taxable</th>
               {isIntraState ? (
                 <>
-                  <th className="text-right py-2">CGST</th>
-                  <th className="text-right py-2">SGST</th>
+                  <th className="text-right py-2 pl-3 whitespace-nowrap">CGST</th>
+                  <th className="text-right py-2 pl-3 whitespace-nowrap">SGST</th>
                 </>
               ) : invoice.taxRatePct > 0 ? (
-                <th className="text-right py-2">IGST</th>
+                <th className="text-right py-2 pl-3 whitespace-nowrap">IGST</th>
               ) : null}
-              <th className="text-right py-2">Total</th>
+              <th className="text-right py-2 pl-3 whitespace-nowrap">Total</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line/70">
@@ -195,30 +210,30 @@ export function InvoicePreview({
                   <td className="py-2 text-muted">{i + 1}</td>
                   <td className="py-2">{it.description}</td>
                   <td className="py-2 text-muted">{it.sacCode}</td>
-                  <td className="py-2 text-right tabular-nums">
+                  <td className="py-2 pl-3 text-right tabular-nums whitespace-nowrap">
                     {it.quantity}
                   </td>
-                  <td className="py-2 text-right tabular-nums">
+                  <td className="py-2 pl-3 text-right tabular-nums whitespace-nowrap">
                     {formatINR(it.unitPrice)}
                   </td>
-                  <td className="py-2 text-right tabular-nums">
+                  <td className="py-2 pl-3 text-right tabular-nums whitespace-nowrap">
                     {formatINR(it.taxableValue)}
                   </td>
                   {isIntraState ? (
                     <>
-                      <td className="py-2 text-right tabular-nums">
+                      <td className="py-2 pl-3 text-right tabular-nums whitespace-nowrap">
                         {formatINR(it.cgstAmount)}
                       </td>
-                      <td className="py-2 text-right tabular-nums">
+                      <td className="py-2 pl-3 text-right tabular-nums whitespace-nowrap">
                         {formatINR(it.sgstAmount)}
                       </td>
                     </>
                   ) : invoice.taxRatePct > 0 ? (
-                    <td className="py-2 text-right tabular-nums">
+                    <td className="py-2 pl-3 text-right tabular-nums whitespace-nowrap">
                       {formatINR(it.igstAmount)}
                     </td>
                   ) : null}
-                  <td className="py-2 text-right tabular-nums font-medium text-ink">
+                  <td className="py-2 pl-3 text-right tabular-nums whitespace-nowrap font-medium text-ink">
                     {formatINR(lineTotal)}
                   </td>
                 </tr>
@@ -230,7 +245,8 @@ export function InvoicePreview({
 
       {/* Totals */}
       <div className="border-t border-line/70 bg-paper-2 px-6 py-5 flex flex-col gap-1.5 items-end">
-        <TotalRow label="Subtotal (taxable)" value={invoice.subtotal} />
+        {showGross ? <TotalRow label="Value of supply" value={grossValue} /> : null}
+        <TotalRow label={showGross ? "Taxable value" : "Subtotal (taxable)"} value={invoice.subtotal} />
         {invoice.cgstAmount > 0 ? (
           <TotalRow
             label={`CGST (${invoice.taxRatePct / 2}%)`}
@@ -254,7 +270,7 @@ export function InvoicePreview({
         ) : null}
         <div className="mt-2 flex items-center gap-3 border-t border-line pt-2 min-w-[220px] justify-end">
           <span className="text-[10px] uppercase tracking-[0.18em] text-muted">
-            Grand total
+            {tcs ? "Invoice total" : "Grand total"}
           </span>
           <span className="font-display text-2xl text-ink tabular-nums">
             {formatINR(invoice.grandTotal)}
@@ -264,6 +280,20 @@ export function InvoicePreview({
           <p className="text-[11px] text-muted italic mt-1 text-right max-w-md">
             {invoice.amountInWords}
           </p>
+        ) : null}
+        {tcs ? (
+          <>
+            <TotalRow label={`TCS u/s 206C(1G) @ ${tcs.ratePct}%*`} value={tcs.amount} />
+            <div className="mt-1 flex items-center gap-3 border-t border-line pt-2 min-w-[220px] justify-end">
+              <span className="text-[10px] uppercase tracking-[0.18em] text-muted">
+                Total payable
+              </span>
+              <span className="font-display text-xl text-ink tabular-nums">
+                {formatINR(tcs.payable)}
+              </span>
+            </div>
+            <p className="text-[11px] text-muted mt-1 text-right max-w-md">*{TCS_NOTE}</p>
+          </>
         ) : null}
       </div>
 

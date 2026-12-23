@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { MembershipRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { parseInput } from "@/lib/action-error";
 import { sendEmail, teamInviteEmail } from "@/lib/email";
 import { rateLimit } from "@/lib/rate-limit";
 import { assertCan, requireAgency, type SessionUser } from "@/lib/session";
@@ -54,7 +55,7 @@ async function emailInvite(
  * can share it another way if the email doesn't arrive.
  */
 export async function inviteTeamMemberAction(input: z.input<typeof inviteSchema>) {
-  const data = inviteSchema.parse(input);
+  const data = parseInput(inviteSchema, input);
   const { agencyId, user } = await requireAgency();
   await assertCan("team:invite");
 
@@ -146,7 +147,7 @@ const roleSchema = z.object({
 });
 
 export async function setMemberRoleAction(input: z.input<typeof roleSchema>) {
-  const data = roleSchema.parse(input);
+  const data = parseInput(roleSchema, input);
   const { agencyId, user } = await requireAgency();
   await assertCan("team:setRole");
 

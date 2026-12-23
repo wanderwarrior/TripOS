@@ -123,7 +123,7 @@ export default async function ReportsPage(
               tone="navy"
               sub={`${a.revenue.bookingCount} booking${
                 a.revenue.bookingCount === 1 ? "" : "s"
-              } · avg ${formatINR(a.revenue.avgTripValue)}`}
+              } · avg ${formatINR(a.revenue.avgTripValue)} · before taxes`}
               spark={a.revenue.byMonth.map((m) => m.booked)}
             />
             <Kpi
@@ -131,7 +131,7 @@ export default async function ReportsPage(
               label="Collected"
               value={formatINR(a.revenue.collected)}
               tone="sage"
-              sub={`${formatINR(a.revenue.outstanding)} still outstanding`}
+              sub={`${formatINR(a.revenue.outstanding)} still outstanding, incl. GST/TCS`}
               spark={a.revenue.byMonth.map((m) => m.collected)}
               sparkColor="var(--dv-sage)"
             />
@@ -346,15 +346,17 @@ function RevenueTrendCard({ revenue }: { revenue: RevenueBlock }) {
     label: m.label,
     value: m.collected,
   }));
+  // Against what clients owe with GST and TCS (collected includes them), so
+  // a fully paid book reads 100%, not 107%.
   const collectionRate =
-    revenue.booked > 0
-      ? Math.round((revenue.collected / revenue.booked) * 100)
+    revenue.payable > 0
+      ? Math.floor((revenue.collected / revenue.payable) * 100)
       : 0;
   return (
     <Card
       title="Revenue collected"
       description="Cash in, month by month"
-      hint={revenue.byMonth.length > 0 ? `${collectionRate}% of booked` : undefined}
+      hint={revenue.byMonth.length > 0 ? `${collectionRate}% of payable` : undefined}
     >
       {area.length === 0 ? (
         <p className="text-sm text-muted italic">No bookings in this period.</p>
@@ -365,7 +367,7 @@ function RevenueTrendCard({ revenue }: { revenue: RevenueBlock }) {
               {formatINR(revenue.collected)}
             </span>
             <span className="mb-1 text-[12px] text-muted">
-              of {formatINR(revenue.booked)} booked
+              of {formatINR(revenue.payable)} payable
             </span>
           </div>
           <AreaLine data={area} h={190} />

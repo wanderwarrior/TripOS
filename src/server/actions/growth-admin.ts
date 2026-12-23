@@ -2,7 +2,7 @@
 // Owner console → Growth: ad spend entry, experiments, referral review and
 // promo codes. Platform admins only (env allowlist).
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requirePlatformAdmin } from "@/lib/platform-admin";
@@ -44,6 +44,7 @@ export async function setExperimentsAction(form: FormData) {
   await requirePlatformAdmin();
   const on = EXPERIMENTS.filter((e) => form.get(`exp_${e.id}`) === "on").map((e) => e.id);
   await setActiveExperiments(on);
+  revalidateTag("platform-settings");
   revalidatePath(PAGE);
   revalidatePath("/");
   revalidatePath("/pricing");

@@ -6,7 +6,7 @@ import { getSessionUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Reset password" };
+export const metadata = { title: "Reset password", robots: { index: false, follow: false } };
 
 export default async function ForgotPasswordPage() {
   const u = await getSessionUser();

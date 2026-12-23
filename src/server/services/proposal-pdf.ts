@@ -11,6 +11,7 @@ import { destinationPhoto } from "@/lib/destination-photos";
 import type { ProposalPricing } from "@/types";
 import { composeTerms } from "@/lib/proposal-terms";
 import { comparisonRows, OPTION_BADGES } from "@/lib/package-options";
+import { taxRows } from "@/lib/proposal-taxes";
 import {
   customerPricing,
   itineraryFor,
@@ -59,6 +60,8 @@ export type PdfOptions = {
     badge: string | null;
     total: number | null;
     perPerson: number | null;
+    /** "+ 5% GST + 2% TCS", as on the web option cards; null when no tax applies. */
+    taxTag: string | null;
     selected: boolean;
     highlights: string[];
   }[];
@@ -125,6 +128,7 @@ function pdfOptions(group: OptionGroupView | null, selectedId: string): PdfOptio
       badge: o.badge ? OPTION_BADGES[o.badge] : null,
       total: o.pricing?.total ?? null,
       perPerson: o.pricing?.perPerson ?? null,
+      taxTag: taxRows(o.pricing?.taxes).tag,
       selected: o.id === selected.id,
       highlights: o.highlights,
     })),

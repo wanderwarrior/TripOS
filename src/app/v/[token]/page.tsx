@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import {
@@ -17,8 +18,27 @@ import {
   type VoucherSnapshot,
 } from "@/server/services/vouchers";
 import { formatDate, monogram } from "@/lib/utils";
+import { clientLinkMetadata } from "@/lib/client-link-metadata";
 
 export const dynamic = "force-dynamic";
+
+// The traveller's link preview names the agency and the service. Vouchers
+// carry guest names and phone numbers, so they're never indexed.
+export async function generateMetadata(props: {
+  params: Promise<{ token: string }>;
+}): Promise<Metadata> {
+  const { token } = await props.params;
+  const voucher = await getVoucherByToken(token);
+  if (!voucher) return { title: { absolute: "Travel voucher" }, robots: { index: false, follow: false } };
+  const s = voucher.content as VoucherSnapshot;
+  const agency = s.agency?.name?.trim() || "Your travel agency";
+  const what = CATEGORY_LABEL[s.service?.category ?? ""] ?? "Travel voucher";
+  return clientLinkMetadata({
+    title: `${what} · ${agency}`,
+    description: `${what}${s.trip?.destination ? ` for your ${s.trip.destination} trip` : ""} from ${agency}. Show it at check-in.`,
+    siteName: agency,
+  });
+}
 
 const CATEGORY_LABEL: Record<string, string> = {
   HOTEL: "Hotel voucher",

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { parseInput, UserError } from "@/lib/action-error";
 import { assertCan, requireAgency } from "@/lib/session";
 import { logActivity } from "@/server/helpers/log-activity";
 import { recomputeTripOpsStatus } from "@/server/helpers/trip-ops-status";
@@ -65,10 +66,10 @@ function trimOrNull(s: string | null | undefined) {
 export async function createVendorAssignmentAction(
   input: AssignmentFormInput
 ) {
-  const data = baseSchema.parse(input);
+  const data = parseInput(baseSchema, input);
   const { agencyId } = await requireAgency();
   await assertCan("ops:update");
-  if (!data.vendorId) throw new Error("Pick a vendor");
+  if (!data.vendorId) throw new UserError("Pick a vendor");
   const vendorId = data.vendorId;
 
   const [trip, vendor] = await Promise.all([
@@ -81,8 +82,8 @@ export async function createVendorAssignmentAction(
       select: { id: true, name: true, isActive: true },
     }),
   ]);
-  if (!trip) throw new Error("Trip not found");
-  if (!vendor) throw new Error("Vendor not found");
+  if (!trip) throw new UserError("Trip not found");
+  if (!vendor) throw new UserError("Vendor not found");
 
   const assignment = await prisma.$transaction(async (tx) => {
     const created = await tx.vendorAssignment.create({
@@ -147,7 +148,7 @@ export async function updateVendorAssignmentAction(
   assignmentId: string,
   input: AssignmentFormInput
 ) {
-  const data = baseSchema.parse(input);
+  const data = parseInput(baseSchema, input);
   const { agencyId } = await requireAgency();
   await assertCan("ops:update");
 
@@ -155,14 +156,14 @@ export async function updateVendorAssignmentAction(
     where: { id: assignmentId, trip: { agencyId } },
     select: { id: true, tripId: true, vendorId: true },
   });
-  if (!existing) throw new Error("Assignment not found");
+  if (!existing) throw new UserError("Assignment not found");
   // If the vendor is being changed, it too must belong to the agency.
   if (data.vendorId) {
     const v = await prisma.vendor.findFirst({
       where: { id: data.vendorId, agencyId },
       select: { id: true },
     });
-    if (!v) throw new Error("Vendor not found");
+    if (!v) throw new UserError("Vendor not found");
   }
 
   await prisma.vendorAssignment.update({
@@ -197,7 +198,7 @@ const transitionSchema = z.object({
 export async function transitionVendorAssignmentAction(
   input: z.infer<typeof transitionSchema>
 ) {
-  const data = transitionSchema.parse(input);
+  const data = parseInput(transitionSchema, input);
   const { agencyId } = await requireAgency();
   await assertCan("ops:update");
 
@@ -208,7 +209,7 @@ export async function transitionVendorAssignmentAction(
       trip: { select: { id: true, contactId: true, status: true } },
     },
   });
-  if (!existing) throw new Error("Assignment not found");
+  if (!existing) throw new UserError("Assignment not found");
   if (existing.status === data.status) return { ok: true as const };
 
   await prisma.vendorAssignment.update({
@@ -318,9 +319,9 @@ export async function deleteVendorAssignmentAction(assignmentId: string) {
       _count: { select: { vouchers: true } },
     },
   });
-  if (!existing) throw new Error("Assignment not found");
+  if (!existing) throw new UserError("Assignment not found");
   if (existing._count.vouchers > 0) {
-    throw new Error(
+    throw new UserError(
       "Vouchers exist for this assignment. Cancel instead of deleting."
     );
   }
@@ -361,11 +362,11 @@ export async function restoreVendorAssignmentAction(
     where: { id: snapshot.tripId, agencyId },
     select: { id: true },
   });
-  if (!trip) throw new Error("Trip not found");
+  if (!trip) throw new UserError("Trip not found");
   // The snapshot comes from the browser: its vendor must be this agency's too.
   if (snapshot.vendorId) {
     const vendor = await prisma.vendor.findFirst({ where: { id: snapshot.vendorId, agencyId }, select: { id: true } });
-    if (!vendor) throw new Error("Vendor not found");
+    if (!vendor) throw new UserError("Vendor not found");
   }
 
   const restored = await prisma.vendorAssignment.create({

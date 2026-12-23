@@ -8,6 +8,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { parseInput, UserError } from "@/lib/action-error";
 import { assertCan, requireAgency } from "@/lib/session";
 import { MAX_OPTIONS, OPTION_PRESETS, isOptionBadge, normalizeOverrides, staysOf } from "@/lib/package-options";
 import { genai, type ItineraryContent } from "@/lib/ai";
@@ -20,7 +21,7 @@ async function ownDraft(quoteId: string, agencyId: string) {
     where: { id: quoteId, trip: { agencyId } },
     include: { items: { orderBy: { position: "asc" } } },
   });
-  if (!quote) throw new Error("Quote not found");
+  if (!quote) throw new UserError("Quote not found");
   return quote;
 }
 
@@ -81,8 +82,8 @@ export async function createOptionsAction(quoteId: string, names: string[] = [..
   await requireDelivery(agencyId);
   const clean = z.array(nameSchema).min(2).max(MAX_OPTIONS).parse(names);
   const quote = await ownDraft(quoteId, agencyId);
-  if (quote.status !== "DRAFT") throw new Error("Revert this quote to draft to add options.");
-  if (quote.groupId) throw new Error("This quote already has options.");
+  if (quote.status !== "DRAFT") throw new UserError("Revert this quote to draft to add options.");
+  if (quote.groupId) throw new UserError("This quote already has options.");
   // Mid-tier first in the source? The copied quote keeps the agent's prices;
   // they adjust each option's hotels and costs afterwards.
   await prisma.quote.update({ where: { id: quote.id }, data: { groupId: quote.id, optionName: clean[0], optionPosition: 0 } });
@@ -96,13 +97,13 @@ export async function duplicateOptionAction(quoteId: string, name: string) {
   const { agencyId } = await requireAgency();
   await assertCan("quote:create");
   await requireDelivery(agencyId);
-  const optionName = nameSchema.parse(name);
+  const optionName = parseInput(nameSchema, name);
   const quote = await ownDraft(quoteId, agencyId);
   const groupId = quote.groupId ?? quote.id;
   const count = await prisma.quote.count({ where: { groupId, tripId: quote.tripId } });
-  if (count >= MAX_OPTIONS) throw new Error(`A proposal can offer up to ${MAX_OPTIONS} options.`);
+  if (count >= MAX_OPTIONS) throw new UserError(`A proposal can offer up to ${MAX_OPTIONS} options.`);
   if (!quote.groupId) {
-    if (quote.status !== "DRAFT") throw new Error("Revert this quote to draft to add options.");
+    if (quote.status !== "DRAFT") throw new UserError("Revert this quote to draft to add options.");
     await prisma.quote.update({ where: { id: quote.id }, data: { groupId, optionName: quote.optionName ?? "Option 1", optionPosition: 0 } });
   }
   const created = await copyAsOption(quote, optionName, groupId, Math.max(count, 1));
@@ -121,11 +122,11 @@ export async function updateOptionAction(quoteId: string, input: z.infer<typeof 
   const { agencyId } = await requireAgency();
   await assertCan("quote:update");
   await requireDelivery(agencyId);
-  const data = updateSchema.parse(input);
+  const data = parseInput(updateSchema, input);
   const quote = await ownDraft(quoteId, agencyId);
-  if (!quote.groupId) throw new Error("This quote has no options.");
-  if (quote.status !== "DRAFT" && data.overrides !== undefined) throw new Error("Revert to draft to change what this option includes.");
-  if (quote.status === "ACCEPTED") throw new Error("This option was accepted and can't change.");
+  if (!quote.groupId) throw new UserError("This quote has no options.");
+  if (quote.status !== "DRAFT" && data.overrides !== undefined) throw new UserError("Revert to draft to change what this option includes.");
+  if (quote.status === "ACCEPTED") throw new UserError("This option was accepted and can't change.");
   const badge = data.badge === undefined ? undefined : isOptionBadge(data.badge) ? data.badge : null;
   await prisma.$transaction(async (tx) => {
     // One option per badge.
@@ -165,8 +166,8 @@ export async function removeOptionAction(quoteId: string, keep = false) {
   await assertCan("quote:update");
   await requireDelivery(agencyId);
   const quote = await ownDraft(quoteId, agencyId);
-  if (!quote.groupId) throw new Error("This quote has no options.");
-  if (quote.status === "ACCEPTED") throw new Error("Can't remove the accepted option — cancel its booking first.");
+  if (!quote.groupId) throw new UserError("This quote has no options.");
+  if (quote.status === "ACCEPTED") throw new UserError("Can't remove the accepted option — cancel its booking first.");
   await prisma.$transaction((tx) => removeFromGroup(tx, quote, keep ? "detach" : "delete"));
   revalidateTrip(quote.tripId);
   return { ok: true as const };
@@ -181,12 +182,12 @@ export async function suggestUpgradesAction(quoteId: string): Promise<{ ideas: s
   await assertCan("quote:update");
   await requireDelivery(agencyId);
   const rl = rateLimit(`upgrade-ideas:${agencyId}`, 10, 60_000);
-  if (!rl.ok) throw new Error(`Too many requests. Try again in ${rl.retryAfter}s.`);
+  if (!rl.ok) throw new UserError(`Too many requests. Try again in ${rl.retryAfter}s.`);
   const quote = await prisma.quote.findFirst({
     where: { id: quoteId, trip: { agencyId } },
     include: { trip: { select: { destination: true, days: true, travelers: true, itineraries: { where: { version: 1 }, select: { content: true }, take: 1 } } } },
   });
-  if (!quote) throw new Error("Quote not found");
+  if (!quote) throw new UserError("Quote not found");
   const itinerary = (quote.trip.itineraries[0]?.content ?? null) as ItineraryContent | null;
   const stays = staysOf(itinerary);
   const library = [

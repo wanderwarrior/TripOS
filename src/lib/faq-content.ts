@@ -52,10 +52,10 @@ export const MARKETING_FAQS: FaqItem[] = [
   },
   {
     q: "Can I just use a generic CRM like Zoho or HubSpot instead?",
-    a: "You can, but generic CRMs aren't built for travel — no AI itineraries, no travel proposals, no GST tax invoicing and no vouchers, so you end up bolting on several tools. tripOS is travel-native out of the box, so it works on day one without weeks of configuration.",
+    a: "You can, but generic CRMs aren't built for travel — no AI itineraries, no travel proposals and no vouchers, and GST invoicing sits in a separate tool, so you end up bolting on several tools. tripOS is travel-native out of the box, so it works on day one without weeks of configuration.",
   },
   {
     q: "Can I send proposals and invoices on WhatsApp?",
-    a: "Yes. One tap opens WhatsApp with your branded proposal or GST invoice link and a ready-to-send message, straight to your client's number — no WhatsApp Business API setup needed. Sending directly from tripOS with templates and automations is available on custom plans.",
+    a: "Yes. One tap opens WhatsApp with your branded proposal or GST invoice link and a ready-to-send message, straight to your client's number — nothing to set up, it uses your own WhatsApp.",
   },
 ];

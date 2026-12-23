@@ -23,7 +23,8 @@ export default async function InvoiceDetailPage(
   const params = await props.params;
   const { user, agencyId } = await requireAgency();
   const invoice = await getInvoiceById(params.id);
-  // Tenant-scoped: another agency's invoice (with its cost and margin) is a 404.
+  // Tenant fence: another agency's invoice id is a 404, never a page that
+  // shows its client, totals and cost basis.
   if (!invoice || invoice.agencyId !== agencyId) notFound();
   const settings = await getAgencySettings();
 

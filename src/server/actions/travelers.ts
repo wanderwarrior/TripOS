@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { parseInput, UserError } from "@/lib/action-error";
 import { assertCan, requireAgency } from "@/lib/session";
 
 // An empty string from a form field means "cleared" — coerce to null.
@@ -71,7 +72,7 @@ async function requireLead(contactId: string, agencyId: string) {
     where: { id: contactId, agencyId, deletedAt: null },
     select: { id: true },
   });
-  if (!contact) throw new Error("Contact not found");
+  if (!contact) throw new UserError("Contact not found");
   return contact;
 }
 
@@ -98,7 +99,7 @@ function toData(d: z.infer<typeof travelerSchema>) {
 }
 
 export async function createTravelerAction(input: TravelerInput) {
-  const data = travelerSchema.parse(input);
+  const data = parseInput(travelerSchema, input);
   const { agencyId } = await requireAgency();
   await assertCan("contact:update");
   await requireLead(data.contactId, agencyId);
@@ -122,7 +123,7 @@ export async function updateTravelerAction(
   travelerId: string,
   input: TravelerInput
 ) {
-  const data = travelerSchema.parse(input);
+  const data = parseInput(travelerSchema, input);
   const { agencyId } = await requireAgency();
   await assertCan("contact:update");
 
@@ -130,7 +131,7 @@ export async function updateTravelerAction(
     where: { id: travelerId },
     select: { id: true, contactId: true },
   });
-  if (!existing) throw new Error("Traveller not found");
+  if (!existing) throw new UserError("Traveller not found");
   await requireLead(existing.contactId, agencyId);
 
   if (data.isPrimary) {
@@ -156,7 +157,7 @@ export async function deleteTravelerAction(travelerId: string) {
     where: { id: travelerId },
     select: { id: true, contactId: true },
   });
-  if (!existing) throw new Error("Traveller not found");
+  if (!existing) throw new UserError("Traveller not found");
   await requireLead(existing.contactId, agencyId);
 
   await prisma.traveler.delete({ where: { id: travelerId } });

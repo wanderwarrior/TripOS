@@ -6,23 +6,26 @@ import { z } from "zod";
 import { assertCan } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { siteUrl } from "@/lib/structured-data";
+import { actionError } from "@/lib/action-error";
 import {
   createOrRefreshDraftInvoice,
   issueInvoice,
   cancelInvoice,
   updateDraftInvoice,
 } from "@/server/services/invoices";
+import { invoiceTcs, snapshotTcsPct } from "@/lib/proposal-taxes";
 
-// Tenancy fences. The invoice services look records up by id alone, so every
-// action proves the booking / invoice belongs to the caller's agency first.
-async function assertOwnBooking(bookingId: string, agencyId: string) {
-  const own = await prisma.booking.findFirst({ where: { id: bookingId, trip: { agencyId } }, select: { id: true } });
-  if (!own) throw new Error("Booking not found");
-}
-
-async function assertOwnInvoice(invoiceId: string, agencyId: string) {
-  const own = await prisma.invoice.findFirst({ where: { id: invoiceId, agencyId }, select: { id: true } });
-  if (!own) throw new Error("Invoice not found");
+/**
+ * Tenancy fence: the invoice must belong to the caller's active agency. The
+ * services below take bare ids, so every action checks this first.
+ */
+async function ownInvoice(invoiceId: string, agencyId: string) {
+  const invoice = await prisma.invoice.findFirst({
+    where: { id: invoiceId, agencyId },
+    select: { id: true, booking: { select: { tripId: true } } },
+  });
+  if (!invoice) throw new Error("Invoice not found");
+  return invoice;
 }
 
 const TAX_SCHEMES = ["GST_5_NO_ITC", "GST_18_REGULAR", "EXEMPT"] as const;
@@ -39,9 +42,23 @@ const createSchema = z.object({
 export async function createDraftInvoiceAction(
   input: z.infer<typeof createSchema>
 ) {
+  try {
+    return { ...(await _createDraftInvoiceAction(input)), ok: true as const };
+  } catch (e) {
+    return actionError(e, "Couldn't create the invoice.");
+  }
+}
+
+async function _createDraftInvoiceAction(
+  input: z.infer<typeof createSchema>
+) {
   const user = await assertCan("invoice:create");
   const data = createSchema.parse(input);
-  await assertOwnBooking(data.bookingId, user.activeAgencyId);
+  const booking = await prisma.booking.findFirst({
+    where: { id: data.bookingId, trip: { agencyId: user.activeAgencyId } },
+    select: { id: true },
+  });
+  if (!booking) throw new Error("Booking not found");
   const invoice = await createOrRefreshDraftInvoice({
     bookingId: data.bookingId,
     scheme: data.scheme,
@@ -54,10 +71,20 @@ export async function createDraftInvoiceAction(
 }
 
 export async function issueInvoiceAction(invoiceId: string) {
+  try {
+    return { ...(await _issueInvoiceAction(invoiceId)), ok: true as const };
+  } catch (e) {
+    return actionError(e, "Couldn't issue the invoice.");
+  }
+}
+
+async function _issueInvoiceAction(invoiceId: string) {
   const user = await assertCan("invoice:issue");
-  await assertOwnInvoice(invoiceId, user.activeAgencyId);
+  const own = await ownInvoice(invoiceId, user.activeAgencyId);
   const invoice = await issueInvoice(invoiceId);
   revalidatePath("/invoices");
+  revalidatePath(`/invoices/${invoiceId}`);
+  if (own.booking?.tripId) revalidatePath(`/trips/${own.booking.tripId}`);
   return {
     id: invoice.id,
     invoiceNumber: invoice.invoiceNumber,
@@ -71,12 +98,23 @@ const cancelSchema = z.object({
 });
 
 export async function cancelInvoiceAction(input: z.infer<typeof cancelSchema>) {
+  try {
+    return { ...(await _cancelInvoiceAction(input)), ok: true as const };
+  } catch (e) {
+    return actionError(e, "Couldn't cancel the invoice.");
+  }
+}
+
+async function _cancelInvoiceAction(input: z.infer<typeof cancelSchema>) {
   const user = await assertCan("invoice:cancel");
   const data = cancelSchema.parse(input);
-  await assertOwnInvoice(data.invoiceId, user.activeAgencyId);
-  await cancelInvoice(data.invoiceId, data.reason);
+  const own = await ownInvoice(data.invoiceId, user.activeAgencyId);
+  const result = await cancelInvoice(data.invoiceId, data.reason);
   revalidatePath("/invoices");
-  return { ok: true as const };
+  const tripId = own.booking?.tripId ?? null;
+  if (tripId) revalidatePath(`/trips/${tripId}`);
+  // A discarded draft is deleted, so the client goes back to the trip.
+  return { ok: true as const, discarded: result === null, tripId };
 }
 
 const lineSchema = z.object({
@@ -101,9 +139,19 @@ const updateSchema = z.object({
 export async function updateDraftInvoiceAction(
   input: z.infer<typeof updateSchema>
 ) {
+  try {
+    return { ...(await _updateDraftInvoiceAction(input)), ok: true as const };
+  } catch (e) {
+    return actionError(e, "Couldn't save the draft.");
+  }
+}
+
+async function _updateDraftInvoiceAction(
+  input: z.infer<typeof updateSchema>
+) {
   const user = await assertCan("invoice:update");
   const data = updateSchema.parse(input);
-  await assertOwnInvoice(data.invoiceId, user.activeAgencyId);
+  await ownInvoice(data.invoiceId, user.activeAgencyId);
   const invoice = await updateDraftInvoice({
     invoiceId: data.invoiceId,
     scheme: data.scheme,
@@ -140,6 +188,7 @@ export async function getInvoiceShareMessageAction(invoiceId: string) {
       shareToken: true,
       invoiceNumber: true,
       grandTotal: true,
+      recipientSnapshot: true,
       booking: {
         select: { trip: { select: { contact: { select: { name: true, phone: true } } } } },
       },
@@ -168,7 +217,7 @@ export async function getInvoiceShareMessageAction(invoiceId: string) {
     style: "currency",
     currency: "INR",
     maximumFractionDigits: 0,
-  }).format(invoice.grandTotal);
+  }).format(invoiceTcs(invoice.grandTotal, snapshotTcsPct(invoice.recipientSnapshot))?.payable ?? invoice.grandTotal);
   const message =
     `Hi ${first}, here is your invoice ${invoice.invoiceNumber ?? ""} from ${agency} for ${amount}.`.replace(/\s+\./, ".") +
     `\n\nView or download: ${url}`;

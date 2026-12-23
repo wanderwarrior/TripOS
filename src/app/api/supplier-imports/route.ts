@@ -5,6 +5,7 @@
 import { trackMilestone } from "@/server/services/growth";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { genai } from "@/lib/ai";
 import { can, getSessionUser } from "@/lib/session";
 import { rateLimit } from "@/lib/rate-limit";
 import { draftFromExtraction } from "@/lib/supplier-import/model";
@@ -65,6 +66,10 @@ export async function POST(req: NextRequest) {
     fileName = safeFileName(file.name);
     if (kind === "PDF") {
       const read = await pdfText(bytes);
+      // Say so now, rather than opening an empty review that blames a scan.
+      if (read.unreadable === "locked") return fail("This PDF is password-protected. Open it, save or print it as a new PDF without a password, and upload that.");
+      // Gemini (when configured) may still read a PDF pdf.js can't open; without it nothing can.
+      if (read.unreadable === "damaged" && !genai) return fail("We couldn't open this PDF; it may be damaged or incomplete. Download it again from the supplier's email, or paste the quotation's text instead.");
       if (read.pages > MAX_PDF_PAGES) return fail(`That PDF has ${read.pages} pages. Upload the quotation pages only (up to ${MAX_PDF_PAGES}).`);
       text = read.text.slice(0, MAX_TEXT_CHARS);
       pages = read.pages || null;

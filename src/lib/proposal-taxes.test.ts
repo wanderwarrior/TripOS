@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isOverseasDestination } from "./destination-region";
-import { OVERSEAS_TCS_PCT, amountDue, proposalTaxes, taxRows } from "./proposal-taxes";
+import { OVERSEAS_TCS_PCT, amountDue, bookingDue, invoiceTcs, paymentTypeFor, proposalTaxes, snapshotTcsPct, taxRows } from "./proposal-taxes";
 
 describe("isOverseasDestination", () => {
   it("recognises overseas trips", () => {
@@ -90,5 +90,83 @@ describe("amountDue", () => {
   it("leaves service-fee GST to the invoice", () => {
     const fee = proposalTaxes(100000, { gstin: "x", basis: "MARGIN_ONLY" });
     expect(amountDue(100000, 0, fee)).toEqual({ payable: 100000, pending: 100000, note: null });
+  });
+});
+
+describe("bookingDue (one balance for the trip page, webhook and reports)", () => {
+  const gst = { gstin: "08AAAAA0000A1Z5", scheme: "GST_5_NO_ITC" as const, basis: "FULL_AMOUNT" as const };
+  it("adds GST and TCS on an overseas package before any invoice", () => {
+    // 1,05,500 + 5,275 GST = 1,10,775; TCS 2% = 2,215.5 → 2,216.
+    const d = bookingDue({ totalAmount: 105500, paidAmount: 50000, categories: ["Package"] }, { ...gst, overseas: true });
+    expect(d).toEqual({ payable: 112991, pending: 62991, note: "incl. 5% GST + 2% TCS" });
+  });
+  it("adds no TCS to flights-only or domestic bookings", () => {
+    expect(bookingDue({ totalAmount: 50000, paidAmount: 0, categories: ["Flights"] }, { ...gst, overseas: true }).payable).toBe(52500);
+    expect(bookingDue({ totalAmount: 50000, paidAmount: 0, categories: ["Hotel"] }, { ...gst, overseas: false }).payable).toBe(52500);
+  });
+  it("follows the TCS rate frozen on the invoice, not today's destination check", () => {
+    const base = { totalAmount: 100000, paidAmount: 0, categories: ["Package"] };
+    // Invoice froze "no TCS" although the destination now reads overseas.
+    expect(bookingDue({ ...base, invoice: { status: "ISSUED", grandTotal: 105000, tcsPct: null } }, { ...gst, overseas: true }).payable).toBe(105000);
+    // Invoice froze 2% although the destination was since edited to India.
+    expect(bookingDue({ ...base, invoice: { status: "ISSUED", grandTotal: 105000, tcsPct: 2 } }, { ...gst, overseas: false }).payable).toBe(107100);
+    // Old invoices (no frozen rate) fall back to the destination.
+    expect(bookingDue({ ...base, invoice: { status: "ISSUED", grandTotal: 105000 } }, { ...gst, overseas: true }).payable).toBe(107100);
+  });
+  it("ignores a cancelled invoice", () => {
+    const d = bookingDue({ totalAmount: 100000, paidAmount: 0, categories: [], invoice: { status: "CANCELLED", grandTotal: 999999, tcsPct: null } }, gst);
+    expect(d.payable).toBe(105000);
+  });
+  it("never shows a negative balance after an overpayment", () => {
+    expect(bookingDue({ totalAmount: 100000, paidAmount: 120000, categories: [] }, {}).pending).toBe(0);
+  });
+  it("matches the proposal's payable exactly for odd totals (no ₹1 drift)", () => {
+    for (const total of [1, 99, 10010, 105501, 285600, 1234567]) {
+      const proposal = proposalTaxes(total, { ...gst, overseas: true, packageLike: true })!;
+      expect(bookingDue({ totalAmount: total, paidAmount: 0, categories: ["Hotel"] }, { ...gst, overseas: true }).payable, String(total)).toBe(proposal.payable);
+    }
+  });
+});
+
+describe("paymentTypeFor", () => {
+  it("is FINAL only when the payable is covered", () => {
+    expect(paymentTypeFor(0, 100000, 105000)).toBe("ADVANCE");
+    expect(paymentTypeFor(0, 105000, 105000)).toBe("FINAL");
+    expect(paymentTypeFor(40000, 60000, 105000)).toBe("PARTIAL");
+    expect(paymentTypeFor(40000, 65000, 105000)).toBe("FINAL");
+    expect(paymentTypeFor(40000, 70000, 105000)).toBe("FINAL"); // overpaid
+  });
+  it("never calls a payment FINAL against a zero payable", () => {
+    expect(paymentTypeFor(0, 500, 0)).toBe("ADVANCE");
+  });
+});
+
+describe("invoice TCS", () => {
+  it("is collected on top of the invoice value, rounded to the rupee", () => {
+    expect(invoiceTcs(110775, 2)).toEqual({ ratePct: 2, amount: 2216, payable: 112991 });
+    expect(invoiceTcs(299880, 2)).toEqual({ ratePct: 2, amount: 5998, payable: 305878 });
+    expect(invoiceTcs(110775, null)).toBeNull();
+    expect(invoiceTcs(0, 2)).toBeNull();
+  });
+  it("reads the frozen rate from the recipient snapshot", () => {
+    expect(snapshotTcsPct({ name: "A", tcsPct: 2 })).toBe(2);
+    expect(snapshotTcsPct({ name: "A", tcsPct: null })).toBeNull();
+    expect(snapshotTcsPct({ name: "A" })).toBeUndefined();
+    expect(snapshotTcsPct(null)).toBeUndefined();
+  });
+  it("invoice + TCS equals the proposal's total payable", () => {
+    const p = proposalTaxes(105500, { gstin: "x", overseas: true })!;
+    // Invoice grand total on full amount = total + GST.
+    expect(invoiceTcs(p.totalWithGst, OVERSEAS_TCS_PCT)!.payable).toBe(p.payable);
+  });
+});
+
+describe("Indian places with overseas nicknames", () => {
+  it("get no TCS", () => {
+    for (const d of ["Adi Kailash & Om Parvat", "Khajjiar (Mini Switzerland)", "Spiti - Little Tibet", "Coorg, Scotland of the East"]) {
+      expect(isOverseasDestination(d), d).toBe(false);
+    }
+    expect(isOverseasDestination("Kailash Mansarovar")).toBe(true);
+    expect(isOverseasDestination("Switzerland & Paris")).toBe(true);
   });
 });

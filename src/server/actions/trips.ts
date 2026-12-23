@@ -7,6 +7,7 @@ import { getOrCreateSubscription, isPreview, withGeneration } from "@/server/ser
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { parseInput, UserError } from "@/lib/action-error";
 import { assertCan, requireAgency } from "@/lib/session";
 import { generateItineraryAI, generateTripFromBriefAI } from "@/lib/ai";
 import { attachTripPhotos } from "@/server/services/trip-photos";
@@ -60,7 +61,7 @@ async function nextStep(tripId: string, agencyId: string, onboarding?: boolean) 
 }
 
 export async function createTripAction(input: CreateTripInput) {
-  const data = tripSchema.parse(input);
+  const data = parseInput(tripSchema, input);
   const user = await assertCan("trip:create");
 
   // A trip can stand alone — no contact required. It stays fully tracked
@@ -114,7 +115,7 @@ export async function createTripAction(input: CreateTripInput) {
     // activities) back onto the AI's prose days. The model writes title /
     // summary / activities but never echoes agent-owned facts — without this
     // the proposal would lose the exact cities and meal chips the agent set.
-    if (!content.days.length) throw new Error("No itinerary generated. Please try again.");
+    if (!content.days.length) throw new UserError("No itinerary generated. Please try again.");
     const plans = data.dayPlans;
     const merged =
       plans && plans.length > 0
@@ -182,7 +183,7 @@ export type CreateTripFromBriefInput = z.infer<typeof briefSchema>;
 export async function createTripFromBriefAction(
   input: CreateTripFromBriefInput
 ) {
-  const data = briefSchema.parse(input);
+  const data = parseInput(briefSchema, input);
   const user = await assertCan("trip:create");
 
   // Verify any supplied contactId belongs to this agency — same fence as
@@ -202,7 +203,7 @@ export async function createTripFromBriefAction(
 
   const trip = await withGeneration(user.activeAgencyId, async () => {
     const result = await generateTripFromBriefAI(data.brief);
-    if (!result.itinerary.days.length) throw new Error("No itinerary generated. Please try again.");
+    if (!result.itinerary.days.length) throw new UserError("No itinerary generated. Please try again.");
     const photos = await attachTripPhotos(result.itinerary, result.trip.destination);
 
     return prisma.trip.create({
@@ -393,7 +394,7 @@ export async function markTripStartedAction(tripId: string) {
     where: { id: tripId, agencyId },
     select: { id: true, contactId: true, status: true },
   });
-  if (!trip) throw new Error("Trip not found");
+  if (!trip) throw new UserError("Trip not found");
   if (trip.status === "IN_PROGRESS") return { ok: true as const };
 
   await prisma.trip.update({
@@ -421,7 +422,7 @@ export async function markTripCompletedAction(tripId: string) {
     where: { id: tripId, agencyId },
     select: { id: true, contactId: true, status: true },
   });
-  if (!trip) throw new Error("Trip not found");
+  if (!trip) throw new UserError("Trip not found");
   if (trip.status === "COMPLETED") return { ok: true as const };
 
   await prisma.trip.update({
@@ -444,12 +445,12 @@ export async function markTripCompletedAction(tripId: string) {
 
 export async function setTripStyle(tripId: string, style: string | null) {
   const user = await assertCan("trip:update");
-  if (style !== null && !TRIP_STYLES.some(s => s.id === style)) throw new Error("Unknown proposal style");
+  if (style !== null && !TRIP_STYLES.some(s => s.id === style)) throw new UserError("Unknown proposal style");
   const changed = await prisma.trip.updateMany({
     where: { id: z.string().min(1).parse(tripId), agencyId: user.activeAgencyId, deletedAt: null },
     data: { proposalStyle: style },
   });
-  if (!changed.count) throw new Error("Trip unavailable");
+  if (!changed.count) throw new UserError("Trip unavailable");
   revalidatePath(`/trips/${tripId}`, "layout");
 }
 
