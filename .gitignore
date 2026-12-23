@@ -10,3 +10,6 @@ dist
 *.log
 prisma/migrations
 public/uploads
+
+# Local marketing renders, audit screenshots and internal audit docs (repo is public)
+demo-video/
