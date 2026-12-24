@@ -45,6 +45,11 @@ export function SeoLanding({ slug, option }: { slug: string; option?: string }) 
   return <Render l={l} option={option} />;
 }
 
+/** Sign-up from a page about one feature opens that feature (e.g. importing a quote). */
+function signupHref(l: SeoLandingContent): string {
+  return l.signupNext ? `/signup?next=${encodeURIComponent(l.signupNext)}` : "/signup";
+}
+
 function Render({ l, option }: { l: SeoLandingContent; option?: string }) {
   return (
     <>
@@ -71,7 +76,7 @@ function Render({ l, option }: { l: SeoLandingContent; option?: string }) {
         </p>
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
           <Link
-            href="/signup"
+            href={signupHref(l)}
             className="inline-flex items-center gap-2 rounded-[8px] bg-inkwash px-6 py-3 text-sm font-medium text-[var(--on-dark)] hover:bg-inkwash/90 transition-colors"
           >
             Start free trial
@@ -160,7 +165,7 @@ function Render({ l, option }: { l: SeoLandingContent; option?: string }) {
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <Link
-              href="/signup"
+              href={signupHref(l)}
               className="inline-flex items-center gap-2 rounded-[8px] bg-paper px-6 py-3 text-sm font-medium text-ink hover:bg-paper-2 transition-colors"
             >
               Start your free trial

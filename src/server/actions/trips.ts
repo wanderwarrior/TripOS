@@ -9,7 +9,9 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { parseInput, UserError } from "@/lib/action-error";
 import { assertCan, requireAgency } from "@/lib/session";
-import { departureDayPlans, generateItineraryAI, generateTripFromBriefAI, withNightlyMeals } from "@/lib/ai";
+import { departureDayPlans, generateItineraryAI, generateTripFromBriefAI, planInclusions, withNightlyMeals, type ItineraryContent } from "@/lib/ai";
+import { statedTerms } from "@/lib/brief-facts";
+import { normalizeParty } from "@/lib/travel-party";
 import { attachTripPhotos } from "@/server/services/trip-photos";
 import { logActivity } from "@/server/helpers/log-activity";
 import { recomputeContactStatus } from "@/server/helpers/contact-status";
@@ -35,7 +37,7 @@ const tripSchema = z.object({
   travelers: z.coerce.number<number>().int().min(1).max(40),
   startDate: z.string().optional().nullable(),
   budget: z.coerce.number<number>().int().min(0).optional().nullable(),
-  travelType: z.enum(["Luxury", "Budget", "Family", "Honeymoon"]),
+  travelType: z.enum(["Leisure", "Luxury", "Budget", "Family", "Honeymoon"]),
   pace: z.enum(["Relaxed", "Moderate", "Packed"]).default("Moderate"),
   hotelType: z
     .enum(["Boutique", "Luxury Resort", "Heritage", "Villa", "Standard"])
@@ -45,6 +47,14 @@ const tripSchema = z.object({
   contactId: z.string().optional().nullable(),
   /** Optional per-day route/meal/activity plan from the Quick wizard. */
   dayPlans: z.array(dayPlanSchema).max(30).optional(),
+  /** Who is travelling, from the wizard (kept with the itinerary). */
+  party: z
+    .object({
+      adults: z.number().int().min(1).max(40),
+      children: z.number().int().min(0).max(40),
+      childAges: z.array(z.number().int().min(0).max(17)).max(40).default([]),
+    })
+    .optional(),
   /** Set by /welcome: open the trip with the first-itinerary celebration. */
   onboarding: z.boolean().optional(),
 });
@@ -141,9 +151,21 @@ export async function createTripAction(input: CreateTripInput) {
           }
         : content;
 
+    // What the price covers: anything the agent wrote ("excluding flights"),
+    // then the plan's own stays, meals and sightseeing. And who is travelling,
+    // when it adds up to the head count.
+    const stated = statedTerms(data.notes ?? "");
+    const party = normalizeParty(data.party);
+    const planned: ItineraryContent = {
+      ...merged,
+      inclusions: [...stated.inclusions, ...planInclusions(merged.days, stated.inclusions)],
+      exclusions: stated.exclusions,
+      ...(party && party.adults + party.children === trip.travelers ? { party } : {}),
+    };
+
     // A photo on the cover and every day (stock photos copied to our storage,
     // bundled destination photos if the photo service is slow or down).
-    const withPhotos = await attachTripPhotos(merged, trip.destination);
+    const withPhotos = await attachTripPhotos(planned, trip.destination);
 
     return prisma.trip.create({ data: {
       ...trip, itineraries: { create: { version: 1, content: withPhotos as unknown as object } },

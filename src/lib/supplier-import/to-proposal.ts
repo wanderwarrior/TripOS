@@ -8,6 +8,7 @@ import { inferMealsFromPlan, mealsByNight, type ItineraryContent, type Itinerary
 import { itemCostFromSource, type PricingItem } from "@/types";
 import { MAX_OPTIONS, type OptionOverrides } from "@/lib/package-options";
 import { normalizeMealPlan } from "@/lib/meal-plans";
+import { normalizeParty } from "@/lib/travel-party";
 import { optionNames, payingTravellers, unitsFor, type ImportDraft, type ImportHotel, type ImportIssue, type ImportPriceLine } from "./model";
 import { findLeaks, scrubCustomerText, scrubList, type Leak } from "./sanitize";
 
@@ -32,6 +33,8 @@ export type ProposalPlan = {
     travelers: number;
     startDate: string | null;
     notes: string | null;
+    /** A supplier quote doesn't say what kind of trip it is: neutral, never "Luxury". */
+    travelType: string;
   };
   itinerary: ItineraryContent;
   options: PlannedOption[];
@@ -298,6 +301,7 @@ export function planProposal(draft: ImportDraft): ProposalPlan {
     inclusions: [...listed, ...addedInclusions],
     exclusions: scrubList(draft.exclusions, sup),
     policies: policies && (policies.cancellation.length || policies.payment.length || policies.notes.length) ? policies : null,
+    party: normalizeParty(draft.travellers),
   };
 
   // --- priced options ---
@@ -419,6 +423,7 @@ export function planProposal(draft: ImportDraft): ProposalPlan {
       travelers: travellers ?? 1,
       startDate: draft.trip.startDate,
       notes: null,
+      travelType: "Leisure",
     },
     itinerary,
     options,

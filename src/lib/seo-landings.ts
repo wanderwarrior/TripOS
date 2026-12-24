@@ -24,6 +24,8 @@ export type SeoLandingContent = {
   related: { label: string; href: string }[];
   /** A labelled sample of the feature, shown under the hero. */
   showcase?: "supplier-import" | "package-options";
+  /** Where sign-up from this page opens (see signupLanding), instead of /welcome. */
+  signupNext?: string;
 };
 
 const RELATED_COMMON = [
@@ -1270,6 +1272,7 @@ export const SEO_LANDINGS: SeoLandingContent[] = [
   {
     slug: "supplier-quote-to-proposal",
     showcase: "supplier-import",
+    signupNext: "/imports/new",
     metaTitle: "Turn a DMC / Supplier Quote PDF into Your Branded Proposal | tripOS",
     metaDescription:
       "Upload a DMC or supplier quotation (PDF, scan, photo or WhatsApp text). tripOS reads it, you review every field, add your markup and send a proposal under your own brand.",

@@ -11,6 +11,8 @@ import {
   uncompleteTaskAction,
 } from "@/server/actions/tasks";
 import { cn, formatDate } from "@/lib/utils";
+import { snoozedDue } from "@/lib/snooze";
+import { errorMessage } from "@/lib/action-error";
 
 export type FollowUpRowData = {
   id: string;
@@ -38,11 +40,17 @@ export function FollowUpRow({ task }: { task: FollowUpRowData }) {
   }
 
   function snoozeOne() {
-    const next = new Date();
-    next.setDate(next.getDate() + 1);
+    // A day on from when it's due (or from now, if overdue).
+    const next = snoozedDue(task.dueAt);
     startTransition(async () => {
-      await snoozeTaskAction(task.id, next.toISOString());
-      toast.success("Snoozed to tomorrow");
+      try {
+        await snoozeTaskAction(task.id, next.toISOString());
+        toast.success(
+          `Moved to ${next.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}`
+        );
+      } catch (e) {
+        toast.error(errorMessage(e, "Couldn’t snooze this follow-up."));
+      }
     });
   }
 

@@ -10,6 +10,12 @@ import { getGoogleConnection, hasScope } from "@/lib/google/connection";
 import { loadProposalData } from "@/server/services/proposal-data";
 import { TripDesignControl } from "@/components/proposals/trip-design-control";
 import { OptionComparison } from "@/components/proposals/option-comparison";
+import { isOfferable } from "@/lib/package-options";
+import { proposalChecks } from "@/lib/proposal-checks";
+import { pricingStateOf } from "@/lib/quote-pricing";
+import { hasYoungTravellers, partyFor } from "@/lib/travel-party";
+import { supplierRatesEnd } from "@/server/services/proposal-validity";
+import { computePricing } from "@/types";
 
 export const dynamic = "force-dynamic";
 
@@ -43,10 +49,32 @@ export default async function PreviewPage(
   const pricing = data.pricing;
   const proposalAgency = data.agency;
   const group = data.options;
-  // With options, the message quotes the lowest per-person price.
+  // With options, the message quotes the lowest per-person price; none when
+  // children travel (their prices differ, so a per-head figure would mislead).
+  const party = partyFor(data.itinerary, trip.travelers);
+  const perHead = !hasYoungTravellers(party);
   const fromPerPerson = group
     ? Math.min(...group.options.map((o) => o.pricing?.perPerson ?? Infinity))
     : null;
+
+  // Before you send: prices, margin, look-alike options, inclusions, the
+  // supplier's dates and team notes (agent-only; never on the proposal).
+  const offered = quote
+    ? quote.groupId
+      ? trip.quotes.filter((q) => q.groupId === quote.groupId && isOfferable(q.status)).sort((a, b) => a.optionPosition - b.optionPosition)
+      : [quote]
+    : [];
+  const checks = quote
+    ? proposalChecks({
+        quotes: offered.map((q) => {
+          const s = computePricing(pricingStateOf(q));
+          return { name: q.optionName, items: q.items.map((i) => ({ label: i.label, cost: i.cost })), totalCost: s.totalCost, sellingPrice: s.sellingPrice };
+        }),
+        options: group?.options ?? null,
+        itinerary: data.itinerary,
+        supplierRatesEnd: await supplierRatesEnd(quote.sourceImportId, agencyId),
+      })
+    : undefined;
 
   return (
     <div className="min-h-screen bg-canvas">
@@ -60,7 +88,7 @@ export default async function PreviewPage(
             <span className="hidden sm:inline">Back to workspace</span>
             <span className="sm:hidden">Back</span>
           </Link>
-          <div className="flex min-w-0 max-w-full items-center gap-2 overflow-x-auto">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">
           {data.itinerary && (
             <TripDesignControl tripId={trip.id} data={data} value={template} canEdit={canEdit} onPreviewPage />
           )}
@@ -76,7 +104,8 @@ export default async function PreviewPage(
             destination={trip.destination}
             agencyName={proposalAgency.name}
             total={pricing?.total ?? null}
-            perPerson={fromPerPerson !== null && Number.isFinite(fromPerPerson) ? fromPerPerson : pricing?.perPerson ?? null}
+            perPerson={!perHead ? null : fromPerPerson !== null && Number.isFinite(fromPerPerson) ? fromPerPerson : pricing?.perPerson ?? null}
+            checks={checks}
             optionCount={group?.options.length ?? 0}
             version={quote?.version ?? null}
             validityDays={14}
@@ -124,6 +153,7 @@ export default async function PreviewPage(
               selectedId={quote?.id ?? group.selectedId}
               acceptedId={group.acceptedId}
               travelers={data.trip.travelers}
+              party={party}
               hrefFor={(id) => `/trips/${trip.id}/preview?option=${encodeURIComponent(id)}`}
             />
           </div>

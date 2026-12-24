@@ -15,6 +15,8 @@ export type CampaignPage = {
   headline: string;
   sub: string;
   picture: "supplier" | "options" | "enquiry";
+  /** Where sign-up from this page opens (see signupLanding), instead of /welcome. */
+  signupNext?: string;
   points: { title: string; body: string }[];
   /** Live demo: the no-signup itinerary generator. */
   demo?: boolean;
@@ -28,6 +30,7 @@ export type CampaignPage = {
 export const CAMPAIGN_PAGES: CampaignPage[] = [
   {
     slug: "supplier-pdf",
+    signupNext: "/imports/new",
     title: "Supplier PDF to your branded proposal",
     eyebrow: "For travel agents who resell DMC packages",
     headline: "Your supplier's PDF in. Your branded proposal out.",

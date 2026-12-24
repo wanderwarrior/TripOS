@@ -123,6 +123,7 @@ export async function convertImportAction(input: z.infer<typeof convertSchema>) 
             destination: plan.trip.destination,
             days: plan.trip.days,
             travelers: plan.trip.travelers,
+            travelType: plan.trip.travelType,
             startDate: plan.trip.startDate ? new Date(plan.trip.startDate) : null,
             notes: plan.trip.notes,
             itineraries: { create: { version: 1, content: content as unknown as object } },

@@ -22,6 +22,7 @@ import {
 } from "@/server/actions/google-share";
 import { SendProposalDialog } from "@/components/quotes/send-proposal-dialog";
 import { errorMessage } from "@/lib/action-error";
+import type { ProposalCheck } from "@/lib/proposal-checks";
 
 export function PreviewActions({
   tripId,
@@ -43,6 +44,7 @@ export function PreviewActions({
   shareToken,
   optionCount,
   quoteStatus = null,
+  checks,
 }: {
   tripId: string;
   quoteId?: string | null;
@@ -64,6 +66,8 @@ export function PreviewActions({
   validUntil?: string | null;
   shareToken?: string | null;
   optionCount?: number;
+  /** Before-you-send checks for the send dialog (see lib/proposal-checks). */
+  checks?: ProposalCheck[];
 }) {
   const router = useRouter();
   const [copied, setCopied] = useState(false);
@@ -161,7 +165,8 @@ export function PreviewActions({
   }
 
   return (
-    <div className="flex items-center gap-2">
+    // Wraps on a phone, with Send first, instead of scrolling it off-screen.
+    <div className="flex flex-wrap items-center justify-end gap-2">
       <Button variant="outline" size="sm" onClick={copyLink} disabled={busy}>
         {copied ? (
           <Check className="h-3.5 w-3.5" />
@@ -227,8 +232,9 @@ export function PreviewActions({
           shareToken={shareToken}
           optionCount={optionCount}
           quoteStatus={quoteStatus}
+          checks={checks}
           trigger={
-            <Button variant="accent" size="sm">
+            <Button variant="accent" size="sm" className="order-first sm:order-none">
               <Send className="h-3.5 w-3.5" />
               Send proposal
             </Button>

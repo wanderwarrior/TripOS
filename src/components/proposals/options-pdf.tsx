@@ -56,10 +56,11 @@ export function OptionsPdf({
           >
             {o.badge ? <Text style={{ fontFamily: bold, fontSize: 7, letterSpacing: 1, textTransform: "uppercase", color: accent }}>{o.badge}</Text> : null}
             <Text style={{ fontFamily: display, fontSize: 13, color: ink, marginTop: o.badge ? 2 : 0 }}>{clean(o.name)}</Text>
-            {o.perPerson !== null ? (
+            {o.total !== null ? (
               <>
-                <Text style={{ fontFamily: bold, fontSize: 12, color: ink, marginTop: 5 }}>{rs(o.perPerson)}</Text>
-                <Text style={{ fontSize: 7.5, color: muted }}>per person · {rs(o.total ?? 0)} total</Text>
+                {/* No per-person figure when children travel: their prices differ. */}
+                <Text style={{ fontFamily: bold, fontSize: 12, color: ink, marginTop: 5 }}>{rs(o.perPerson ?? o.total)}</Text>
+                <Text style={{ fontSize: 7.5, color: muted }}>{o.perPerson !== null ? `per person · ${rs(o.total)} total` : "total"}</Text>
                 {o.taxTag ? <Text style={{ fontSize: 7.5, color: muted }}>{o.taxTag}</Text> : null}
               </>
             ) : (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeCallbackPath } from "./safe-redirect";
+import { safeCallbackPath, signupLanding } from "./safe-redirect";
 
 describe("safeCallbackPath", () => {
   it("returns the in-app page someone was opening", () => {
@@ -26,5 +26,14 @@ describe("safeCallbackPath", () => {
     expect(safeCallbackPath("/api/auth/signout")).toBeNull();
     expect(safeCallbackPath("")).toBeNull();
     expect(safeCallbackPath(null)).toBeNull();
+  });
+});
+
+describe("signupLanding", () => {
+  it("opens only known first pages after sign-up", () => {
+    expect(signupLanding("/imports/new")).toBe("/imports/new");
+    expect(signupLanding("/settings/billing")).toBeNull();
+    expect(signupLanding("https://evil.example/imports/new")).toBeNull();
+    expect(signupLanding(null)).toBeNull();
   });
 });

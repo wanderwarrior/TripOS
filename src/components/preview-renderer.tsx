@@ -30,6 +30,7 @@ import {
   formatStopSummary,
 } from "@/lib/segment-format";
 import { validUntilOf } from "@/lib/proposal-validity";
+import { hasYoungTravellers, partyFor, partyLabel, type TravelParty } from "@/lib/travel-party";
 
 type Trip = {
   destination: string;
@@ -239,6 +240,7 @@ export function PreviewRenderer({
     : null;
 
   const startDate = trip.startDate ? new Date(trip.startDate) : null;
+  const party = partyFor(itinerary, trip.travelers);
   const agencyName = agency?.name?.trim() || "tripOS";
   const b = resolveBranding(branding);
   // Smart logo fallback: variant → primary → monogram (handled by <Seal>).
@@ -267,6 +269,7 @@ export function PreviewRenderer({
         version={meta?.version}
         branding={b}
         recipientName={recipientName ?? null}
+        party={party}
       />
 
       {!coverOnly && <>
@@ -292,7 +295,7 @@ export function PreviewRenderer({
         <Inclusions included={included} excluded={excluded} />
       )}
 
-      {pricing && <Investment pricing={pricing} meta={meta} />}
+      {pricing && <Investment pricing={pricing} meta={meta} party={party} />}
 
       {b.showTerms && agency?.terms?.trim() ? (
         <Terms terms={agency.terms} />
@@ -331,6 +334,7 @@ function Cover({
   version,
   branding,
   recipientName,
+  party,
 }: {
   trip: Trip;
   startDate: Date | null;
@@ -341,6 +345,7 @@ function Cover({
   version?: number;
   branding: ResolvedBranding;
   recipientName: string | null;
+  party: TravelParty | null;
 }) {
   const hasCover = !!coverImageUrl && branding.coverStyle === "photo";
   const range = dateRangeOf(startDate, trip.days);
@@ -395,8 +400,8 @@ function Cover({
           </div>
           <div className="cover-title">{trip.destination}</div>
           <div className="cover-sub">
-            A {trip.days}-day {trip.travelType.toLowerCase()} journey, crafted
-            with care from first light to last sunset.
+            A {trip.days}-day {trip.travelType.toLowerCase()} journey, planned
+            day by day.
           </div>
           {recipientName ? (
             <div className="cover-prepared">
@@ -426,8 +431,19 @@ function Cover({
                 <Users /> Travellers
               </div>
               <div className="v">
-                {trip.travelers}
-                <small> guests</small>
+                {party && hasYoungTravellers(party) ? (
+                  <>
+                    {party.adults}
+                    <small> {party.adults === 1 ? "adult" : "adults"} · </small>
+                    {party.children + party.infants}
+                    <small> {party.children + party.infants === 1 ? "child" : "children"}</small>
+                  </>
+                ) : (
+                  <>
+                    {trip.travelers}
+                    <small> guests</small>
+                  </>
+                )}
               </div>
             </div>
             <div className="cmeta">
@@ -474,9 +490,7 @@ function Overview({
 }) {
   const lead =
     summary?.trim() ||
-    `A ${trip.days}-day ${trip.travelType.toLowerCase()} journey across ${
-      trip.destination
-    } — every stay hand-picked, every transfer private, nothing rushed.`;
+    `A ${trip.days}-day ${trip.travelType.toLowerCase()} journey across ${trip.destination}, planned day by day below.`;
   const hasIndex = showIndex && itinerary && itinerary.days.length > 0;
 
   return (
@@ -840,9 +854,11 @@ function Inclusions({
 function Investment({
   pricing,
   meta,
+  party,
 }: {
   pricing: ProposalPricing;
   meta?: ProposalMeta;
+  party: TravelParty | null;
 }) {
   const validUntil = validUntilOf(meta);
   const tax = taxRows(pricing.taxes, formatINR);
@@ -858,12 +874,15 @@ function Investment({
         <div>
           <div className="invest-eyb">The Investment</div>
           <div className="invest-total">{formatINR(pricing.total)}</div>
-          {pricing.travelers > 1 && (
+          {/* Children's prices differ: a per-person figure would mislead. */}
+          {hasYoungTravellers(party) ? (
+            <div className="invest-pp">For {partyLabel(party!)}</div>
+          ) : pricing.travelers > 1 ? (
             <div className="invest-pp">
-              {formatINR(pricing.perPerson)} per person · {pricing.travelers}{" "}
-              travellers
+              {formatINR(pricing.perPerson)} per person ·{" "}
+              {party ? partyLabel(party) : `${pricing.travelers} travellers`}
             </div>
-          )}
+          ) : null}
           {tax.short && <div className="invest-pp">{tax.short}</div>}
           <p className="invest-valid">
             All amounts in Indian Rupees, inclusive of applicable service

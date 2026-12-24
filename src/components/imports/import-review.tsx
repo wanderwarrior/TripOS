@@ -609,7 +609,7 @@ export function ImportReview(p: Props) {
               </div>
               <ListBox c={c} key={`exc-${p.id}`} path="exclusions" label="Not included" hint="one per line" value={draft.exclusions} onChange={(v) => edit((d) => void (d.exclusions = v))} />
               <ListBox c={c} key={`can-${p.id}`} path="cancellationPolicy" label="Cancellation policy" hint="shown to the customer" value={draft.cancellationPolicy} onChange={(v) => edit((d) => void (d.cancellationPolicy = v))} />
-              <ListBox c={c} key={`not-${p.id}`} path="importantNotes" label="Good to know" hint="visas, check-in, local fees" value={draft.importantNotes} onChange={(v) => edit((d) => void (d.importantNotes = v))} />
+              <ListBox c={c} key={`not-${p.id}`} path="importantNotes" label="Good to know" hint="visas, check-in, local fees · shown to the customer" value={draft.importantNotes} onChange={(v) => edit((d) => void (d.importantNotes = v))} />
               <ListBox c={c} key={`pay-${p.id}`} path="paymentTerms" label="Supplier payment terms" hint="internal notes only" value={draft.paymentTerms} onChange={(v) => edit((d) => void (d.paymentTerms = v))} rows={3} />
               <label className="flex items-start gap-2 self-start rounded-lg border border-line bg-paper-2 p-3 text-sm">
                 <input type="checkbox" className="mt-1" disabled={readOnly} checked={draft.review.showPolicies} onChange={(e) => edit((d) => void (d.review.showPolicies = e.target.checked))} />
@@ -638,9 +638,9 @@ export function ImportReview(p: Props) {
             <div className="sticky bottom-3 z-10 rounded-xl border border-line bg-paper p-4 shadow-lift">
               {plan.leaks.length ? (
                 <div className="mb-3 rounded-lg border border-bad/30 bg-bad-soft p-3 text-sm">
-                  <p className="inline-flex items-center gap-1.5 font-medium text-bad"><ShieldAlert className="h-4 w-4" />Supplier details still in customer text</p>
+                  <p className="inline-flex items-center gap-1.5 font-medium text-bad"><ShieldAlert className="h-4 w-4" />{plan.leaks.every((l) => l.kind === "internal") ? "Internal notes in customer text" : "Supplier or internal details in customer text"}</p>
                   <ul className="mt-1 list-disc pl-5 text-xs text-ink-2">
-                    {plan.leaks.slice(0, 6).map((l, i) => <li key={i}>{l.where}: {l.kind === "cost" ? "a supplier cost figure" : l.kind === "trade" ? "trade wording" : `the supplier’s ${l.kind}`} (“{l.text.slice(0, 60)}”)</li>)}
+                    {plan.leaks.slice(0, 6).map((l, i) => <li key={i}>{l.where}: {l.kind === "cost" ? "a supplier cost figure" : l.kind === "trade" ? "trade wording" : l.kind === "internal" ? "a note for your team" : `the supplier’s ${l.kind}`} (“{l.text.slice(0, 60)}”)</li>)}
                   </ul>
                   <p className="mt-1 text-xs text-muted">Edit those lines above. You can still create the proposal, but check it before sending.</p>
                 </div>

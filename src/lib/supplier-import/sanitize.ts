@@ -9,6 +9,7 @@
 // contractual terms (cancellation, payment schedule) are kept.
 
 import type { SupplierInfo } from "./model";
+import { internalPhrase } from "@/lib/internal-remarks";
 
 const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const URL_RE = /\b(?:https?:\/\/|www\.)[^\s)]+/gi;
@@ -121,11 +122,12 @@ export function scrubList(items: string[], supplier?: Partial<SupplierInfo> | nu
   return out;
 }
 
-export type Leak = { kind: "supplier" | "email" | "phone" | "website" | "trade" | "cost"; text: string; where: string };
+export type Leak = { kind: "supplier" | "email" | "phone" | "website" | "trade" | "cost" | "internal"; text: string; where: string };
 
 /**
  * Look for anything supplier-only in customer-facing text: the supplier's
- * name or contacts, trade wording, or a supplier cost figure. `costs` are
+ * name or contacts, trade wording, a supplier cost figure, or a note meant
+ * for the agency ("TEST", "do not book"). `costs` are
  * the supplier's amounts (INR and source currency) to look for verbatim.
  */
 export function findLeaks(
@@ -144,6 +146,9 @@ export function findLeaks(
     for (const re of supplierPatterns(supplier)) for (const m of text.match(re) ?? []) leaks.push({ kind: "supplier", text: m, where: f.where });
     for (const m of text.match(B2B_WORDS) ?? []) leaks.push({ kind: "trade", text: m, where: f.where });
     for (const c of costStrings) if (text.includes(c)) leaks.push({ kind: "cost", text: c, where: f.where });
+    // "TEST", "do not book", "internal only": the agency's own notes.
+    const note = internalPhrase(text, { trade: false });
+    if (note) leaks.push({ kind: "internal", text: note, where: f.where });
   }
   return leaks;
 }

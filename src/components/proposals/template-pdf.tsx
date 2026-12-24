@@ -41,6 +41,7 @@ import {
 } from "@/lib/segment-format";
 import { OptionsPdf } from "./options-pdf";
 import { validUntilOf } from "@/lib/proposal-validity";
+import { hasYoungTravellers, partyFor, partyLabel } from "@/lib/travel-party";
 
 // Keep words whole: the default hyphenator breaks short headlines ("hap-pen").
 Font.registerHyphenationCallback((word) => [word]);
@@ -750,6 +751,7 @@ function Investment({ c }: { c: Ctx }) {
   if (!p) return null;
   const tax = taxRows(p.taxes, rs);
   const valid = validUntilOf(c.snap.meta) ?? new Date(c.snap.meta.preparedAt);
+  const party = partyFor(c.snap.itinerary, p.travelers);
   const dark = c.t === "postcard" ? "#3A2A22" : c.t === "noir" ? "#08080A" : c.p.surface;
   const onDark = c.t === "postcard" ? "#FFF6EC" : c.p.onSurface;
   return (
@@ -757,9 +759,10 @@ function Investment({ c }: { c: Ctx }) {
       <Text style={c.s.eyebrow}>Your investment</Text>
       <View style={{ flexDirection: "row", marginTop: 8, alignItems: "flex-end" }}>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 8.5, color: alpha(onDark, 0.75, dark) }}>Total for {p.travelers} {p.travelers === 1 ? "traveller" : "travellers"}</Text>
+          <Text style={{ fontSize: 8.5, color: alpha(onDark, 0.75, dark) }}>Total for {party ? partyLabel(party) : `${p.travelers} ${p.travelers === 1 ? "traveller" : "travellers"}`}</Text>
           <Text style={{ fontFamily: c.f.display, fontSize: 30, lineHeight: 1.2, color: c.p.accent, marginTop: 4 }}>{rs(p.total)}</Text>
-          <Text style={{ fontSize: 9.5, lineHeight: 1.3, color: onDark, marginTop: 4 }}>{rs(p.perPerson)} per person</Text>
+          {/* Children's prices differ: a per-person figure would mislead. */}
+          {hasYoungTravellers(party) ? null : <Text style={{ fontSize: 9.5, lineHeight: 1.3, color: onDark, marginTop: 4 }}>{rs(p.perPerson)} per person</Text>}
           {tax.short ? <Text style={{ fontSize: 8.5, lineHeight: 1.3, color: alpha(onDark, 0.85, dark), marginTop: 3 }}>{tax.short}</Text> : null}
           <Text style={{ fontSize: 7.5, color: alpha(onDark, 0.6, dark), marginTop: 8 }}>Price valid until {fmt(valid, { day: "numeric", month: "short", year: "numeric" })}</Text>
         </View>

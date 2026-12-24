@@ -1,6 +1,9 @@
 "use client";
 
-import { optionLabel } from "@/lib/package-options";
+import { applyOverrides, buildCustomerOption, isOfferable, normalizeOverrides, optionLabel } from "@/lib/package-options";
+import { proposalTaxes, taxRows, type ProposalTaxContext } from "@/lib/proposal-taxes";
+import { proposalChecks, THIN_MARGIN_PCT } from "@/lib/proposal-checks";
+import { hasYoungTravellers, partyFor } from "@/lib/travel-party";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -142,6 +145,8 @@ export type QuoteData = {
   optionOverrides: unknown;
   /** Made from an imported supplier quote. */
   sourceImportId?: string | null;
+  /** When that supplier's rates end (YYYY-MM-DD), for the pre-send check. */
+  supplierRatesEnd?: string | null;
 };
 
 type DraftState = {
@@ -214,6 +219,7 @@ export function QuoteBuilder({
   destination,
   recipient,
   agencyName,
+  tax,
 }: {
   tripId: string;
   travelers: number;
@@ -224,6 +230,8 @@ export function QuoteBuilder({
   destination?: string;
   recipient?: { name?: string | null; phone?: string | null; email?: string | null } | null;
   agencyName?: string;
+  /** The agency's GST setup and the destination: GST and TCS on top of the price. */
+  tax?: ProposalTaxContext;
 }) {
   const router = useRouter();
 
@@ -283,6 +291,18 @@ export function QuoteBuilder({
 
   const marginPct =
     summary.sellingPrice > 0 ? (summary.profit / summary.sellingPrice) * 100 : 0;
+  // What the customer pays on top of the price: GST and TCS, as the proposal shows them.
+  const taxes = tax
+    ? proposalTaxes(summary.sellingPrice, { ...tax, packageLike: draft.items.some((i) => i.category !== "Flights") })
+    : null;
+  const profitNote =
+    summary.totalCost > 0 && summary.profit < 0
+      ? { tone: "bad" as const, text: `You lose ${formatINR(-summary.profit)} at this price: it’s below your cost.` }
+      : summary.totalCost > 0 && summary.profit === 0
+        ? { tone: "bad" as const, text: "No profit at this price: it equals your cost." }
+        : summary.totalCost > 0 && marginPct < THIN_MARGIN_PCT
+          ? { tone: "warn" as const, text: `Thin margin: under ${THIN_MARGIN_PCT}% of the price.` }
+          : null;
   const perPersonSelling =
     travelers > 0 ? Math.round(summary.sellingPrice / travelers) : 0;
 
@@ -577,6 +597,38 @@ export function QuoteBuilder({
   const groupFromPerPerson = optionGroup && travelers > 0
     ? Math.round(Math.min(...optionGroup.map((q) => q.sellingPrice)) / travelers)
     : null;
+  // Children travelling: no per-person price in the message (their prices differ).
+  const perHead = !hasYoungTravellers(partyFor(itinerary, travelers));
+
+  // Before you send: the saved quote(s) as the customer will get them.
+  const sendChecks = useMemo(() => {
+    if (!activeQuote) return [];
+    const offered = optionGroup ? optionGroup.filter((q) => isOfferable(q.status)) : [activeQuote];
+    const priced = offered.map((q) => {
+      const s = computePricing(draftOf(q));
+      return { q, s };
+    });
+    return proposalChecks({
+      quotes: priced.map(({ q, s }) => ({ name: q.optionName, items: q.items.map((i) => ({ label: i.label, cost: i.cost })), totalCost: s.totalCost, sellingPrice: s.sellingPrice })),
+      options:
+        priced.length > 1
+          ? priced.map(({ q, s }) =>
+              buildCustomerOption({
+                id: q.id,
+                name: q.optionName,
+                position: q.optionPosition,
+                badge: q.optionBadge,
+                status: q.status,
+                pricing: { categories: [], total: s.sellingPrice, perPerson: 0, travelers },
+                itinerary,
+                overrides: q.optionOverrides,
+              })
+            )
+          : null,
+      itinerary: applyOverrides(itinerary, normalizeOverrides(activeQuote.optionOverrides)),
+      supplierRatesEnd: activeQuote.supplierRatesEnd ?? null,
+    });
+  }, [activeQuote, optionGroup, itinerary, travelers]);
 
   return (
     <section
@@ -1015,6 +1067,29 @@ export function QuoteBuilder({
           value={`${formatINR(summary.profit)}  ·  ${marginPct.toFixed(1)}%`}
           muted
         />
+        {profitNote ? (
+          <p
+            role="status"
+            className={cn(
+              "mt-1 rounded-md px-2.5 py-1.5 text-[12px] leading-snug",
+              profitNote.tone === "bad" ? "bg-bad-soft text-bad-ink" : "bg-warn-soft text-warn-ink"
+            )}
+          >
+            {profitNote.text}
+          </p>
+        ) : null}
+        {summary.sellingPrice > 0 ? (
+          <>
+            <div className="my-3 h-px bg-on-dark/15" />
+            {taxRows(taxes, formatINR).rows.map((r) =>
+              r.key === "payable" ? null : (
+                <Row key={r.key} label={r.label.replace(/\*$/, "")} value={r.amount === null ? "on your fee" : `+${formatINR(r.amount)}`} muted />
+              )
+            )}
+            <Row label="Customer pays" value={formatINR(taxes?.payable ?? summary.sellingPrice)} />
+            {!taxes ? <p className="text-[11px] text-on-dark/55 -mt-1">No GST or TCS added.</p> : null}
+          </>
+        ) : null}
       </div>
 
       {/* Internal notes (operator-only) */}
@@ -1084,7 +1159,8 @@ export function QuoteBuilder({
                 recipientEmail={recipient?.email ?? null}
                 agencyName={agencyName}
                 total={summary.sellingPrice}
-                perPerson={groupFromPerPerson ?? perPersonSelling}
+                perPerson={perHead ? groupFromPerPerson ?? perPersonSelling : null}
+                checks={sendChecks}
                 version={activeQuote.version}
                 shareToken={activeQuote.shareToken ?? optionGroup?.find((q) => q.shareToken)?.shareToken ?? null}
                 optionCount={optionGroup?.length ?? 0}

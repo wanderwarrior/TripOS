@@ -1,6 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 import { activitiesFor, findActivity, findCity, findRegion, normalize } from "@/lib/catalog";
-import { briefFacts } from "@/lib/brief-facts";
+import { briefFacts, partyIn, statedTerms } from "@/lib/brief-facts";
+import { normalizeParty, type TravelParty } from "@/lib/travel-party";
 
 const apiKey = process.env.GEMINI_API_KEY;
 const model = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
@@ -88,6 +89,8 @@ export type ItineraryContent = {
    * agency's own terms on every design and in the PDF.
    */
   policies?: TripPolicies | null;
+  /** Adults, children (with ages), infants and rooms, when known (see lib/travel-party). */
+  party?: TravelParty | null;
 };
 
 export type TripPolicies = {
@@ -294,7 +297,7 @@ const hasMealPlans = (input: Pick<GenerateInput, "dayPlans">) => Boolean(input.d
 // AI generation
 // ---------------------------------------------------------------------------
 
-const SYSTEM = `You are a senior travel designer at an Indian travel agency, writing the day-by-day itinerary the client will receive. Write warmly, specifically and calmly, so the traveller can picture each day and trust the plan. No clichés ("nestled", "tapestry", "hidden gem", "unforgettable", "breathtaking"), no exclamation marks, no filler. The agent's facts (cities, hotels, meal plans, activities, inclusions, transfers) are authoritative: use them exactly and never substitute, omit or invent them. Never add activities, sights, restaurants, bars, shops, operators, prices, opening hours or promises the agent did not give. You may use general knowledge of a city itself: its neighbourhoods, local dishes, climate, and approximate travel times between well-known places (say "about"). The "activities" array for a day contains only the agent's activities for that day, verbatim, and is empty when there are none.`;
+const SYSTEM = `You are a senior travel designer at an Indian travel agency, writing the day-by-day itinerary the client will receive. Write warmly, specifically and calmly, so the traveller can picture each day and trust the plan. No clichés ("nestled", "tapestry", "hidden gem", "unforgettable", "breathtaking"), no exclamation marks, no filler. The agent's facts (cities, hotels, meal plans, activities, inclusions, transfers) are authoritative: use them exactly and never substitute, omit or invent them. Never add activities, sights, restaurants, bars, shops, operators, prices, opening hours or promises the agent did not give. You may use general knowledge of a city itself: its neighbourhoods, local dishes, climate, and approximate travel times between well-known places (say "about"). The "activities" array for a day contains only the agent's activities for that day, verbatim, and is empty when there are none. The agent's notes are private working notes: use them to shape the plan, but never quote them, and never mention prices, costs, margins, commission, suppliers or internal remarks (such as "do not book" or test entries) in anything the client reads.`;
 
 function budgetTier(input: GenerateInput) {
   if (!input.budget) return "Mid-range to premium";
@@ -439,7 +442,7 @@ Trip details:
 * Pace: ${input.pace}
 * Interests: ${interests}
 * Hotel category: ${input.hotelType}
-* Agent's notes: ${notes}${renderDayBriefs(input)}
+* Agent's private notes (to guide you; never quote them to the client): ${notes}${renderDayBriefs(input)}
 
 Return JSON ONLY, no commentary:
 
@@ -459,6 +462,67 @@ Return JSON ONLY, no commentary:
 Produce exactly ${input.days} day(s).
 Write for Indian travellers: mention vegetarian food where it helps, and keep advice practical.
 Tone by travel type: Honeymoon → romantic and private; Family → easy pacing, kid-friendly; Luxury → refined and unhurried; Budget → good value, no upsell.`;
+}
+
+const COVERS_STAY = /accommodation|hotel|\bstay|resort|houseboat|\bnights?\b|\broom/i;
+const COVERS_MEALS = /breakfast|lunch|dinner|meal|\bboard\b|\b(?:cp|map|ap)\b/i;
+const COVERS_SIGHTS = /sightseeing|\btours?\b|excursion|\bvisits?\b|entry|entrance|ticket|activit/i;
+
+/** "breakfast", "breakfast and dinner", "all meals", or null for room only. */
+function mealWordsOf(plan: string | null | undefined): string | null {
+  const m = inferMealsFromPlan(plan);
+  const list = [m.breakfast && "breakfast", m.lunch && "lunch", m.dinner && "dinner"].filter((x): x is string => !!x);
+  if (list.length === 3) return "all meals";
+  return list.length ? list.join(" and ") : null;
+}
+
+const andList = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+/**
+ * "What's included" lines from the plan itself: the nights in each city,
+ * their meals and the sightseeing, each only when `listed` doesn't already
+ * cover it, so the agent's own line wins. The last day is the departure,
+ * with no night of its own.
+ */
+export function planInclusions(
+  days: { city?: string | null; mealPlan?: string | null; activities?: string[] }[],
+  listed: string[] = []
+): string[] {
+  const text = listed.join("\n");
+  const nights = days.slice(0, Math.max(0, days.length - 1));
+  const runs: { city: string; nights: number; meals: string | null }[] = [];
+  for (const d of nights) {
+    const city = d.city?.trim() ?? "";
+    const meals = mealWordsOf(d.mealPlan);
+    const last = runs[runs.length - 1];
+    if (last && last.city === city && last.meals === meals) last.nights += 1;
+    else runs.push({ city, nights: 1, meals });
+  }
+  const out: string[] = [];
+  if (runs.length && runs.every((r) => r.city) && !COVERS_STAY.test(text)) {
+    const stays: { city: string; nights: number }[] = [];
+    for (const r of runs) {
+      const last = stays[stays.length - 1];
+      if (last && last.city === r.city) last.nights += r.nights;
+      else stays.push({ city: r.city, nights: r.nights });
+    }
+    out.push(`Stay: ${stays.map((r) => `${r.nights} ${r.nights === 1 ? "night" : "nights"} in ${r.city}`).join(", ")}`);
+  }
+  if (runs.some((r) => r.meals) && !COVERS_MEALS.test(text)) {
+    if (runs.every((r) => r.meals === runs[0].meals)) out.push(`Meals: ${runs[0].meals} at every stay`);
+    else {
+      const byWords = new Map<string, string[]>();
+      for (const r of runs) {
+        if (!r.meals) continue;
+        const places = byWords.get(r.meals) ?? [];
+        if (r.city && !places.includes(r.city)) places.push(r.city);
+        byWords.set(r.meals, places);
+      }
+      out.push(`Meals: ${[...byWords].map(([words, places]) => (places.length ? `${words} in ${andList(places)}` : words)).join("; ")}`);
+    }
+  }
+  if (days.some((d) => d.activities?.length) && !COVERS_SIGHTS.test(text)) out.push("Sightseeing as per the itinerary");
+  return out;
 }
 
 /**
@@ -862,6 +926,7 @@ function mockItinerary(input: GenerateInput): ItineraryContent {
 // ---------------------------------------------------------------------------
 
 export const BRIEF_TRAVEL_TYPES = [
+  "Leisure",
   "Luxury",
   "Honeymoon",
   "Family",
@@ -896,7 +961,7 @@ export type BriefResult = {
   itinerary: ItineraryContent;
 };
 
-const BRIEF_SYSTEM = `You are a senior travel operations specialist. Given a freeform brief from a travel agent, you extract the trip's structured details AND build a day-by-day itinerary that follows the brief EXACTLY. You never invent activities, hotels, vehicles, meal plans, or routes the agent did not mention. When the agent says something specific ("Swift Dzire ex-Delhi", "2N Shimla / 2N Manali", "BB+D"), you preserve it verbatim in the appropriate field — do not paraphrase it away. Tone is calm, premium, factual.`;
+const BRIEF_SYSTEM = `You are a senior travel operations specialist. Given a freeform brief from a travel agent, you extract the trip's structured details AND build a day-by-day itinerary that follows the brief EXACTLY. You never invent activities, hotels, vehicles, meal plans, or routes the agent did not mention. When the agent says something specific ("Swift Dzire ex-Delhi", "2N Shimla / 2N Manali", "BB+D"), you preserve it verbatim in the appropriate field — do not paraphrase it away. Tone is calm, premium, factual. The brief is the agent's private working note: anything meant for the agency itself (supplier names, net rates, costs, margins, commission, "do not book", test markers) goes only in trip.notes, never in the itinerary the client reads.`;
 
 function buildBriefPrompt(brief: string): string {
   return `Read this agent brief and return BOTH the structured trip fields AND the full day-by-day itinerary.
@@ -915,7 +980,7 @@ Output requirements — return JSON ONLY in this exact shape:
     "travelers": number (1-40, default 2 if not stated),
     "startDate": "YYYY-MM-DD or null. Only set if the brief gives a concrete date — never guess.",
     "budget": "number in INR, or null if not stated",
-    "travelType": "one of: Luxury | Honeymoon | Family | Budget (best fit; default Family for unspecified)",
+    "travelType": "one of: Leisure | Luxury | Honeymoon | Family | Budget (Leisure unless the brief clearly says luxury, a honeymoon, a family with children or a budget trip)",
     "pace": "one of: Relaxed | Moderate | Packed (default Moderate)",
     "hotelType": "one of: Boutique | Luxury Resort | Heritage | Villa | Standard (default Standard)",
     "interests": ["array of broad interest tags inferred from the brief — e.g. Nature, Adventure, Culture"],
@@ -923,6 +988,8 @@ Output requirements — return JSON ONLY in this exact shape:
   },
   "itinerary": {
     "summary": "2-3 sentence overview that mirrors the brief — same destinations, same shape.",
+    "inclusions": ["ONLY what the brief says the price includes, e.g. 'Airport transfers'; [] if it says nothing"],
+    "exclusions": ["ONLY what the brief says is not included, e.g. 'Flights'; [] if it says nothing"],
     "days": [
       {
         "title": "Day 1: <short title that reflects the brief's day-1 plan>",
@@ -946,6 +1013,7 @@ Rules — these are non-negotiable:
 - If the brief mentions transport (vehicle + route), record it on the relevant day's transferNote AND in trip.notes.
 - Meal plans: keep the agent's shorthand (BB / BB+D / MAP / AP / AI) in mealPlan; expand naturally into foodNote.
 - For days the brief does not detail, leave activities as an empty array — do NOT invent fillers.
+- inclusions / exclusions: copy only what the brief states ("excluding flights" → exclusions ["Flights"]); never add the usual ones it doesn't mention.
 - Pick the closest enum value for travelType / pace / hotelType; do not invent new values.
 - startDate: ONLY set when an explicit date is in the brief. Otherwise null.`;
 }
@@ -953,7 +1021,7 @@ Rules — these are non-negotiable:
 function coerceTravelType(v: unknown): BriefTrip["travelType"] {
   return BRIEF_TRAVEL_TYPES.includes(v as BriefTrip["travelType"])
     ? (v as BriefTrip["travelType"])
-    : "Family";
+    : "Leisure";
 }
 function coercePace(v: unknown): BriefTrip["pace"] {
   return BRIEF_PACES.includes(v as BriefTrip["pace"])
@@ -1048,9 +1116,37 @@ function normalizeBriefResult(raw: unknown, brief: string): BriefResult {
     };
   });
 
+  const planned = withNightlyMeals(itineraryDays);
   return {
     trip,
-    itinerary: { summary, days: withNightlyMeals(itineraryDays) },
+    itinerary: { summary, days: planned, ...briefExtras(brief, i, planned, travelers, true) },
+  };
+}
+
+/**
+ * Trip-wide inclusions and exclusions (what the brief states, then lines for
+ * the plan's stays, meals and sightseeing it doesn't cover) and the
+ * travelling party when the brief gives it and it adds up.
+ */
+function briefExtras(
+  brief: string,
+  ai: { inclusions?: unknown; exclusions?: unknown },
+  days: ItineraryDay[],
+  travelers: number,
+  fromPlan: boolean
+): Pick<ItineraryContent, "inclusions" | "exclusions" | "party"> {
+  const list = (v: unknown) =>
+    Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").map((x) => x.trim()).filter(Boolean).slice(0, 30) : [];
+  const merge = (a: string[], b: string[]) => [...a, ...b].filter((x, k, all) => all.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === k);
+  const stated = statedTerms(brief);
+  const listed = merge(list(ai.inclusions), stated.inclusions);
+  const party = normalizeParty(partyIn(brief));
+  const paying = party ? party.adults + party.children : 0;
+  const fits = !!party && (paying === travelers || paying + party.infants === travelers);
+  return {
+    inclusions: [...listed, ...(fromPlan ? planInclusions(days, listed) : [])],
+    exclusions: merge(list(ai.exclusions), stated.exclusions),
+    ...(fits ? { party } : {}),
   };
 }
 
@@ -1064,7 +1160,7 @@ function mockBriefResult(brief: string): BriefResult {
   const nights = facts.nights ?? 4;
   const days = Math.min(30, nights + 1);
   const destination = (facts.destination ?? guessDestination(brief)).slice(0, 80) || "Custom trip";
-  const travelType = facts.travelType ?? "Family";
+  const travelType = facts.travelType ?? "Leisure";
   const travelers = facts.travellers ?? 2;
   // Several cities: split the nights across them in the order the client named them.
   const route = facts.route.slice(0, 4);
@@ -1104,6 +1200,8 @@ function mockBriefResult(brief: string): BriefResult {
     itinerary: {
       ...itinerary,
       days: itinerary.days.map((d, i) => ({ ...d, city: dayPlans?.[i]?.city ?? (route[0] || null) })),
+      // The offline split of nights across cities is a guess: no stay lines from it.
+      ...briefExtras(brief, {}, itinerary.days, travelers, false),
     },
   };
 }

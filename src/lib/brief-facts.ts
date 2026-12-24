@@ -163,3 +163,104 @@ export function briefFacts(brief: string): BriefFacts {
     budget: budgetIn(text, travellers),
   };
 }
+
+// --- who is travelling ------------------------------------------------------
+
+const AGE_LIST = String.raw`(\d{1,2}(?:\s*(?:,|&|and)\s*\d{1,2})*)`;
+
+/**
+ * Children's ages as an enquiry states them: "aged 8 and 12", "kids (5, 9)",
+ * "a 7 year old" (which says it's a child even without the word).
+ */
+function agesIn(text: string): { ages: number[]; aChild: boolean } {
+  const m =
+    text.match(new RegExp(String.raw`\b(?:aged?|ages?)\s*:?\s*${AGE_LIST}`, "i")) ??
+    text.match(new RegExp(String.raw`\b(?:child(?:ren)?|kids?)\s*\(\s*${AGE_LIST}\s*(?:y(?:ea)?rs?(?:\s*old)?)?\s*\)`, "i"));
+  const old = m ? [] : [...text.matchAll(/\b(\d{1,2})\s*-?\s*y(?:ea)?rs?\s*-?\s*old\b/gi)].map((x) => x[1]);
+  const list = m ? m[1].split(/\s*(?:,|&|and)\s*/i) : old;
+  return { ages: list.map(Number).filter((a) => Number.isFinite(a) && a < 18), aChild: old.length > 0 };
+}
+
+/**
+ * Adults, children (with ages) and infants, when the enquiry states them
+ * ("2 adults + 1 kid (7)", "couple with kids aged 8 and 12"). Null when it
+ * doesn't say how many adults.
+ */
+export function partyIn(brief: string): { adults: number; children: number; childAges: number[]; infants: number } | null {
+  const text = withDigits(brief);
+  const n = (re: RegExp) => {
+    const m = text.match(re);
+    return m ? Number(m[1]) : 0;
+  };
+  let adults = n(/\b(\d{1,2})\s*(?:adults?|adlts?)\b/i);
+  if (!adults && /\b(couple|wife and i|husband and i|me and my (?:wife|husband))\b/i.test(text)) adults = 2;
+  if (!adults) return null;
+  const { ages, aChild } = agesIn(text);
+  let children = n(/\b(\d{1,2})\s*(?:child(?:ren)?|kids?|cnb|cwb)\b/i);
+  // "kids aged 8 and 12", "with a 5 year old": as many children as ages.
+  if (!children && ages.length && (aChild || /\b(?:child(?:ren)?|kids?|son|daughter)\b/i.test(text))) children = ages.length;
+  const infants = n(/\b(\d{1,2})\s*infants?\b/i);
+  return { adults, children, childAges: ages.length === children ? ages : [], infants };
+}
+
+// --- what the price covers ---------------------------------------------------
+
+// Things enquiries say are or aren't wanted, with the label a proposal uses.
+const TERMS: [RegExp, string][] = [
+  [/flights?|air\s*fares?|air\s*tickets?|airline\s+tickets?/i, "Flights"],
+  [/visas?/i, "Visa"],
+  [/(?:travel\s+)?insurance/i, "Travel insurance"],
+  [/lunch(?:es)?/i, "Lunch"],
+  [/dinners?/i, "Dinner"],
+  [/train\s+tickets?|trains?/i, "Train tickets"],
+  [/entry\s+(?:fees?|tickets?)|entrance\s+fees?|monument\s+fees?/i, "Entry fees"],
+  [/guides?(?:\s+charges)?/i, "Guide charges"],
+  [/personal\s+expenses/i, "Personal expenses"],
+];
+const TERM = TERMS.map(([re]) => re.source).join("|");
+
+function termLabel(words: string): string | null {
+  return TERMS.find(([re]) => new RegExp(`^(?:${re.source})$`, "i").test(words.trim()))?.[1] ?? null;
+}
+
+/** "Hotel, breakfast & transfers" → ["Hotel", "Breakfast", "Transfers"]. */
+function listItems(s: string): string[] {
+  return s
+    .split(/\s*(?:,|;|\/|\+|&|\band\b)\s*/i)
+    .map((x) => x.replace(/^[\s•*-]+|[\s.]+$/g, ""))
+    .filter((x) => x.length >= 3 && x.length <= 60)
+    .map((x) => x[0].toUpperCase() + x.slice(1));
+}
+
+/**
+ * Inclusions and exclusions an enquiry states: "Inclusions: …" and
+ * "Exclusions: …" lines, plus "excluding flights", "without visa",
+ * "flights not included", "land package only". Never guesses the usual ones.
+ */
+export function statedTerms(brief: string): { inclusions: string[]; exclusions: string[] } {
+  const inclusions: string[] = [];
+  const exclusions: string[] = [];
+  for (const line of brief.split(/\n+/)) {
+    const listed = line.match(/^\s*(inclusions?|includes?|included|incl\.?|exclusions?|excludes?|excluded|excl\.?|not\s+included)\s*[:–-]\s*(.+)$/i);
+    if (listed) {
+      (/^(?:ex|not)/i.test(listed[1]) ? exclusions : inclusions).push(...listItems(listed[2]));
+      continue;
+    }
+    // Said in passing, kept in the order the enquiry says them.
+    const out: { at: number; label: string }[] = [];
+    const inc: { at: number; label: string }[] = [];
+    const add = (to: { at: number; label: string }[], at: number, words: string) => {
+      const label = termLabel(words);
+      if (label) to.push({ at, label });
+    };
+    for (const m of line.matchAll(new RegExp(String.raw`\b(?:excluding|excl\.?|without|except)\s+(${TERM})\b`, "gi"))) add(out, m.index ?? 0, m[1]);
+    for (const m of line.matchAll(new RegExp(String.raw`\b(${TERM})\s+(?:(?:is|are|will\s+be|to\s+be)\s+)?(?:not\s+included|excluded|extra|on\s+(?:own|self)|(?:booked\s+)?by\s+(?:the\s+)?(?:client|guest|self))\b`, "gi"))) add(out, m.index ?? 0, m[1]);
+    for (const m of line.matchAll(/\bland\s+(?:package\s+|arrangements?\s+)?only\b/gi)) out.push({ at: m.index ?? 0, label: "Flights" });
+    for (const m of line.matchAll(new RegExp(String.raw`\b(?:including|inclusive\s+of)\s+(${TERM})\b`, "gi"))) add(inc, m.index ?? 0, m[1]);
+    exclusions.push(...out.sort((a, b) => a.at - b.at).map((x) => x.label));
+    inclusions.push(...inc.sort((a, b) => a.at - b.at).map((x) => x.label));
+  }
+  const unique = (xs: string[]) => xs.filter((x, i) => xs.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i);
+  const inc = unique(inclusions);
+  return { inclusions: inc, exclusions: unique(exclusions).filter((x) => !inc.some((y) => y.toLowerCase() === x.toLowerCase())) };
+}
