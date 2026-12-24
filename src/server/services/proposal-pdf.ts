@@ -31,6 +31,7 @@ import {
 } from "@/lib/proposal-branding";
 import { isLegacyTemplate, resolveTemplate, type TemplateId } from "@/lib/templates";
 import { quoteValidUntil } from "@/server/services/proposal-validity";
+import { hasYoungTravellers, partyFor } from "@/lib/travel-party";
 
 const PROPOSAL_INCLUDE = {
   items: { orderBy: { position: "asc" as const } },
@@ -121,7 +122,7 @@ export type ProposalPdfSnapshot = {
   };
 };
 
-function pdfOptions(group: OptionGroupView | null, selectedId: string): PdfOptions | null {
+function pdfOptions(group: OptionGroupView | null, selectedId: string, perHead: boolean): PdfOptions | null {
   if (!group || group.acceptedId || group.options.length < 2) return null;
   const selected = group.options.find((o) => o.id === selectedId) ?? group.options[0];
   return {
@@ -130,7 +131,8 @@ function pdfOptions(group: OptionGroupView | null, selectedId: string): PdfOptio
       name: o.name,
       badge: o.badge ? OPTION_BADGES[o.badge] : null,
       total: o.pricing?.total ?? null,
-      perPerson: o.pricing?.perPerson ?? null,
+      // Children travelling: their prices differ, so no per-person figure.
+      perPerson: perHead ? o.pricing?.perPerson ?? null : null,
       taxTag: taxRows(o.pricing?.taxes).tag,
       selected: o.id === selected.id,
       highlights: o.highlights,
@@ -210,7 +212,7 @@ function buildSnapshot(
     itinerary,
     segments: quote.trip.travelSegments,
     pricing,
-    options: pdfOptions(group, quote.id),
+    options: pdfOptions(group, quote.id, !hasYoungTravellers(partyFor(itinerary, quote.trip.travelers))),
     agency: {
       name: agencyData.name,
       logoLight: lightLogo,

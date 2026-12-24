@@ -29,6 +29,8 @@ export default async function CampaignLanding(props: { params: Promise<{ campaig
   if (!page) notFound();
   const starter = PLANS.STARTER.priceMonthly;
   const cta = (where: string) => ({ cta: `lp_${where}`, campaign: page.slug });
+  // Sign-up from a feature's page opens that feature (e.g. importing a quote).
+  const signupHref = page.signupNext ? `/signup?next=${encodeURIComponent(page.signupNext)}` : "/signup";
 
   return (
     <MarketingShell>
@@ -40,7 +42,7 @@ export default async function CampaignLanding(props: { params: Promise<{ campaig
         <p className="mx-auto mt-5 max-w-2xl text-base text-ink/75 md:text-lg">{page.sub}</p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <TrackedLink
-            href="/signup"
+            href={signupHref}
             event={cta("hero")}
             className="inline-flex items-center gap-2 rounded-full bg-inkwash px-6 py-3.5 text-sm font-semibold text-[var(--on-dark)] hover:bg-inkwash/90"
           >
@@ -130,7 +132,7 @@ export default async function CampaignLanding(props: { params: Promise<{ campaig
 
         <div className="mt-12 text-center">
           <TrackedLink
-            href="/signup"
+            href={signupHref}
             event={cta("bottom")}
             className="inline-flex items-center gap-2 rounded-full bg-inkwash px-7 py-3.5 text-sm font-semibold text-[var(--on-dark)] hover:bg-inkwash/90"
           >

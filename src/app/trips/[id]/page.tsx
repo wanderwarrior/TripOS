@@ -14,6 +14,7 @@ import { QuoteBuilder, type QuoteData } from "@/components/quotes/quote-builder"
 import { BookingPanel } from "@/components/bookings/booking-panel";
 import { bookingDue, snapshotTcsPct, type AmountDue } from "@/lib/proposal-taxes";
 import { proposalTaxContext } from "@/server/services/proposal-options";
+import { supplierRatesEnd } from "@/server/services/proposal-validity";
 import { OperationsPanel } from "@/components/operations/operations-panel";
 import { PlanEditorTabs } from "@/components/operations/plan-editor-tabs";
 import { TripWorkflowStepper } from "@/components/operations/trip-workflow-stepper";
@@ -115,11 +116,13 @@ export default async function TripWorkspacePage(
   // payment asks for what the proposal and invoice say.
   const booked = trip.bookings[0];
   let due: AmountDue | undefined;
+  // GST and TCS: what the customer pays on a booking, and on a quote (shown
+  // next to the profit in the quote builder).
+  const taxSettings = await prisma.agencySettings.findUnique({
+    where: { agencyId },
+    select: { gstin: true, defaultTaxScheme: true, defaultTaxableBasis: true },
+  });
   if (booked) {
-    const taxSettings = await prisma.agencySettings.findUnique({
-      where: { agencyId },
-      select: { gstin: true, defaultTaxScheme: true, defaultTaxableBasis: true },
-    });
     const bookedQuote = trip.quotes.find((q) => q.id === booked.quoteId);
     due = bookingDue(
       {
@@ -219,6 +222,10 @@ export default async function TripWorkspacePage(
 
   const proposal = itineraryContent ? await loadProposalData(trip.id, agencyId) : null;
 
+  // When each imported quote's supplier rates end, for the pre-send check.
+  const importIds = [...new Set(trip.quotes.map((q) => q.sourceImportId).filter((x): x is string => !!x))];
+  const ratesEnd = new Map(await Promise.all(importIds.map(async (id) => [id, await supplierRatesEnd(id, agencyId)] as const)));
+
   const quotes: QuoteData[] = trip.quotes.map((q) => ({
     id: q.id,
     version: q.version,
@@ -236,6 +243,7 @@ export default async function TripWorkspacePage(
     optionPosition: q.optionPosition,
     optionOverrides: q.optionOverrides,
     sourceImportId: q.sourceImportId,
+    supplierRatesEnd: q.sourceImportId ? ratesEnd.get(q.sourceImportId) ?? null : null,
     items: q.items.map((it) => ({
       id: it.id,
       category: it.category as LineItemCategory,
@@ -481,6 +489,7 @@ export default async function TripWorkspacePage(
                     ? { name: trip.contact.name, phone: trip.contact.phone }
                     : null
                 }
+                tax={proposalTaxContext(taxSettings, trip.destination)}
               />
             </div>
           </div>

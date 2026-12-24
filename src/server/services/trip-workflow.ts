@@ -58,7 +58,8 @@ export async function getTripWorkflow(tripId: string): Promise<TripWorkflow | nu
         },
       },
       // Package options are quotes too; name them as options, not versions.
-      quotes: { where: { groupId: { not: null } }, select: { id: true } },
+      // A quote that's only a draft hasn't reached the client yet.
+      quotes: { select: { groupId: true, status: true } },
       bookings: {
         where: { status: { not: "CANCELLED" } },
         select: { id: true },
@@ -77,7 +78,8 @@ export async function getTripWorkflow(tripId: string): Promise<TripWorkflow | nu
   if (!trip) return null;
 
   const quotesCount = trip._count.quotes;
-  const allOptions = quotesCount > 1 && trip.quotes.length === quotesCount;
+  const allOptions = quotesCount > 1 && trip.quotes.every((q) => q.groupId);
+  const sent = trip.quotes.some((q) => q.status !== "DRAFT");
   const activeBookingId = trip.bookings[0]?.id ?? null;
   const assignments = trip.vendorAssignments.filter((a) => a.status !== "CANCELLED");
   const assignmentCount = assignments.length;
@@ -114,9 +116,12 @@ export async function getTripWorkflow(tripId: string): Promise<TripWorkflow | nu
     {
       key: "quote",
       label: "Quote",
-      done: hasQuote,
+      // Done once it has gone to the client, not when it's only a draft.
+      done: hasQuote && (sent || isBooked),
       current: false,
-      hint: hasQuote ? (allOptions ? `${quotesCount} options` : `${quotesCount} version${quotesCount === 1 ? "" : "s"}`) : "Build pricing",
+      hint: hasQuote
+        ? `${allOptions ? `${quotesCount} options` : `${quotesCount} version${quotesCount === 1 ? "" : "s"}`}${sent || isBooked ? "" : " · not sent"}`
+        : "Build pricing",
     },
     {
       key: "book",
@@ -180,6 +185,13 @@ export async function getTripWorkflow(tripId: string): Promise<TripWorkflow | nu
       label: "Build first quote",
       description: "Add line items and a markup to send pricing.",
       scrollTarget: "plan",
+    };
+  } else if (!sent && !isBooked) {
+    // One next step: the proposal goes to the client before anything else.
+    nextAction = {
+      label: "Send the proposal",
+      description: "Check the preview, then send the client link on WhatsApp or email.",
+      href: `/trips/${trip.id}/preview`,
     };
   } else if (!isBooked) {
     nextAction = {

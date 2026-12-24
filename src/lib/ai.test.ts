@@ -6,6 +6,7 @@ import {
   enforcePlan,
   generateItineraryAI,
   mealsByNight,
+  planInclusions,
   suggestActivitiesAI,
   withNightlyMeals,
   type GenerateInput,
@@ -108,6 +109,47 @@ describe("generateTripFromBriefAI fallback (no Gemini, or Gemini failed)", () =>
     expect(r.itinerary.days.every((d) => !/fill in details/i.test(d.summary ?? ""))).toBe(true);
     // Domestic trip: no passport advice.
     expect(r.itinerary.days[1].notes).toMatch(/photo ID/);
+  });
+
+  it("keeps what the enquiry says about the party and the price, and nothing it doesn't", async () => {
+    const { generateTripFromBriefAI } = await import("./ai");
+    const r = await generateTripFromBriefAI(
+      "Hi, 2 adults and 1 child (7 yrs), Munnar and Alleppey 4 nights in Feb, excluding flights."
+    );
+    expect(r.trip.travelers).toBe(3);
+    expect(r.itinerary.party).toEqual({ adults: 2, children: 1, childAges: [7], infants: 0, rooms: null });
+    expect(r.itinerary.exclusions).toEqual(["Flights"]);
+    // The offline route split is a guess: no stay lines from it.
+    expect(r.itinerary.inclusions).toEqual([]);
+    // Nothing in the enquiry says what kind of trip: neutral, not "Luxury".
+    const plain = await generateTripFromBriefAI("Need Bali 5 nights for 4 pax in March please.");
+    expect(plain.trip.travelType).toBe("Leisure");
+    expect(plain.itinerary.party).toBeUndefined();
+  });
+});
+
+describe("planInclusions", () => {
+  it("lists the plan's stays, meals and sightseeing", () => {
+    const days = [
+      { city: "Munnar", mealPlan: "Breakfast (CP)", activities: ["Tea museum"] },
+      { city: "Munnar", mealPlan: "Breakfast (CP)" },
+      { city: "Alleppey", mealPlan: "All meals (AP)" },
+      { city: "Kochi" },
+    ];
+    expect(planInclusions(days)).toEqual([
+      "Stay: 2 nights in Munnar, 1 night in Alleppey",
+      "Meals: breakfast in Munnar; all meals in Alleppey",
+      "Sightseeing as per the itinerary",
+    ]);
+    const same = [{ city: "Goa", mealPlan: "Breakfast + dinner (MAP)" }, { city: "Goa", mealPlan: "MAP" }, { city: "Goa" }];
+    expect(planInclusions(same)).toEqual(["Stay: 2 nights in Goa", "Meals: breakfast and dinner at every stay"]);
+  });
+
+  it("leaves out what the agent already listed", () => {
+    const days = [{ city: "Goa", mealPlan: "Breakfast (CP)", activities: ["Fort Aguada"] }, { city: "Goa" }];
+    expect(planInclusions(days, ["3-star hotel stay", "Daily breakfast"])).toEqual(["Sightseeing as per the itinerary"]);
+    // No cities, no meals, no activities: nothing to say.
+    expect(planInclusions([{}, {}])).toEqual([]);
   });
 });
 

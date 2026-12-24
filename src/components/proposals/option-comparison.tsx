@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Check, Star, Tag } from "lucide-react";
 import { comparisonRows, upgradeDelta, OPTION_BADGES, type CustomerOption } from "@/lib/package-options";
 import { formatINR } from "@/lib/utils";
+import { hasYoungTravellers, partyLabel, type TravelParty } from "@/lib/travel-party";
 
 export function OptionComparison({
   options,
@@ -14,14 +15,20 @@ export function OptionComparison({
   acceptedId,
   hrefFor,
   travelers,
+  party = null,
 }: {
   options: CustomerOption[];
   selectedId: string;
   acceptedId: string | null;
   hrefFor: (id: string) => string;
   travelers: number;
+  /** Who is travelling (see lib/travel-party). With children, totals replace per-person prices. */
+  party?: TravelParty | null;
 }) {
   const rows = comparisonRows(options);
+  // Children's prices differ: a total divided by heads would mislead.
+  const perHead = !hasYoungTravellers(party);
+  const forWhom = party ? partyLabel(party) : `${travelers} ${travelers === 1 ? "traveller" : "travellers"}`;
   const cols = options.length;
   if (acceptedId) {
     const o = options.find((x) => x.id === acceptedId) ?? options[0];
@@ -31,7 +38,7 @@ export function OptionComparison({
         <p className="mt-1 font-display text-2xl text-ink">{o.name}</p>
         {o.pricing ? (
           <p className="mt-1 text-sm text-muted">
-            {formatINR(o.pricing.total)} total · {formatINR(o.pricing.perPerson)} per person ({travelers} {travelers === 1 ? "traveller" : "travellers"})
+            {formatINR(o.pricing.total)} total{perHead ? ` · ${formatINR(o.pricing.perPerson)} per person` : ""} ({forWhom})
             {taxRows(o.pricing.taxes).tag ? ` ${taxRows(o.pricing.taxes).tag}` : ""}
           </p>
         ) : null}
@@ -71,13 +78,13 @@ export function OptionComparison({
               <span className="font-display text-xl text-ink">{o.name}</span>
               {o.pricing ? (
                 <>
-                  <span className="mt-2 text-2xl font-semibold tabular-nums text-ink">{formatINR(o.pricing.perPerson)}</span>
-                  <span className="text-xs text-muted">per person · {formatINR(o.pricing.total)} total{taxRows(o.pricing.taxes).tag ? ` ${taxRows(o.pricing.taxes).tag}` : ""}</span>
+                  <span className="mt-2 text-2xl font-semibold tabular-nums text-ink">{formatINR(perHead ? o.pricing.perPerson : o.pricing.total)}</span>
+                  <span className="text-xs text-muted">{perHead ? `per person · ${formatINR(o.pricing.total)} total` : `total for ${forWhom}`}{taxRows(o.pricing.taxes).tag ? ` ${taxRows(o.pricing.taxes).tag}` : ""}</span>
                 </>
               ) : (
                 <span className="mt-2 text-sm text-muted">Price on request</span>
               )}
-              {delta ? <span className="mt-1 text-xs text-muted">+{formatINR(delta.perPerson)} per person vs the lowest option</span> : null}
+              {delta ? <span className="mt-1 text-xs text-muted">+{formatINR(perHead ? delta.perPerson : delta.total)}{perHead ? " per person" : ""} vs the lowest option</span> : null}
               {o.highlights.length ? (
                 <ul className="mt-3 space-y-1 text-sm text-ink-2">
                   {o.highlights.map((h) => (
@@ -148,7 +155,7 @@ export function OptionComparison({
                     {o.pricing ? (
                       <>
                         {formatINR(o.pricing.total)}
-                        <span className="block text-xs font-normal text-muted">{formatINR(o.pricing.perPerson)} / person</span>
+                        {perHead ? <span className="block text-xs font-normal text-muted">{formatINR(o.pricing.perPerson)} / person</span> : null}
                         {taxRows(o.pricing.taxes).tag ? <span className="block text-xs font-normal text-muted">{taxRows(o.pricing.taxes).tag}</span> : null}
                       </>
                     ) : "On request"}

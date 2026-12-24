@@ -14,7 +14,7 @@ import { trackOncePerSession } from "@/lib/track";
 type Field = "agencyName" | "name" | "email" | "phone" | "password";
 const ORDER: Field[] = ["agencyName", "name", "email", "phone", "password"];
 
-export function SignupForm() {
+export function SignupForm({ next = null }: { next?: string | null }) {
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -39,7 +39,7 @@ export function SignupForm() {
     if (isPending) return;
     startTransition(async () => {
       try {
-        const res = await signupAction(form);
+        const res = await signupAction({ ...form, next });
         if (res && !res.ok) {
           const field = ("field" in res ? res.field : undefined) as Field | undefined;
           const fields = ("fields" in res ? res.fields : undefined) as Partial<Record<Field, string>> | undefined;

@@ -29,6 +29,7 @@ import {
   formatStopSummary,
 } from "@/lib/segment-format";
 import { validUntilOf } from "@/lib/proposal-validity";
+import { hasYoungTravellers, partyFor, partyLabel, type TravelParty } from "@/lib/travel-party";
 
 export type TemplateTrip = {
   destination: string;
@@ -93,6 +94,8 @@ type Ctx = {
   validUntil?: string | null;
   /** Cover photo, when the trip has one and the agency uses photo covers. */
   cover: string | null;
+  /** Adults, children and infants, when known (see lib/travel-party). */
+  party: TravelParty | null;
   opts: Required<Omit<TemplateOptions, "signatureNote" | "tagline" | "coverStyle">> & {
     signatureNote: string | null;
     tagline: string;
@@ -718,9 +721,10 @@ function Investment({ pricing, c }: { pricing: ProposalPricing; c: Ctx }) {
       <SectionHead kicker="Your investment" title="Trip price" />
       <div className="tp-invest-grid">
         <div className="tp-invest-total">
-          <div className="tp-invest-label">Total for {pricing.travelers} {pricing.travelers === 1 ? "traveller" : "travellers"}</div>
+          <div className="tp-invest-label">Total for {c.party ? partyLabel(c.party) : `${pricing.travelers} ${pricing.travelers === 1 ? "traveller" : "travellers"}`}</div>
           <div className="tp-invest-amount">{inr(pricing.total)}</div>
-          <div className="tp-invest-pp">{inr(pricing.perPerson)} per person</div>
+          {/* Children's prices differ: a per-person figure would mislead. */}
+          {hasYoungTravellers(c.party) ? null : <div className="tp-invest-pp">{inr(pricing.perPerson)} per person</div>}
           {tax.short && <div className="tp-invest-tax">{tax.short}</div>}
           {validUntil && <div className="tp-invest-valid">Price valid until {fmt(validUntil, { day: "numeric", month: "short", year: "numeric" })}</div>}
         </div>
@@ -823,6 +827,7 @@ export function TemplateDocument({
     preparedAt: meta?.preparedAt ?? null,
     validityDays: meta?.validityDays ?? 14,
     validUntil: meta?.validUntil ?? null,
+    party: partyFor(itinerary, trip.travelers),
     cover:
       (options?.coverStyle ?? "photo") === "photo"
         ? itinerary?.coverImageUrl?.trim() || destinationPhoto(trip.destination)

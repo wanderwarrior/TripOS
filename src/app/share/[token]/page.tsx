@@ -15,6 +15,7 @@ import { composeTerms } from "@/lib/proposal-terms";
 import { OptionComparison } from "@/components/proposals/option-comparison";
 import { customerPricing, itineraryFor, loadOptionGroup, proposalTaxContext, quoteWithItems } from "@/server/services/proposal-options";
 import { quoteValidUntil } from "@/server/services/proposal-validity";
+import { partyFor } from "@/lib/travel-party";
 import {
   PROPOSAL_SETTINGS_SELECT,
   buildProposalAgency,
@@ -173,6 +174,7 @@ export default async function PublicQuotePage(
               selectedId={quote.id}
               acceptedId={group.acceptedId}
               travelers={travelers}
+              party={partyFor(shared, travelers)}
               hrefFor={(id) => `/share/${params.token}?option=${encodeURIComponent(id)}`}
             />
           </div>

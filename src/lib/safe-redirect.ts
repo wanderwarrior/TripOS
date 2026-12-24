@@ -5,6 +5,15 @@
 // back to the invite to join (joining still needs a click while signed in).
 const NO_RETURN = /^\/(login|signup|forgot-password|reset-password|api)(\/|$|\?)/;
 
+// Pages a new account may open first instead of /welcome (e.g. the supplier
+// quote page's sign-up goes straight to importing a quote).
+const SIGNUP_LANDINGS = new Set(["/imports/new"]);
+
+/** Where a new account opens: one of SIGNUP_LANDINGS, or null for the default. */
+export function signupLanding(raw: unknown): string | null {
+  return typeof raw === "string" && SIGNUP_LANDINGS.has(raw) ? raw : null;
+}
+
 export function safeCallbackPath(raw: string | null | undefined): string | null {
   if (!raw || typeof raw !== "string" || raw.length > 2000) return null;
   let url: URL;

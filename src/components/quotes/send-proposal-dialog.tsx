@@ -22,6 +22,7 @@ import { WHATSAPP_API_ENABLED } from "@/lib/features";
 import { generateShareTokenAction, markQuoteSentAction } from "@/server/actions/quotes";
 import { cn, formatINR } from "@/lib/utils";
 import { validUntilOf } from "@/lib/proposal-validity";
+import type { ProposalCheck } from "@/lib/proposal-checks";
 
 type Channel = "whatsapp" | "email" | "link";
 
@@ -47,6 +48,7 @@ export function SendProposalDialog({
   shareToken,
   optionCount = 0,
   quoteStatus = null,
+  checks,
 }: {
   trigger: React.ReactNode;
   tripId: string;
@@ -69,6 +71,8 @@ export function SendProposalDialog({
   optionCount?: number;
   /** A DRAFT is marked sent once the agent shares it, so the trip moves to Quoted and shows up in follow-ups. */
   quoteStatus?: string | null;
+  /** What to look at first (see lib/proposal-checks). Warnings only: sending stays open. */
+  checks?: ProposalCheck[];
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -158,6 +162,53 @@ export function SendProposalDialog({
             {recipientName ? ` · ${recipientName}` : ""}
           </h3>
         </div>
+
+        {checks ? (
+          <div className={cn("border-b border-line px-6 py-3", checks.length ? "bg-paper-2" : "")} data-testid="send-checks">
+            {checks.length ? (
+              <>
+                <p className="text-[12.5px] font-semibold text-ink">
+                  Before you send · {checks.length} {checks.length === 1 ? "thing" : "things"} to check
+                </p>
+                <ul className="mt-1.5 space-y-1">
+                  {checks.map((c, i) => (
+                    <li key={i} className="flex gap-2 text-[12.5px] leading-snug text-ink-2">
+                      <span
+                        aria-hidden
+                        className={cn("mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full", c.level === "bad" ? "bg-bad" : "bg-warn")}
+                      />
+                      <span>{c.text}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1.5 text-[11.5px] text-muted">
+                  You can still send.
+                  {checks.some((c) => c.fix === "quote") ? (
+                    <>
+                      {" "}
+                      <a href={`/trips/${tripId}#quote-editor`} onClick={() => setOpen(false)} className="underline underline-offset-2 hover:text-ink">
+                        Open the quote
+                      </a>
+                    </>
+                  ) : null}
+                  {checks.some((c) => c.fix === "itinerary") ? (
+                    <>
+                      {checks.some((c) => c.fix === "quote") ? " · " : " "}
+                      <a href={`/trips/${tripId}/studio`} className="underline underline-offset-2 hover:text-ink">
+                        Edit the itinerary
+                      </a>
+                    </>
+                  ) : null}
+                </p>
+              </>
+            ) : (
+              <p className="flex items-center gap-1.5 text-[12.5px] text-ok-ink">
+                <Check className="h-3.5 w-3.5" />
+                Nothing flagged: prices, margin, inclusions and wording look ready.
+              </p>
+            )}
+          </div>
+        ) : null}
 
         <div className="grid md:grid-cols-2">
           {/* left — compose */}

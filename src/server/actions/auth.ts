@@ -12,7 +12,7 @@ import { brandedEmail, sendEmail } from "@/lib/email";
 import { clientIpFrom, rateLimit } from "@/lib/rate-limit";
 import { notifyAdmin } from "@/lib/notify";
 import { recordSignup } from "@/server/services/growth";
-import { safeCallbackPath } from "@/lib/safe-redirect";
+import { safeCallbackPath, signupLanding } from "@/lib/safe-redirect";
 import { isCommonPassword, isPhoneNumber } from "@/lib/signup-validation";
 
 function publicBase(): string {
@@ -69,7 +69,7 @@ async function uniqueSlug(base: string) {
  * Fresh signup — creates a User + Agency + OWNER Membership atomically,
  * then signs the new user in.
  */
-export async function signupAction(input: SignupInput) {
+export async function signupAction(input: SignupInput & { next?: string | null }) {
   const result = signupSchema.safeParse(input);
   if (!result.success) {
     const issue = result.error.issues[0];
@@ -137,7 +137,8 @@ export async function signupAction(input: SignupInput) {
   await signIn("credentials", {
     email,
     password: data.password,
-    redirectTo: "/welcome",
+    // Signed up from the supplier quote page: straight to importing one.
+    redirectTo: signupLanding(input.next) ?? "/welcome",
   });
   return { ok: true as const };
 }
@@ -209,8 +210,9 @@ export async function submitTrialPhoneAction(input: { phone: string }) {
  * consent screen (and, on return, to /dashboard) — that NEXT_REDIRECT is the
  * success path, so we let it bubble.
  */
-export async function googleSignInAction() {
-  await signIn("google", { redirectTo: "/dashboard" });
+export async function googleSignInAction(formData?: FormData) {
+  // A known first page (see signupLanding), else the dashboard.
+  await signIn("google", { redirectTo: signupLanding(formData?.get("next")) ?? "/dashboard" });
 }
 
 // === Password reset =======================================================

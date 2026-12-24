@@ -124,6 +124,12 @@ export default async function DashboardPage(
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const endOfToday = new Date(startOfToday.getTime() + 24 * 60 * 60 * 1000 - 1);
   const twoWeeksOut = new Date(startOfToday.getTime() + 15 * 24 * 60 * 60 * 1000);
+  const readyWhere: Prisma.QuoteWhereInput = {
+    status: "DRAFT",
+    sellingPrice: { gt: 0 },
+    updatedAt: { gte: new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000) },
+    trip: { agencyId, deletedAt: null, status: { notIn: ["CANCELLED", "COMPLETED"] }, ...tripFilter },
+  };
 
   const [
     leadsTotal,
@@ -143,6 +149,8 @@ export default async function DashboardPage(
     awaitingQuotes,
     awaitingCount,
     pipelineRaw,
+    readyQuotes,
+    readyCount,
   ] = await Promise.all([
     prisma.contact.count({
       where: { agencyId, deletedAt: null, ...leadFilter },
@@ -295,6 +303,22 @@ export default async function DashboardPage(
       where: { agencyId, deletedAt: null, ...leadFilter },
       _count: { _all: true },
     }),
+    // Priced proposals not sent yet (worked on in the last 30 days), so a
+    // finished quote doesn't sit unsent while the dashboard says all clear.
+    prisma.quote.findMany({
+      where: readyWhere,
+      select: {
+        id: true,
+        version: true,
+        updatedAt: true,
+        sellingPrice: true,
+        trip: { select: { id: true, destination: true, contact: { select: { name: true } } } },
+      },
+      distinct: ["tripId"],
+      orderBy: { updatedAt: "desc" },
+      take: 4,
+    }),
+    prisma.quote.groupBy({ by: ["tripId"], where: readyWhere }).then((g) => g.length),
   ]);
 
   const conversionPct =
@@ -345,6 +369,7 @@ export default async function DashboardPage(
   const summary = todaySummary({
     dueTaskCount,
     departingCount,
+    readyCount,
     awaitingCount,
   });
   const dateLabel = new Intl.DateTimeFormat("en-IN", {
@@ -353,7 +378,8 @@ export default async function DashboardPage(
     month: "long",
     timeZone: "Asia/Kolkata",
   }).format(now);
-  const allClear = followUps.length === 0 && departing.length === 0 && awaitingQuotes.length === 0;
+  const allClear =
+    followUps.length === 0 && departing.length === 0 && awaitingQuotes.length === 0 && readyQuotes.length === 0;
 
   return (
     <PageShell>
@@ -461,7 +487,7 @@ export default async function DashboardPage(
 
       <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
-          {/* Needs you today: the three things that lose a booking if left. */}
+          {/* Needs you today: the things that lose a booking if left. */}
           <div className="tc-card overflow-hidden">
             <CardHead title="Needs you today" cta={{ label: "All follow-ups", href: "/follow-ups" }} />
             {allClear ? (
@@ -471,7 +497,7 @@ export default async function DashboardPage(
                 </span>
                 <span>
                   <span className="font-medium text-ink">You&apos;re all caught up.</span>{" "}
-                  No follow-ups due, no trips leaving soon and no proposals waiting.
+                  No follow-ups due, no trips leaving soon, no proposals to send and none waiting for an answer.
                 </span>
               </div>
             ) : (
@@ -518,6 +544,41 @@ export default async function DashboardPage(
                                 {TRIP_STATUS_LABEL[t.status]}
                               </span>
                             </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </TodayGroup>
+                ) : null}
+
+                {readyQuotes.length > 0 ? (
+                  <TodayGroup
+                    icon={<Sparkles className="h-3.5 w-3.5" />}
+                    title="Proposals ready to send"
+                    count={readyCount}
+                    more={readyCount > readyQuotes.length ? { label: "All trips", href: "/trips" } : undefined}
+                  >
+                    <ul className="divide-y divide-line-2 rounded-[12px] border border-line bg-paper">
+                      {readyQuotes.map((q) => (
+                        <li key={q.id}>
+                          <Link
+                            href={`/trips/${q.trip.id}/preview`}
+                            className="group flex items-center gap-3 px-3 py-2.5 transition hover:bg-paper-2"
+                          >
+                            <TripThumb destination={q.trip.destination} size="sm" />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-medium text-ink">
+                                {q.trip.destination}
+                                {q.trip.contact?.name ? <span className="font-normal text-muted"> · {q.trip.contact.name}</span> : null}
+                              </span>
+                              <span className="block text-[12.5px] text-muted">
+                                Priced {formatDistanceToNow(q.updatedAt, { addSuffix: true })}, not sent yet
+                              </span>
+                            </span>
+                            <span className="hidden shrink-0 text-sm font-medium text-ink tnum sm:block">
+                              {formatINR(q.sellingPrice)}
+                            </span>
+                            <ArrowRight className="h-4 w-4 shrink-0 text-faint transition group-hover:translate-x-0.5 group-hover:text-gold-deep" />
                           </Link>
                         </li>
                       ))}
@@ -672,16 +733,19 @@ function SectionHeading({
 function todaySummary({
   dueTaskCount,
   departingCount,
+  readyCount,
   awaitingCount,
 }: {
   dueTaskCount: number;
   departingCount: number;
+  readyCount: number;
   awaitingCount: number;
 }) {
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   const parts: string[] = [];
   if (dueTaskCount > 0) parts.push(`${plural(dueTaskCount, "follow-up", "follow-ups")} due`);
   if (departingCount > 0) parts.push(`${plural(departingCount, "trip", "trips")} leaving in the next 2 weeks`);
+  if (readyCount > 0) parts.push(`${plural(readyCount, "proposal", "proposals")} ready to send`);
   if (awaitingCount > 0) parts.push(`${plural(awaitingCount, "proposal", "proposals")} waiting for an answer`);
   if (parts.length === 0) return "Nothing urgent today. A good moment to send a new proposal.";
   const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;

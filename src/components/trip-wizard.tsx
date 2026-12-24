@@ -53,10 +53,13 @@ const STEPS = [
   { key: "who", title: "Travellers" },
 ] as const;
 
+// Leisure is the neutral default: Luxury would set a luxury tone (and say
+// "Luxury" on the proposal) for every trip whose agent didn't change it.
 const TRAVEL_TYPES: CreateTripInput["travelType"][] = [
-  "Luxury",
-  "Honeymoon",
+  "Leisure",
   "Family",
+  "Honeymoon",
+  "Luxury",
   "Budget",
 ];
 
@@ -100,7 +103,7 @@ export function TripWizard({ prefill }: { prefill?: PrefillFromLead }) {
     () => findRegion(prefill?.destination)?.id ?? null
   );
   const [travelType, setTravelType] =
-    useState<CreateTripInput["travelType"]>("Luxury");
+    useState<CreateTripInput["travelType"]>("Leisure");
   const [startDate, setStartDate] = useState<string>(prefill?.startDate ?? "");
 
   const [stops, setStops] = useState<Stop[]>([
@@ -337,6 +340,11 @@ export function TripWizard({ prefill }: { prefill?: PrefillFromLead }) {
       notes: composedNotes,
       contactId: prefill?.contactId ?? null,
       dayPlans,
+      party: {
+        adults,
+        children,
+        childAges: (childAges.match(/\d{1,2}/g) ?? []).map(Number).filter((a) => a < 18).slice(0, children),
+      },
     };
 
     startTransition(async () => {

@@ -46,11 +46,15 @@ function SubmitButton({ label }: { label: string }) {
 /** "Continue with Google" — kicks off the OAuth flow via a server action. */
 export function GoogleAuthButton({
   label = "Continue with Google",
+  next = null,
 }: {
   label?: string;
+  /** Where to land after signing in (see signupLanding). */
+  next?: string | null;
 }) {
   return (
     <form action={googleSignInAction} className="w-full">
+      {next ? <input type="hidden" name="next" value={next} /> : null}
       <SubmitButton label={label} />
     </form>
   );

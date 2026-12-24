@@ -354,6 +354,26 @@ describe("a Kerala quote with a houseboat night", () => {
     expect(replanned.checks).toEqual([]);
   });
 
+  it("keeps who is travelling, and never calls the trip luxury", () => {
+    const plan = planProposal(draft());
+    expect(plan.trip.travelType).toBe("Leisure");
+    expect(plan.itinerary.party).toEqual({ adults: 2, children: 0, childAges: [], infants: 0, rooms: 1 });
+    const family = draft();
+    family.travellers = { adults: 2, children: 1, childAges: [7], infants: null, rooms: 1 };
+    const p2 = planProposal(family);
+    expect(p2.trip.travelers).toBe(3);
+    expect(p2.itinerary.party).toEqual({ adults: 2, children: 1, childAges: [7], infants: 0, rooms: 1 });
+  });
+
+  it("flags notes meant for the agency in customer text", () => {
+    const d = draft();
+    d.importantNotes = ["TEST quote, do not book", "Carry a photo ID"];
+    d.days[1].description = "Tea gardens. Do not share with the client.";
+    const plan = planProposal(d);
+    const internal = plan.leaks.filter((l) => l.kind === "internal");
+    expect(internal.map((l) => `${l.where}: ${l.text}`)).toEqual(["Day 2: Do not share", "Terms: TEST"]);
+  });
+
   it("completes what's included from the stays, meals, transport and sightseeing", () => {
     const plan = planProposal(draft());
     expect(plan.addedInclusions).toEqual([

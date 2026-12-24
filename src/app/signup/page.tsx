@@ -8,6 +8,7 @@ import { SignupForm } from "@/components/auth/signup-form";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { getSessionUser } from "@/lib/session";
 import { isGoogleConfigured } from "@/lib/google/oauth";
+import { signupLanding } from "@/lib/safe-redirect";
 
 export const dynamic = "force-dynamic";
 
@@ -18,9 +19,11 @@ export const metadata: Metadata = pageMeta({
   path: "/signup",
 });
 
-export default async function SignupPage() {
+export default async function SignupPage(props: { searchParams: Promise<{ next?: string }> }) {
+  // Only a known first page (e.g. /imports/new from the supplier quote page).
+  const next = signupLanding((await props.searchParams).next);
   const u = await getSessionUser();
-  if (u) redirect("/dashboard");
+  if (u) redirect(next ?? "/dashboard");
 
   const googleEnabled = isGoogleConfigured();
 
@@ -39,7 +42,7 @@ export default async function SignupPage() {
       </p>
       {googleEnabled ? (
         <div className="mb-5">
-          <GoogleAuthButton label="Sign up with Google" />
+          <GoogleAuthButton label="Sign up with Google" next={next} />
           <p className="mt-2 text-center text-[11px] text-muted">
             We&apos;ll set up your agency automatically. Rename it anytime in
             settings.
@@ -53,7 +56,7 @@ export default async function SignupPage() {
           </div>
         </div>
       ) : null}
-      <SignupForm />
+      <SignupForm next={next} />
       <p className="mt-6 text-center text-xs text-muted">
         Already onboard?{" "}
         <Link href="/login" className="text-ink underline">

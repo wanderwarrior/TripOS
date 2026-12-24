@@ -28,6 +28,7 @@ import { isLegacyTemplate } from "@/lib/templates";
 import { Fade, TemplatePdfDocument } from "./template-pdf";
 import { OptionsPdf } from "./options-pdf";
 import { validUntilOf } from "@/lib/proposal-validity";
+import { hasYoungTravellers, partyFor, partyLabel } from "@/lib/travel-party";
 
 // --- design tokens --------------------------------------------------------
 
@@ -354,6 +355,7 @@ function CoverPage({
 
   const days = snapshot.itinerary?.days ?? [];
   const showIndex = branding.showAtAGlance && days.length > 0;
+  const party = partyFor(snapshot.itinerary, trip.travelers);
   const summary = snapshot.itinerary?.summary?.trim();
 
   return (
@@ -399,13 +401,13 @@ function CoverPage({
           <Text style={styles.coverTitle}>{trip.destination}</Text>
           <Text style={styles.coverSub}>
             {summary ||
-              `A ${trip.days}-day ${trip.travelType.toLowerCase()} journey, crafted with care from first light to last sunset.`}
+              `A ${trip.days}-day ${trip.travelType.toLowerCase()} journey, planned day by day.`}
           </Text>
 
           <View style={styles.coverMetaRow}>
             <MetaItem label="Duration" value={`${trip.days}D / ${Math.max(0, trip.days - 1)}N`} accent={accent} styles={styles} />
             <MetaItem label="Travel dates" value={dateRange} accent={accent} styles={styles} />
-            <MetaItem label="Travellers" value={`${trip.travelers} guests`} accent={accent} styles={styles} />
+            <MetaItem label="Travellers" value={party && hasYoungTravellers(party) ? partyLabel(party, { ages: false }) : `${trip.travelers} guests`} accent={accent} styles={styles} />
             <MetaItem label="Style" value={trip.travelType} accent={accent} styles={styles} />
           </View>
 
@@ -732,6 +734,7 @@ function PricingBlock({
 }) {
   const { pricing, meta } = snapshot;
   if (!pricing) return null;
+  const party = partyFor(snapshot.itinerary, pricing.travelers);
   const validUntil = validUntilOf(meta) ?? addDays(meta.preparedAt, meta.validityDays);
   const tax = taxRows(pricing.taxes, formatINR);
 
@@ -743,12 +746,14 @@ function PricingBlock({
         <View style={[styles.investGlow, { backgroundColor: alpha(accent, 0.16) }]} />
         <Text style={[styles.investEyebrow, { color: accent }]}>Total package</Text>
         <Text style={styles.investTotal}>{formatINR(pricing.total)}</Text>
-        {pricing.travelers > 1 && (
+        {/* Children's prices differ: a per-person figure would mislead. */}
+        {hasYoungTravellers(party) ? (
+          <Text style={styles.investPp}>For {partyLabel(party!)}</Text>
+        ) : pricing.travelers > 1 ? (
           <Text style={styles.investPp}>
-            {formatINR(pricing.perPerson)} per person · {pricing.travelers}{" "}
-            travellers
+            {formatINR(pricing.perPerson)} per person · {party ? partyLabel(party) : `${pricing.travelers} travellers`}
           </Text>
-        )}
+        ) : null}
         {tax.short ? <Text style={styles.investPp}>{tax.short}</Text> : null}
       </View>
 
