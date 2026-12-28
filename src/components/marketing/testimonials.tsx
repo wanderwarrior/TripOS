@@ -54,7 +54,7 @@ export function Testimonials() {
   const featured = QUOTES.slice(0, MAX_FEATURED);
   if (featured.length === 0) return null;
   return (
-    <div className="mx-auto grid max-w-5xl gap-5 px-5 sm:grid-cols-2 md:px-10 lg:grid-cols-3">
+    <div className="mx-auto grid max-w-5xl gap-5 px-5 sm:grid-cols-2 md:px-10 lg:grid-cols-3 sm:[&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1">
       {featured.map((q, i) => (
         <Card key={`${q.name}-${i}`} q={q} />
       ))}

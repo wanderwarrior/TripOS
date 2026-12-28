@@ -3009,3 +3009,95 @@ body:has(.welcome-root) {
 body {
   padding-bottom: var(--cookie-banner-h, 0px);
 }
+
+/* ============================================================
+   HOMEPAGE (components/marketing/home)
+   ============================================================ */
+
+/* Content that swaps in place (tabs, demo steps): a short fade up. */
+@keyframes tc-swap-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.tc-swap { animation: tc-swap-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* Lists that build line by line (delay set inline). */
+.tc-rise { animation: hero-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* Cards drifting gently beside the hero phone. */
+@keyframes tc-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+.tc-float { animation: tc-float 7s ease-in-out infinite; }
+/* Autoplay progress under the active before/after tab (duration inline). */
+@keyframes tc-tab-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.tc-tab-progress { transform-origin: left; animation: tc-tab-progress 6500ms linear both; }
+@media (prefers-reduced-motion: reduce) {
+  .tc-swap, .tc-rise, .tc-float, .tc-tab-progress { animation: none; }
+}
+
+/* Sliders. --pct (set inline) fills the track up to the thumb. */
+.tc-range {
+  --fill: rgb(var(--c-ink));
+  --track: rgb(var(--c-ink) / 0.12);
+  -webkit-appearance: none;
+  appearance: none;
+  height: 32px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.tc-range:focus { outline: none; }
+.tc-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--fill) var(--pct, 50%), var(--track) var(--pct, 50%));
+}
+.tc-range::-moz-range-track { height: 6px; border-radius: 999px; background: var(--track); }
+.tc-range::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--fill); }
+.tc-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
+  border-radius: 999px;
+  background: #fff;
+  border: 2px solid var(--fill);
+  box-shadow: 0 2px 8px rgba(12, 22, 32, 0.22);
+  transition: box-shadow 0.15s;
+}
+.tc-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #fff;
+  border: 2px solid var(--fill);
+  box-shadow: 0 2px 8px rgba(12, 22, 32, 0.22);
+}
+.tc-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 5px rgba(200, 169, 106, 0.5); }
+.tc-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 5px rgba(200, 169, 106, 0.5); }
+.tc-range-bad { --fill: rgb(var(--c-bad)); }
+.tc-range-dark { --fill: #e3c98f; --track: rgba(255, 255, 255, 0.16); }
+.tc-range-dark::-webkit-slider-thumb { background: #0a131c; }
+.tc-range-dark::-moz-range-thumb { background: #0a131c; }
+
+/* FAQ: no native marker; the + turns into × when open. */
+.tc-faq > summary::marker { content: ""; }
+
+/* Phones: the sticky "create my first quotation" bar sits above the cookie
+   banner, and the WhatsApp chat button moves up out of its way. */
+.tc-mobile-cta { bottom: var(--cookie-banner-h, 0px); }
+@media (max-width: 767px) {
+  html[data-mobile-cta] .tc-wa-fab { bottom: calc(6rem + var(--cookie-banner-h, 0px) + env(safe-area-inset-bottom)); }
+}
+.tc-wa-fab { transition: bottom 0.3s ease, filter 0.15s; }
+
+/* Home page: darker shades of two tokens so small text meets WCAG AA (4.5:1)
+   on canvas, paper and gold-soft. Scoped to the home page; the rest of the
+   site keeps the current tokens. */
+.tc-home {
+  --c-muted: 94 99 106;      /* #5e636a, was #6b7077 */
+  --c-gold-deep: 128 98 41;  /* #806229, was #9f7c36 */
+}

@@ -14,7 +14,7 @@ const BTN_BASE =
 const btnPrimary = `${BTN_BASE} bg-[#e3c98f] text-[#1a1205] hover:bg-[#ecd6a4]`;
 
 const NAV_LINKS = [
-  { label: "Designs", href: "/#designs" },
+  { label: "How it works", href: "/#how-it-works" },
   { label: "Supplier quotes", href: "/supplier-quote-to-proposal" },
   { label: "Features", href: "/#features" },
   { label: "Pricing", href: "/pricing" },
@@ -49,9 +49,12 @@ export function MarketingNav({ isAuthed }: { isAuthed: boolean }) {
 
   useEffect(() => {
     if (!hasHero) return;
-    // Flip to solid once we've scrolled roughly a viewport (past the hero).
+    // Flip to solid once we've scrolled past the hero (the element marked
+    // data-nav-hero, else roughly a viewport).
     const onScroll = () => {
-      setScrolledPastHero(window.scrollY > window.innerHeight - 72);
+      const hero = document.querySelector<HTMLElement>("[data-nav-hero]");
+      const end = hero ? hero.offsetTop + hero.offsetHeight : window.innerHeight;
+      setScrolledPastHero(window.scrollY > end - 72);
     };
     onScroll(); // sync on mount in case we load already scrolled / via #hash
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -148,7 +151,7 @@ export function MarketingNav({ isAuthed }: { isAuthed: boolean }) {
               </Link>
               <Link href="/#practice" className={cn(BTN_BASE,"hidden sm:inline-flex border",solid ? "border-line text-ink" : "border-white/30 text-white")}>Try the demo</Link>
               <Link href="/signup" className={btnPrimary}>
-                <span className="sm:hidden">Try free</span><span className="hidden sm:inline">Start free trial</span>
+                <span className="sm:hidden">Try free</span><span className="hidden sm:inline">Start free</span>
               </Link>
             </>
           )}
@@ -200,7 +203,7 @@ export function MarketingNav({ isAuthed }: { isAuthed: boolean }) {
                   onClick={() => setMenuOpen(false)}
                   className={cn(btnPrimary, "text-center")}
                 >
-                  Start free trial
+                  Start free
                 </Link>
               </li>
             )}
