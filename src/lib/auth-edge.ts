@@ -89,7 +89,9 @@ export const authEdgeConfig: NextAuthConfig = {
         // Static sample photos for the public template showcase.
         path.startsWith("/samples/") ||
         // Destination photo library (trip cards, proposal covers).
-        path.startsWith("/destinations/");
+        path.startsWith("/destinations/") ||
+        // Homepage product film, phone loop and screenshots.
+        path.startsWith("/media/");
       if (isPublic) return true;
       return Boolean(auth?.user);
     },

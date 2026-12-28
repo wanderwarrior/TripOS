@@ -20,6 +20,11 @@ describe("auth-edge public routes", () => {
     (path) => expect(guestAllowed(path)).toBe(true),
   );
 
+  it.each(["/media/home/hero-phone.webm", "/media/home/shots/pdf-900.webp", "/destinations/kerala.jpg"])(
+    "serves homepage media %s to guests",
+    (path) => expect(guestAllowed(path)).toBe(true),
+  );
+
   it.each(["/dashboard", "/settings/billing", "/trips/abc", "/contacts", "/aboutx", "/helpdesk", "/trips/opengraph-image", "/dashboard/opengraph-image"])(
     "requires a session for %s",
     (path) => expect(guestAllowed(path)).toBe(false),
